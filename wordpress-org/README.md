@@ -42,3 +42,10 @@ header, and the build refuses one: core leaves a plugin whose Update URI is
 not wordpress.org out of the directory update check, so GitHub installs
 would never be offered a directory release (review inbox #392). Until the
 slug was ours the GitHub copy carried one (review ticket #212).
+
+`bash tests/integration/directory-update-checks.sh` checks this against the
+live directory: a header-less 0.0.1 copy must be offered the directory
+version and package, and one with the old Update URI must not. It needs the
+network, so it is not in all.sh; run it before filing a release and after a
+version lands in SVN. On 29 Nov 2026 (listing added 11:42 UTC) the
+update-check API did not list the plugin yet, so the first case failed.
