@@ -1,6 +1,6 @@
 # Changelog
 
-## Unreleased
+## 1.0.2 (2026-11-30)
 
 - **No `Update URI` header any more**, now that the WordPress.org directory
   lists this plugin under the crawl-cove-connector slug. A copy installed from
