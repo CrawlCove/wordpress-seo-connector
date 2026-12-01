@@ -17,7 +17,10 @@ repo and gated behind a human-only wordpress.org account.
   `PLAYWRIGHT=<node_modules/playwright> node wordpress-org/screenshot-capture.js wordpress-org/screenshot-1.png`
   (1280-wide, full page). Last recaptured 16 Nov 2026 (review #377: Free plan
   setup copy, no harness tells), again 19 Nov 2026 (dates in the site format,
-  date and time on two lines). Regenerate whenever the Tools page changes.
+  date and time on two lines), and 1 Dec 2026 as Harbour Bakery, the same
+  made-up site as screenshot-2, on https://harbourbakery.co.uk with pretty
+  permalinks (review: the listing showed 127.0.0.1:8987). Regenerate whenever
+  the Tools page changes.
 - `screenshot-2.png`: the desktop app's Push to WordPress panel after a
   meta description push (app ticket #391, 17 Nov 2026). It is an app-side
   capture, so the app agent regenerates it; the site shown is a harness copy

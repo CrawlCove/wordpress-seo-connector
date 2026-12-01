@@ -107,7 +107,7 @@ Deleting the plugin (Plugins → Delete) removes everything it stored, including
 * Fix: the Revert and Remove key buttons on Tools → Crawl Cove work again.
 
 = 1.0.0 =
-* First WordPress.org release (0.11.4).
+* Renumbered from 0.11.4 for the WordPress.org listing.
 * Feature: a Settings link on the Plugins screen.
 * Fix: TranslatePress translated URLs resolve on PHP 7.4.
 

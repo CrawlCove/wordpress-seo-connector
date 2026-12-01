@@ -19,7 +19,7 @@
 
 ## 1.0.0 (2026-11-19)
 
-- **First release on the WordPress.org plugin directory.** Same features as
+- **Prepared for the WordPress.org plugin directory** (1.0.1 was the first version it served). Same features as
   0.11.4, renumbered to 1.0.0 for the directory listing. The desktop app
   compares versions numerically, so 1.0.0 satisfies every 0.10.x and 0.11.x
   minimum.
