@@ -4,9 +4,9 @@
 
 [![tests](https://github.com/CrawlCove/wordpress-seo-connector/actions/workflows/tests.yml/badge.svg)](https://github.com/CrawlCove/wordpress-seo-connector/actions/workflows/tests.yml) [![PHP 7.4 to 8.5 on real WordPress](https://github.com/CrawlCove/wordpress-seo-connector/actions/workflows/compat.yml/badge.svg)](docs/compatibility.md) [![WordPress.org](https://img.shields.io/wordpress/plugin/v/crawl-cove-connector?label=wordpress.org)](https://wordpress.org/plugins/crawl-cove-connector/) [![Latest release](https://img.shields.io/github/v/release/CrawlCove/wordpress-seo-connector)](https://github.com/CrawlCove/wordpress-seo-connector/releases/latest) [![License: GPL v2+](https://img.shields.io/badge/license-GPLv2%2B-blue)](LICENSE)
 
-The official WordPress companion plugin for [Crawl Cove](https://crawlcove.com/?utm_source=wordpress-plugin&utm_medium=referral&utm_campaign=github-readme), the desktop SEO crawler. Push approved title and meta description fixes, and since 0.11 canonical, indexing, social tag, link and image alt text fixes, from your SEO audit straight into **Yoast SEO**, **Rank Math**, **SEOPress** or **All in One SEO (AIOSEO)**, with a full change log and one-click revert.
+The official WordPress companion plugin for [Crawl Cove](https://crawlcove.com/?utm_source=wordpress-plugin&utm_medium=referral&utm_campaign=github-readme), the desktop SEO crawler. Push approved title, meta description, canonical, indexing, social tag, link and image alt text fixes from your SEO audit straight into **Yoast SEO**, **Rank Math**, **SEOPress** or **All in One SEO (AIOSEO)**, with a full change log and one-click revert.
 
-Crawl your site, review the suggested fixes in the app, push the ones you approve. No CSV exports, no spreadsheets, no copy-pasting into the post editor one page at a time.
+Crawl your site, review the suggested fixes in the app, and push the ones you approve, without exporting a CSV or pasting into the post editor one page at a time.
 
 ![Tools → Crawl Cove change log in the WordPress admin](wordpress-org/screenshot-1.png)
 
@@ -14,7 +14,7 @@ Crawl your site, review the suggested fixes in the app, push the ones you approv
 
 Every SEO crawler can find missing, duplicate, too-long or too-short titles and meta descriptions. Almost none of them can fix any of it. The usual workflow is: export a CSV, open each post in the WordPress editor, find the SEO plugin's meta box, paste, save, repeat a few hundred times.
 
-Crawl Cove Connector closes that loop. The [Crawl Cove desktop crawler](https://crawlcove.com) sends the fixes you approved to your site over the WordPress REST API, and this plugin writes them into the native fields of whichever SEO plugin you already use. Nothing is duplicated or overridden at render time; your SEO plugin keeps working exactly as before, just with better values.
+The [Crawl Cove desktop crawler](https://crawlcove.com) sends the fixes you approved to your site over the WordPress REST API, and this plugin writes them into the native fields of whichever SEO plugin you already use. Nothing is duplicated or overridden at render time; your SEO plugin keeps working exactly as before, just with better values.
 
 The plugin is free. The Crawl Cove desktop app it works with has a Free plan that crawls your site and lists the fixes. Pushing fixes to WordPress needs a paid Crawl Cove plan or the free trial, no card needed: see [Crawl Cove pricing](https://crawlcove.com/pricing?utm_source=wordpress-plugin&utm_medium=referral&utm_campaign=github-readme).
 
@@ -29,6 +29,17 @@ The plugin is free. The Crawl Cove desktop app it works with has a Free plan tha
 - **Respects WordPress permissions**: a connected user can only change posts they are allowed to edit (`edit_post` checked per post).
 - **Private by design**: no external requests, no tracking, no data leaves your site. The plugin only receives what you send it.
 - **Small and auditable**: plain GPL PHP with no framework or dependencies, unit- and integration-tested, PHPCS-clean against WordPress-Extra and WordPress-Docs.
+
+## Compatibility
+
+Tested on real WordPress sites with Yoast SEO, Rank Math, SEOPress, AIOSEO and no SEO plugin, on PHP 7.4 to 8.5, WordPress 7.2 and 6.2 (the minimum), multisite, WooCommerce, Polylang, TranslatePress and Elementor. Versions, check counts and how to rerun it: [docs/compatibility.md](docs/compatibility.md).
+
+## Installation
+
+1. In your WordPress admin go to **Plugins → Add Plugin**, search for "Crawl Cove Connector" and click **Install Now**, then **Activate** (requires WordPress 6.2+ and PHP 7.4+). It is the [wordpress.org listing](https://wordpress.org/plugins/crawl-cove-connector/), so updates arrive under Plugins → Updates like any other plugin. To install by hand instead, upload **[crawl-cove-connector.zip](https://github.com/CrawlCove/wordpress-seo-connector/releases/latest/download/crawl-cove-connector.zip)** from the [latest GitHub release](https://github.com/CrawlCove/wordpress-seo-connector/releases/latest) under **Plugins → Add Plugin → Upload Plugin**. Don't use GitHub's "Download ZIP" of the source tree: it unpacks under the wrong folder name and includes the test suite.
+2. Create an Application Password: **Users → Profile → Application Passwords → "Crawl Cove"**.
+3. In the [Crawl Cove desktop app](https://crawlcove.com/download?utm_source=wordpress-plugin&utm_medium=referral&utm_campaign=github-readme), open the client, then Connections, and fill in the WordPress card: site URL, username and application password.
+4. Crawl, review the suggested fixes, and push the approved ones: one at a time, or every open title and description finding at once from the Findings list. Review or revert them any time under **Tools → Crawl Cove**.
 
 ## How it works
 
@@ -614,17 +625,6 @@ For anything else, hook the plugin-agnostic `crawlcove_after_post_write` action
 default `true`; return `false` to opt out of the automatic per-post or
 full-site purge). Before 1.0.0 these four hooks were named `ccc_*`; the old names
 no longer fire.
-
-## Compatibility
-
-Tested on real WordPress sites with Yoast SEO, Rank Math, SEOPress, AIOSEO and no SEO plugin, on PHP 7.4 to 8.5, WordPress 7.2 and 6.2 (the minimum), multisite, WooCommerce, Polylang, TranslatePress and Elementor. Versions, check counts and how to rerun it: [docs/compatibility.md](docs/compatibility.md).
-
-## Installation
-
-1. In your WordPress admin go to **Plugins → Add Plugin**, search for "Crawl Cove Connector" and click **Install Now**, then **Activate** (requires WordPress 6.2+ and PHP 7.4+). It is the [wordpress.org listing](https://wordpress.org/plugins/crawl-cove-connector/), so updates arrive under Plugins → Updates like any other plugin. To install by hand instead, upload **[crawl-cove-connector.zip](https://github.com/CrawlCove/wordpress-seo-connector/releases/latest/download/crawl-cove-connector.zip)** from the [latest GitHub release](https://github.com/CrawlCove/wordpress-seo-connector/releases/latest) under **Plugins → Add Plugin → Upload Plugin**. Don't use GitHub's "Download ZIP" of the source tree: it unpacks under the wrong folder name and includes the test suite.
-2. Create an Application Password: **Users → Profile → Application Passwords → "Crawl Cove"**.
-3. In the [Crawl Cove desktop app](https://crawlcove.com/download?utm_source=wordpress-plugin&utm_medium=referral&utm_campaign=github-readme), open the client, then Connections, and fill in the WordPress card: site URL, username and application password.
-4. Crawl, review the suggested fixes, and push the approved ones: one at a time, or every open title and description finding at once from the Findings list. Review or revert them any time under **Tools → Crawl Cove**.
 
 ## Frequently asked questions
 

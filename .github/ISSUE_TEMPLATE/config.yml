@@ -1,5 +1,8 @@
 blank_issues_enabled: false
 contact_links:
+  - name: Help using the plugin
+    url: https://wordpress.org/support/plugin/crawl-cove-connector/
+    about: Setup and how-to questions go to the WordPress.org support forum. Use an issue here for a bug.
   - name: Help with the Crawl Cove desktop app or your account
     url: https://crawlcove.com/contact
     about: Questions about crawling, findings, licences or billing go to Crawl Cove support.
