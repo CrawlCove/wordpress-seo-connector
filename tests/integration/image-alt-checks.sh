@@ -250,6 +250,9 @@ same "caption: the shortcode attribute is untouched, the real <img> gains the al
 P4_HTML="$(curl -s "$URL/?page_id=$P4")"
 has "caption: the front end still renders the figure and its caption" "$P4_HTML" 'wp-caption-text">Logo'
 has "caption: the pushed words stay inside the alt" "$P4_HTML" 'alt="x id=pwn width=9999 y"'
-hasnt "caption: the pushed width never reaches the figure" "$P4_HTML" '9999px'
+# Match the figure's own inline width, not a bare 9999px: WordPress 7.2's block
+# CSS ships border-radius:9999px on every page, which made the bare string fail.
+has "caption: the figure keeps the shortcode's 300px width" "$P4_HTML" 'style="width: 300px"'
+hasnt "caption: the pushed width never reaches the figure" "$P4_HTML" 'style="width: 9999px"'
 
 summary

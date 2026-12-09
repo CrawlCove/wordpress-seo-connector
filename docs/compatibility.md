@@ -5,7 +5,7 @@ real WordPress site built by `tests/integration/` (SQLite, `php -S`), with the
 real plugin installed, pushed to over the REST API and read back. Nothing here
 is assumed from a plugin's documentation.
 
-Last full run: 8 Dec 2026, connector 1.0.2 (tag v1.0.2), on the SQLite
+Last full run: 9 Dec 2026, connector 1.0.3 on WordPress 7.2, with the SQLite
 database driver 3.2.0.
 
 ## SEO plugins
@@ -13,10 +13,10 @@ database driver 3.2.0.
 | Setup | Version tested | Suite | Checks | Result |
 |---|---|---|---|---|
 | Yoast SEO | 29.0 | `run.sh --adapter=yoast` | 231 | pass |
-| Rank Math | 1.0.283 | `run.sh --adapter=rankmath` | 231 | pass |
+| Rank Math | 1.0.284 | `run.sh --adapter=rankmath` | 231 | pass |
 | SEOPress | 10.4 | `run.sh --adapter=seopress` | 229 | pass |
 | All in One SEO (AIOSEO) | 5.0.6.2 | `run.sh --adapter=aioseo` | 219 | pass |
-| No SEO plugin | | `replace-urls`, `image-alt`, `site-settings`, `indexnow` | 195 | pass |
+| No SEO plugin | | `replace-urls`, `image-alt`, `site-settings`, `indexnow` | 196 | pass |
 
 With no SEO plugin, `/status` lists only the fix kinds that still work (links,
 image alt text, site settings, IndexNow), and title or description pushes are
@@ -30,7 +30,7 @@ refused with a reason. The Tools page says the same.
 | WooCommerce products and categories | 11.3.1 | `woocommerce-checks.sh` | 11 | pass |
 | Polylang (Rank Math, Yoast homepage) | 3.9.3 | `polylang-checks.sh`, `polylang-yoast-home-checks.sh` | 39 | pass |
 | TranslatePress | 3.4.2 | `translatepress-checks.sh` | 9 | pass |
-| Elementor layouts (links, alt text) | 4.4.2 | `replace-urls-checks.sh`, `image-alt-checks.sh` | 102 | pass |
+| Elementor layouts (links, alt text) | 4.4.3 | `replace-urls-checks.sh`, `image-alt-checks.sh` | 103 | pass |
 | WP Super Cache purge | 3.1.6 | `caching-checks.sh` | 16 | pass |
 | Upgrade from 1.0.0 (`ccc_` to `crawlcove_` options) | | `migrate-checks.sh` | 15 | pass |
 
@@ -38,7 +38,7 @@ refused with a reason. The Tools page says the same.
 
 | WordPress | What ran | Result |
 |---|---|---|
-| 7.1.5 (current) | everything above | pass |
+| 7.2 (current) | everything above | pass |
 | 6.2 (`Requires at least`), on PHP 7.4 | `site-settings`, `indexnow`, `migrate` (current SEO plugins no longer install on 6.2) | pass (108 checks) |
 
 ## PHP

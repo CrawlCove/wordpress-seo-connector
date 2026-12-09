@@ -1,5 +1,12 @@
 # Changelog
 
+## 1.0.3 (2026-12-09)
+
+- **Tested up to WordPress 7.2.** Every integration suite passes on 7.2 with
+  Rank Math 1.0.284 and Elementor 4.4.3, and Plugin Check is clean. No code
+  change. One harness assertion now reads the caption figure's own width,
+  because 7.2's block CSS contains `9999px` on every page.
+
 ## 1.0.2 (2026-11-30)
 
 - **No `Update URI` header any more**, now that the WordPress.org directory
