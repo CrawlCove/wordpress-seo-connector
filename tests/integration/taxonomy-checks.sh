@@ -23,7 +23,7 @@ HERE="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 source "$HERE/lib.sh"
 
 : "${CCC_SITE:?}" "${CCC_CACHE:?}"
-WPCLI=(php "$CCC_CACHE/wp-cli.phar")
+WPCLI=(php "$CCC_CACHE/wp-cli.phar" --context=cli)
 
 ORIGINAL_STRUCTURE="$("${WPCLI[@]}" option get permalink_structure --path="$CCC_SITE" 2>/dev/null || true)"
 restore_permalinks() {

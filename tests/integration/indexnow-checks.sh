@@ -20,7 +20,7 @@ HERE="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 PLUGIN_ROOT="$(cd "$HERE/../.." && pwd)"
 CACHE="$HERE/.cache"
 SITE="$HERE/.site-indexnow"
-WPCLI=(php "$CACHE/wp-cli.phar")
+WPCLI=(php "$CACHE/wp-cli.phar" --context=cli)
 PORT=8997
 URL="http://127.0.0.1:$PORT"
 SERVER_PID=""
@@ -100,7 +100,8 @@ not_served() {
 # The Tools page Status table as text, rendered by the real admin page.
 tools_status() { "${WP[@]}" eval 'require_once WP_PLUGIN_DIR . "/crawl-cove-connector/admin/class-ccc-admin.php"; require_once ABSPATH . "wp-admin/includes/template.php"; wp_set_current_user( 1 ); ob_start(); CrawlCove_Admin::render(); $h = ob_get_clean(); $s = strpos( $h, "SEO plugin detected" ); echo trim( preg_replace( "/\s+/", " ", wp_strip_all_tags( substr( $h, $s, strpos( $h, "</table>", $s ) - $s ) ) ) );'; }
 # Press the row's Remove button as the form would: admin, real nonce, redirect captured.
-press_remove() { "${WP[@]}" eval 'require_once WP_PLUGIN_DIR . "/crawl-cove-connector/admin/class-ccc-admin.php"; wp_set_current_user( 1 ); $_POST = array( "action" => "crawlcove_indexnow_remove", "_wpnonce" => wp_create_nonce( "crawlcove_indexnow_remove" ) ); $_REQUEST = $_POST; add_filter( "wp_redirect", function ( $l ) { throw new Exception( $l ); } ); try { CrawlCove_Admin::init(); do_action( "admin_post_" . sanitize_key( $_REQUEST["action"] ) ); echo "no handler"; } catch ( Exception $e ) { echo $e->getMessage(); }'; }
+# The capture filter runs at priority 1, before WP-CLI 3.0's own wp_redirect filter (10), which returns false.
+press_remove() { "${WP[@]}" eval 'require_once WP_PLUGIN_DIR . "/crawl-cove-connector/admin/class-ccc-admin.php"; wp_set_current_user( 1 ); $_POST = array( "action" => "crawlcove_indexnow_remove", "_wpnonce" => wp_create_nonce( "crawlcove_indexnow_remove" ) ); $_REQUEST = $_POST; add_filter( "wp_redirect", function ( $l ) { throw new Exception( $l ); }, 1 ); try { CrawlCove_Admin::init(); do_action( "admin_post_" . sanitize_key( $_REQUEST["action"] ) ); echo "no handler"; } catch ( Exception $e ) { echo $e->getMessage(); }'; }
 
 KEY="ccc0a1b2c3d4e5f6-test"
 KEY2="second-key-0123456789"

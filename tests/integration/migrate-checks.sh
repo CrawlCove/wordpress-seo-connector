@@ -17,7 +17,7 @@ PLUGIN_ROOT="$(cd "$HERE/../.." && pwd)"
 CACHE="$HERE/.cache"
 SITE="$HERE/.site-migrate"
 OLD_REF="${OLD_REF:-1558378}"
-WPCLI=(php "$CACHE/wp-cli.phar")
+WPCLI=(php "$CACHE/wp-cli.phar" --context=cli)
 PORT=8998
 URL="http://127.0.0.1:$PORT"
 SERVER_PID=""

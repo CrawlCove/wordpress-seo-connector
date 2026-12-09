@@ -155,8 +155,35 @@ check_tested_up_to() {
   fi
 }
 
+# WP-CLI: compat.yml downloads the latest stable phar on every run while this
+# box keeps its cached one, so a new WP-CLI breaks CI and nothing here notices.
+# Found 9 Dec 2026: 3.0.1 (1 Dec) turned compat red for a week while the local
+# 2.12.0 stayed green. Compared by the sha512 the builds repo publishes.
+WPCLI_URL="https://raw.githubusercontent.com/wp-cli/builds/gh-pages/phar/wp-cli.phar"
+check_wpcli() {
+  if [[ ! -f "$CACHE/wp-cli.phar" ]]; then
+    log "WP-CLI: no cache file wp-cli.phar, nothing to compare"
+    return
+  fi
+  local have want ver
+  have="$(sha512sum "$CACHE/wp-cli.phar" | cut -d' ' -f1)"
+  want="$(curl -sf "$WPCLI_URL.sha512" | grep -oE '^[0-9a-f]{128}')"
+  ver="$(php "$CACHE/wp-cli.phar" --version --allow-root 2>/dev/null)"
+  if [[ -z "$want" ]]; then
+    log "WP-CLI: could not read the published sha512, check by hand (cache: $ver)"
+    return
+  fi
+  if [[ "$have" == "$want" ]]; then
+    log "WP-CLI: cache matches the latest stable phar ($ver)"
+  else
+    log "WP-CLI: STALE, cache ($ver) differs from the latest stable phar that CI downloads. Refresh: curl -sfL $WPCLI_URL -o <tmp>, then copy it to .cache/wp-cli.phar"
+    STALE=1
+  fi
+}
+
 check_core
 check_tested_up_to
+check_wpcli
 check "Rank Math" "seo-by-rank-math"        "rankmath.zip"  "seo-by-rank-math/rank-math.php"
 check "Yoast SEO"  "wordpress-seo"          "yoast.zip"     "wordpress-seo/wp-seo.php"
 check "SEOPress"   "wp-seopress"            "seopress.zip"  "wp-seopress/seopress.php"

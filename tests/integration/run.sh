@@ -33,7 +33,10 @@ HERE="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 PLUGIN_ROOT="$(cd "$HERE/../.." && pwd)"
 CACHE="$HERE/.cache"
 SITE="$HERE/.site"
-WPCLI=(php "$CACHE/wp-cli.phar")
+# --context=cli on every WP-CLI call in this harness: 3.0 boots plugin commands in
+# the wp-admin context, where a plugin's admin_init redirect exits silently (rc 0)
+# before the command runs, so activate/deactivate did nothing.
+WPCLI=(php "$CACHE/wp-cli.phar" --context=cli)
 PORT=8987
 URL="http://127.0.0.1:$PORT"
 SERVER_PID=""

@@ -19,7 +19,7 @@ set -uo pipefail
 HERE="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 PLUGIN_ROOT="$(cd "$HERE/../.." && pwd)"
 STAGED="${1:?usage: pot-check.sh <staged-plugin-dir>}"
-WPCLI=(php "$HERE/.cache/wp-cli.phar")
+WPCLI=(php "$HERE/.cache/wp-cli.phar" --context=cli)
 COMMITTED="$PLUGIN_ROOT/languages/crawl-cove-connector.pot"
 
 log() { echo "[pot-check] $*"; }

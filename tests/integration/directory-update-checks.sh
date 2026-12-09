@@ -23,7 +23,7 @@ HERE="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 PLUGIN_ROOT="$(cd "$HERE/../.." && pwd)"
 CACHE="$HERE/.cache"
 SITE="$HERE/.site-dirupdate"
-WPCLI=(php "$CACHE/wp-cli.phar")
+WPCLI=(php "$CACHE/wp-cli.phar" --context=cli)
 SLUG="crawl-cove-connector"
 FILE="$SLUG/$SLUG.php"
 DEST="$SITE/wp-content/plugins/$SLUG"

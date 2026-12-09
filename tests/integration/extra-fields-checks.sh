@@ -11,7 +11,7 @@ set -uo pipefail
 HERE="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 source "$HERE/lib.sh"
 
-WP=(php "$CCC_CACHE/wp-cli.phar" --path="$CCC_SITE")
+WP=(php "$CCC_CACHE/wp-cli.phar" --context=cli --path="$CCC_SITE")
 ok()    { PASS=$((PASS+1)); echo "  ok   $1"; }
 fail()  { FAIL=$((FAIL+1)); echo "  FAIL $1"; }
 has()   { if grep -qF -- "$3" <<<"$2"; then ok "$1"; else fail "$1 — [$3] missing"; fi; }

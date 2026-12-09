@@ -13,7 +13,7 @@ HERE="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 source "$HERE/lib.sh"
 
 : "${CCC_SITE:?}" "${CCC_CACHE:?}"
-WPCLI=(php "$CCC_CACHE/wp-cli.phar")
+WPCLI=(php "$CCC_CACHE/wp-cli.phar" --context=cli)
 wp() { "${WPCLI[@]}" "$@" --path="$CCC_SITE"; }
 MU="$CCC_SITE/wp-content/mu-plugins/ccc-test-harness.php"
 

@@ -14,7 +14,9 @@ if ( getenv( 'CCC_HR_FORCE' ) ) {
 	$_POST['force'] = '1';
 }
 $_REQUEST = $_POST;
-add_filter( 'wp_redirect', function ( $loc ) { throw new Exception( $loc ); } );
+// Priority 1: WP-CLI 3.0 adds its own wp_redirect filter at 10 that returns
+// false, so a capture at the default priority would only ever see false.
+add_filter( 'wp_redirect', function ( $loc ) { throw new Exception( $loc ); }, 1 );
 try {
 	CrawlCove_Admin::init();
 	do_action( 'admin_post_' . sanitize_key( $_REQUEST['action'] ) );

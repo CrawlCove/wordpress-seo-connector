@@ -23,7 +23,7 @@ PLUGIN_ROOT="$(cd "$HERE/../.." && pwd)"
 CACHE="$HERE/.cache"
 SITE="$HERE/.site-check"
 DIST="$HERE/.dist"
-WPCLI=(php "$CACHE/wp-cli.phar")
+WPCLI=(php "$CACHE/wp-cli.phar" --context=cli)
 PORT=8988
 
 log() { echo "[plugin-check] $*"; }

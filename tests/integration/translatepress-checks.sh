@@ -52,7 +52,7 @@ HERE="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 PLUGIN_ROOT="$(cd "$HERE/../.." && pwd)"
 CACHE="$HERE/.cache"
 SITE="$HERE/.site-trp"
-WPCLI=(php "$CACHE/wp-cli.phar")
+WPCLI=(php "$CACHE/wp-cli.phar" --context=cli)
 PORT=8993
 URL="http://127.0.0.1:$PORT"
 SERVER_PID=""
