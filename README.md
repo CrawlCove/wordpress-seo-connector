@@ -38,7 +38,7 @@ Tested on real WordPress sites with Yoast SEO, Rank Math, SEOPress, AIOSEO and n
 
 1. In your WordPress admin go to **Plugins → Add Plugin**, search for "Crawl Cove Connector" and click **Install Now**, then **Activate** (requires WordPress 6.2+ and PHP 7.4+). It is the [wordpress.org listing](https://wordpress.org/plugins/crawl-cove-connector/), so updates arrive under Plugins → Updates like any other plugin. To install by hand instead, upload **[crawl-cove-connector.zip](https://github.com/CrawlCove/wordpress-seo-connector/releases/latest/download/crawl-cove-connector.zip)** from the [latest GitHub release](https://github.com/CrawlCove/wordpress-seo-connector/releases/latest) under **Plugins → Add Plugin → Upload Plugin**. Don't use GitHub's "Download ZIP" of the source tree: it unpacks under the wrong folder name and includes the test suite.
 2. Create an Application Password: **Users → Profile → Application Passwords → "Crawl Cove"**.
-3. In the [Crawl Cove desktop app](https://crawlcove.com/download?utm_source=wordpress-plugin&utm_medium=referral&utm_campaign=github-readme), open the client, then Connections, and fill in the WordPress card: site URL, username and application password.
+3. In the [Crawl Cove desktop app](https://crawlcove.com/download?utm_source=wordpress-plugin&utm_medium=referral&utm_campaign=github-readme), open the project for this site (a client on Studio and Agency), then Connections, and fill in the WordPress card: site URL, username and application password.
 4. Crawl, review the suggested fixes, and push the approved ones: one at a time, or every open title and description finding at once from the Findings list. Review or revert them any time under **Tools → Crawl Cove**.
 
 ## How it works

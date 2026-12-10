@@ -483,7 +483,7 @@ class CrawlCove_Admin {
 					);
 				?>
 				</li>
-				<li><?php esc_html_e( 'In Crawl Cove, open the client, then Connections, and fill in the WordPress card: site URL, username and application password.', 'crawl-cove-connector' ); ?></li>
+				<li><?php esc_html_e( 'In Crawl Cove, open the project for this site (a client on Studio and Agency), then Connections, and fill in the WordPress card: site URL, username and application password.', 'crawl-cove-connector' ); ?></li>
 				<li><?php esc_html_e( 'Crawl, review the suggested fixes, and push the approved ones. Every push lands in the log below and can be reverted.', 'crawl-cove-connector' ); ?></li>
 			</ol>
 

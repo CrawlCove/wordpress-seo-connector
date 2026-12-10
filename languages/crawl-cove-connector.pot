@@ -309,7 +309,7 @@ msgid "Create an <a href=\"%s\">Application Password</a> for your user (Users â†
 msgstr ""
 
 #: admin/class-ccc-admin.php:486
-msgid "In Crawl Cove, open the client, then Connections, and fill in the WordPress card: site URL, username and application password."
+msgid "In Crawl Cove, open the project for this site (a client on Studio and Agency), then Connections, and fill in the WordPress card: site URL, username and application password."
 msgstr ""
 
 #: admin/class-ccc-admin.php:487
@@ -517,7 +517,7 @@ msgstr ""
 #. translators: %s: the hostname of this WordPress site
 #: includes/class-ccc-service.php:57
 #, php-format
-msgid "URL is not on this site (%s). Check the client's site URL in Crawl Cove."
+msgid "URL is not on this site (%s). Check the site URL in Crawl Cove."
 msgstr ""
 
 #: includes/class-ccc-service.php:145

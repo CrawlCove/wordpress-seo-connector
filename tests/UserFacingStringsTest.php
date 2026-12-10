@@ -62,7 +62,20 @@ class UserFacingStringsTest extends TestCase {
 		}
 		$this->assertSame( array(), $found );
 
+		// Since app #1999 trial, Free and Solo users see "Projects", only Studio
+		// and Agency see "Clients" (review ticket #473), so the copy names both.
+		$noun_found = array();
+		foreach ( $files as $file ) {
+			$text = (string) file_get_contents( $file );
+			if ( false !== stripos( $text, 'open the client' ) || false !== stripos( $text, "client's site URL" ) || false !== stripos( $text, "client\\'s site URL" ) ) {
+				$noun_found[] = basename( $file );
+			}
+		}
+		$this->assertSame( array(), $noun_found );
+
 		$admin = (string) file_get_contents( $root . '/admin/class-ccc-admin.php' );
+		$this->assertStringContainsString( 'open the project for this site (a client on Studio and Agency)', $admin );
+		$this->assertStringContainsString( 'open the project for this site (a client on Studio and Agency)', (string) file_get_contents( $root . '/readme.txt' ) );
 		$this->assertStringContainsString( 'then Connections, and fill in the WordPress card', $admin );
 		$this->assertStringContainsString( 'then Connections, and fill in the WordPress card', (string) file_get_contents( $root . '/readme.txt' ) );
 	}
