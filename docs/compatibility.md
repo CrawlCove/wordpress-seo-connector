@@ -6,7 +6,7 @@ real plugin installed, pushed to over the REST API and read back. Nothing here
 is assumed from a plugin's documentation.
 
 Last full run: 10 Dec 2026, connector 1.0.4 on WordPress 7.2, with the SQLite
-database driver 3.2.0.
+database driver 3.2.1.
 
 ## SEO plugins
 
@@ -31,7 +31,7 @@ refused with a reason. The Tools page says the same.
 | Polylang (Rank Math, Yoast homepage) | 3.9.3 | `polylang-checks.sh`, `polylang-yoast-home-checks.sh` | 39 | pass |
 | TranslatePress | 3.4.2 | `translatepress-checks.sh` | 9 | pass |
 | Elementor layouts (links, alt text) | 4.4.3 | `replace-urls-checks.sh`, `image-alt-checks.sh` | 103 | pass |
-| WP Super Cache purge | 3.1.6 | `caching-checks.sh` | 16 | pass |
+| WP Super Cache purge | 3.1.7 | `caching-checks.sh` | 16 | pass |
 | Upgrade from 1.0.0 (`ccc_` to `crawlcove_` options) | | `migrate-checks.sh` | 15 | pass |
 
 ## WordPress
