@@ -5,7 +5,7 @@ real WordPress site built by `tests/integration/` (SQLite, `php -S`), with the
 real plugin installed, pushed to over the REST API and read back. Nothing here
 is assumed from a plugin's documentation.
 
-Last full run: 9 Dec 2026, connector 1.0.3 on WordPress 7.2, with the SQLite
+Last full run: 10 Dec 2026, connector 1.0.4 on WordPress 7.2, with the SQLite
 database driver 3.2.0.
 
 ## SEO plugins

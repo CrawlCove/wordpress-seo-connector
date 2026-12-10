@@ -4,7 +4,7 @@ Tags: seo, meta description, bulk edit, yoast, rank math
 Requires at least: 6.2
 Tested up to: 7.2
 Requires PHP: 7.4
-Stable tag: 1.0.3
+Stable tag: 1.0.4
 License: GPLv2 or later
 License URI: https://www.gnu.org/licenses/gpl-2.0.html
 
@@ -34,7 +34,7 @@ The plugin is free. The Crawl Cove desktop app it works with has a Free plan tha
 
 = Security and privacy =
 
-Sign-in uses WordPress core **Application Passwords**, so the plugin stores no passwords and needs no extra account. You can revoke access any time from your profile. The code is a small bridge you can audit, written in plain PHP without a framework and released under the GPL. It makes no external requests and does no tracking. It exposes nine REST routes under `crawlcove/v1`: status, resolve, apply, replace-urls, image-alt, site-settings, indexnow-key, changes, revert. The full API is documented in the [GitHub repository](https://github.com/CrawlCove/wordpress-seo-connector).
+Sign-in uses WordPress core **Application Passwords**, so the plugin stores no passwords and needs no extra account. You can revoke access any time from your profile. The code is a small bridge you can audit, written in plain PHP without a framework and released under the GPL. It makes no external requests and does no tracking. It adds nine REST routes under `crawlcove/v1`, all documented in the [GitHub repository](https://github.com/CrawlCove/wordpress-seo-connector).
 
 == Installation ==
 
@@ -79,7 +79,7 @@ Only where you approved a fix that lives in the content, and only that part. A t
 
 = Is this safe on a live site? =
 
-Every write is capability-checked, validated, length-capped and logged with its previous value; reverting is one click. Authentication is core WordPress Application Passwords over HTTPS. This plugin relies on WordPress core and your host for login rate-limiting/brute-force protection rather than implementing its own; a login-throttling plugin is recommended if you don't already run one.
+Every write is capability-checked, validated, length-capped and logged with its previous value; reverting is one click. Authentication is core WordPress Application Passwords over HTTPS. Login rate limiting is left to WordPress core and your host. If you do not run a login-throttling plugin yet, consider one.
 
 = Does my site need HTTPS? =
 
@@ -100,6 +100,9 @@ Deleting the plugin (Plugins → Delete) removes everything it stored, including
 
 == Changelog ==
 
+= 1.0.4 =
+* Setup steps and errors say project, matching the app on the trial, Free and Solo plans.
+
 = 1.0.3 =
 * Tested with WordPress 7.2.
 
@@ -114,12 +117,10 @@ Deleting the plugin (Plugins → Delete) removes everything it stored, including
 * Feature: a Settings link on the Plugins screen.
 * Fix: TranslatePress translated URLs resolve on PHP 7.4.
 
-= 0.11.3 and 0.11.4 =
-* Security: an image alt push only edits real image tags, never tag-like text in a shortcode, attribute or script. One user can no longer flood other users' changes out of the log.
-* Feature: an administrator's app connection can set an IndexNow key, served at /<key>.txt and shown on the Tools page with a Remove button. The plugin contacts no one.
-
-= 0.11.1 and 0.11.2 =
-* Fix: the Tools page change log names each field in words, and a refused revert explains itself.
+= 0.11.1 to 0.11.4 =
+* Security: an image alt push only edits real image tags, and one user can no longer flood other users' changes out of the log.
+* Feature: an administrator's app connection can set an IndexNow key, served at /<key>.txt. The plugin contacts no one.
+* Fix: the change log names each field in words, and a refused revert explains itself.
 
 = 0.11.0 =
 * Feature: fix links on one page or across the site (repoint, unlink or drop nofollow), set image alt text, set canonical, robots and social fields, and switch on four site hardening settings. Every change is logged and revertable.

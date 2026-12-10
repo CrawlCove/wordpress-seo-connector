@@ -132,13 +132,15 @@ class ReadmeTest extends TestCase {
 		preg_match_all( "/register_rest_route\\(\\s*self::NS,\\s*'\\/([a-z-]+)'/", file_get_contents( __DIR__ . '/../includes/class-ccc-rest.php' ), $m );
 		$routes = $m[1];
 		$this->assertGreaterThanOrEqual( 9, count( $routes ) );
-		preg_match( '/It exposes (\\w+) REST routes under `crawlcove\\/v1`: ([a-z, -]+)\\./', $this->file( 'readme.txt' ), $claim );
+		// Since 1.0.4 readme.txt gives the count only (names are developer
+		// detail, readme audit 9 Dec 2026); README.md keeps the full API.
+		preg_match( '/It adds (\\w+) REST routes under `crawlcove\\/v1`/', $this->file( 'readme.txt' ), $claim );
 		$this->assertNotEmpty( $claim, 'readme.txt route sentence not found' );
 		$words = array( 'eight' => 8, 'nine' => 9, 'ten' => 10, 'eleven' => 11, 'twelve' => 12 );
 		$this->assertSame( count( $routes ), $words[ $claim[1] ] ?? -1, 'route count in readme.txt' );
-		$listed = array_map( 'trim', explode( ',', $claim[2] ) );
-		sort( $listed );
-		sort( $routes );
-		$this->assertSame( $routes, $listed, 'route names in readme.txt' );
+		$readme_md = $this->file( 'README.md' );
+		foreach ( $routes as $route ) {
+			$this->assertStringContainsString( '/' . $route, $readme_md, "route $route documented in README.md" );
+		}
 	}
 }

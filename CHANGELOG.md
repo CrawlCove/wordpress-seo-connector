@@ -1,5 +1,17 @@
 # Changelog
 
+## 1.0.4 (2026-12-10)
+
+- **Setup and errors say "project", like the app.** Since app 1.3.22 the
+  trial, Free and Solo plans call each site a project, and only Studio and
+  Agency say client. Step 3 of the setup (Tools page, readme) now reads "open
+  the project for this site (a client on Studio and Agency), then
+  Connections", and the wrong-site error says "Check the site URL in Crawl
+  Cove." No behaviour change.
+- readme.txt: the Security section gives the route count and links to the API
+  docs instead of listing all nine routes, the live-site FAQ answer is
+  plainer, and the 0.11.x changelog entries are folded into one.
+
 ## 1.0.3 (2026-12-09)
 
 - **Tested up to WordPress 7.2.** Every integration suite passes on 7.2 with
