@@ -5,7 +5,7 @@ real WordPress site built by `tests/integration/` (SQLite, `php -S`), with the
 real plugin installed, pushed to over the REST API and read back. Nothing here
 is assumed from a plugin's documentation.
 
-Last full run: 14 Dec 2026, connector 1.0.4 on WordPress 7.2, with the SQLite
+Last full run: 15 Dec 2026, connector 1.0.4 on WordPress 7.2, with the SQLite
 database driver 3.2.1.
 
 ## SEO plugins
@@ -13,8 +13,8 @@ database driver 3.2.1.
 | Setup | Version tested | Suite | Checks | Result |
 |---|---|---|---|---|
 | Yoast SEO | 29.1 | `run.sh --adapter=yoast` | 231 | pass |
-| Rank Math | 1.0.284 | `run.sh --adapter=rankmath` | 231 | pass |
-| SEOPress | 10.4 | `run.sh --adapter=seopress` | 229 | pass |
+| Rank Math | 1.0.285 | `run.sh --adapter=rankmath` | 231 | pass |
+| SEOPress | 10.5 | `run.sh --adapter=seopress` | 229 | pass |
 | All in One SEO (AIOSEO) | 5.0.6.2 | `run.sh --adapter=aioseo` | 219 | pass |
 | No SEO plugin | | `replace-urls`, `image-alt`, `site-settings`, `indexnow` | 196 | pass |
 
@@ -29,7 +29,7 @@ refused with a reason. The Tools page says the same.
 | WordPress Multisite (subdirectory) | | `multisite-checks.sh` | 7 | pass |
 | WooCommerce products and categories | 11.3.2 | `woocommerce-checks.sh` | 11 | pass |
 | Polylang (Rank Math, Yoast homepage) | 3.9.3 | `polylang-checks.sh`, `polylang-yoast-home-checks.sh` | 39 | pass |
-| TranslatePress | 3.4.2 | `translatepress-checks.sh` | 9 | pass |
+| TranslatePress | 3.4.3 | `translatepress-checks.sh` | 9 | pass |
 | Elementor layouts (links, alt text) | 4.4.3 | `replace-urls-checks.sh`, `image-alt-checks.sh` | 103 | pass |
 | WP Super Cache purge | 3.1.7 | `caching-checks.sh` | 16 | pass |
 | Upgrade from 1.0.0 (`ccc_` to `crawlcove_` options) | | `migrate-checks.sh` | 15 | pass |
