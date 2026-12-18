@@ -88,6 +88,29 @@ cat > "$SITE/wp-content/mu-plugins/ccc-test-harness.php" <<'PHP'
 add_filter( 'wp_is_application_passwords_available', '__return_true' );
 PHP
 
+# AIOSEO 5.0.7 inserts its post rows with MySQL's
+# `ON DUPLICATE KEY UPDATE id = LAST_INSERT_ID(id)`. The SQLite driver has no
+# LAST_INSERT_ID(), so the statement fails to prepare and every AIOSEO post
+# write is lost (60 checks red, 18 Dec 2026). Real MySQL/MariaDB sites are
+# unaffected. Give the test database the function: LAST_INSERT_ID(expr)
+# returns expr. It only runs on a unique-key conflict, where MySQL would also
+# make expr the next insert id; the harness never races two inserts.
+cat > "$SITE/wp-content/mu-plugins/ccc-test-sqlite-last-insert-id.php" <<'PHP'
+<?php
+global $wpdb;
+if ( is_object( $wpdb ) && method_exists( $wpdb, 'get_driver' ) ) {
+	$crawlcove_pdo = $wpdb->get_driver()->get_connection()->get_pdo();
+	$crawlcove_fn  = static function ( $expr ) {
+		return $expr;
+	};
+	if ( method_exists( $crawlcove_pdo, 'createFunction' ) ) {
+		$crawlcove_pdo->createFunction( 'LAST_INSERT_ID', $crawlcove_fn, 1 );
+	} else {
+		$crawlcove_pdo->sqliteCreateFunction( 'LAST_INSERT_ID', $crawlcove_fn, 1 );
+	}
+}
+PHP
+
 log "wp core config + install (SQLite drop-in, no MySQL)"
 "${WPCLI[@]}" config create --path="$SITE" --dbname=irrelevant --dbuser=irrelevant --dbpass=irrelevant --skip-check --quiet
 "${WPCLI[@]}" core install --path="$SITE" --url="$URL" --title="CCC Integration" \
