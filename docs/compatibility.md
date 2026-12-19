@@ -5,7 +5,7 @@ real WordPress site built by `tests/integration/` (SQLite, `php -S`), with the
 real plugin installed, pushed to over the REST API and read back. Nothing here
 is assumed from a plugin's documentation.
 
-Last full run: 18 Dec 2026, connector 1.0.4 on WordPress 7.2, with the SQLite
+Last full run: 19 Dec 2026, connector 1.0.4 on WordPress 7.2, with the SQLite
 database driver 3.2.1.
 
 ## SEO plugins
@@ -14,7 +14,7 @@ database driver 3.2.1.
 |---|---|---|---|---|
 | Yoast SEO | 29.1 | `run.sh --adapter=yoast` | 231 | pass |
 | Rank Math | 1.0.285 | `run.sh --adapter=rankmath` | 231 | pass |
-| SEOPress | 10.5.1 | `run.sh --adapter=seopress` | 229 | pass |
+| SEOPress | 10.5.2 | `run.sh --adapter=seopress` | 229 | pass |
 | All in One SEO (AIOSEO) | 5.0.7 | `run.sh --adapter=aioseo` | 219 | pass |
 | No SEO plugin | | `replace-urls`, `image-alt`, `site-settings`, `indexnow` | 196 | pass |
 
