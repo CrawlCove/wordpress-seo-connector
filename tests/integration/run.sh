@@ -13,7 +13,8 @@
 #
 # Downloads are cached under tests/integration/.cache/ (gitignored) so repeat
 # runs don't hit wordpress.org again. The site itself is rebuilt from scratch
-# every run under tests/integration/.site/ (also gitignored).
+# every run under tests/integration/.site/ (also gitignored). all.sh sets
+# CCC_RUN_SITE and CCC_RUN_PORT so the four adapters can run side by side.
 
 set -uo pipefail
 
@@ -32,14 +33,16 @@ fi
 HERE="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 PLUGIN_ROOT="$(cd "$HERE/../.." && pwd)"
 CACHE="$HERE/.cache"
-SITE="$HERE/.site"
+SITE="${CCC_RUN_SITE:-$HERE/.site}"
 # --context=cli on every WP-CLI call in this harness: 3.0 boots plugin commands in
 # the wp-admin context, where a plugin's admin_init redirect exits silently (rc 0)
 # before the command runs, so activate/deactivate did nothing.
 WPCLI=(php "$CACHE/wp-cli.phar" --context=cli)
-PORT=8987
+PORT="${CCC_RUN_PORT:-8987}"
 URL="http://127.0.0.1:$PORT"
 SERVER_PID=""
+SERVER_LOG="$HERE/.server.log"
+[[ "$SITE" == "$HERE/.site" ]] || SERVER_LOG="$HERE/.server-run-$ADAPTER.log"
 
 log() { echo "[integration] $*"; }
 
@@ -165,7 +168,7 @@ POST_DRAFT="$("${WPCLI[@]}" post create --post_title="Draft plan" --post_status=
 POST_USER_REQUEST="$("${WPCLI[@]}" eval 'echo wp_create_user_request( "jane.doe@example.org", "export_personal_data" );' --path="$SITE")"
 
 log "starting php -S on $URL"
-( cd "$SITE" && exec php -S "127.0.0.1:$PORT" -t "$SITE" "$HERE/router.php" >"$HERE/.server.log" 2>&1 ) &
+( cd "$SITE" && exec php -S "127.0.0.1:$PORT" -t "$SITE" "$HERE/router.php" >"$SERVER_LOG" 2>&1 ) &
 SERVER_PID=$!
 UP=0
 for i in $(seq 1 30); do
@@ -173,7 +176,7 @@ for i in $(seq 1 30); do
   sleep 0.3
 done
 if [[ "$UP" -ne 1 ]]; then
-  echo "php -S never came up — see $HERE/.server.log" >&2
+  echo "php -S never came up — see $SERVER_LOG" >&2
   exit 1
 fi
 
@@ -240,6 +243,6 @@ STATUS=0
 if [[ $STATUS -eq 0 ]]; then
   log "ALL CHECKS PASSED (route checks + security pass)"
 else
-  log "CHECKS FAILED — see output above; server log: $HERE/.server.log"
+  log "CHECKS FAILED — see output above; server log: $SERVER_LOG"
 fi
 exit $STATUS

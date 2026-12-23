@@ -11,6 +11,7 @@ node_modules/
 tests/integration/.cache/
 tests/integration/.site/
 tests/integration/.site-check/
+tests/integration/.site-run-*/
 tests/integration/.site-woo/
 tests/integration/.site-ms/
 tests/integration/.site-cache/

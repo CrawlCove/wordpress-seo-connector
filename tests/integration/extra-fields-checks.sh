@@ -21,9 +21,10 @@ head_of() { curl -sL --max-time 15 "$CCC_URL/?p=$1" | tr "'" '"' | grep -oE '<(m
 EDITOR_ID="$("${WP[@]}" user get ccc_editor --field=ID 2>/dev/null)"
 POST_ID="$("${WP[@]}" post create --post_title="Social post" --post_content="Body." --post_status=publish --post_author="$EDITOR_ID" --porcelain 2>/dev/null)"
 CANON="$CCC_URL/canonical-target/"
-php -r '$i = imagecreatetruecolor( 1200, 630 ); imagejpeg( $i, "/tmp/ccc-og-test.jpg" );'
-IMG_ID="$("${WP[@]}" media import /tmp/ccc-og-test.jpg --porcelain 2>/dev/null)"
-rm -f /tmp/ccc-og-test.jpg
+IMG_DIR="$(mktemp -d)" # not a fixed /tmp name: the adapters run side by side
+( cd "$IMG_DIR" && php -r '$i = imagecreatetruecolor( 1200, 630 ); imagejpeg( $i, "ccc-og-test.jpg" );' )
+IMG_ID="$("${WP[@]}" media import "$IMG_DIR/ccc-og-test.jpg" --porcelain 2>/dev/null)"
+rm -rf "$IMG_DIR"
 IMG="$("${WP[@]}" eval "echo wp_get_attachment_url( $IMG_ID );" 2>/dev/null)"
 R=$RANDOM
 

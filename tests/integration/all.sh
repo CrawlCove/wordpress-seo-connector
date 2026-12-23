@@ -8,34 +8,60 @@
 # polylang-yoast-home-checks.sh, never run that day, would have caught its
 # revert refusing a cleared French homepage title (21 Oct 2026).
 #
-# Usage: bash tests/integration/all.sh   (about 6 minutes; logs in /tmp)
+# Suites run side by side, so each one needs its own site directory, its own
+# port and its own temp files. A new suite must keep to that.
+#
+# Usage: bash tests/integration/all.sh   (logs in /tmp)
+#        CCC_JOBS=1 bash tests/integration/all.sh   (one at a time)
 
 set -uo pipefail
 HERE="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 LOGS="$(mktemp -d /tmp/ccc-integration-all.XXXXXX)"
-FAILED=()
+CORES="$(nproc 2>/dev/null || echo 2)"
+JOBS="${CCC_JOBS:-$(( CORES < 4 ? CORES : 4 ))}"
+NAMES=()
+
+# Stop the running suites too when this script is interrupted.
+trap 'trap - INT TERM; kill $(jobs -p) 2>/dev/null; wait; exit 130' INT TERM
 
 run() {
   local name="$1"; shift
   local log="$LOGS/$name.log"
-  if "$@" >"$log" 2>&1; then
-    echo "  ok   $name ($(grep -c '^  ok' "$log") checks)"
-  else
-    echo "  FAIL $name (see $log)"
-    FAILED+=("$name")
-  fi
+  NAMES+=("$name")
+  while (( $(jobs -rp | wc -l) >= JOBS )); do wait -n; done
+  (
+    start=$SECONDS
+    if "$@" >"$log" 2>&1; then
+      echo "  ok   $name ($(grep -c '^  ok' "$log") checks, $((SECONDS - start))s)"
+      touch "$LOGS/$name.passed"
+      rm -rf "$HERE/.site-run-${name#run-}" # 225 MB each; kept after a failure
+    else
+      echo "  FAIL $name (see $log)"
+    fi
+  ) &
 }
 
+# Longest first, so no slow suite is left running alone at the end.
+port=8983
 for adapter in yoast rankmath seopress aioseo; do
-  run "run-$adapter" bash "$HERE/run.sh" --adapter="$adapter"
+  run "run-$adapter" env CCC_RUN_SITE="$HERE/.site-run-$adapter" CCC_RUN_PORT="$port" \
+    bash "$HERE/run.sh" --adapter="$adapter"
+  port=$((port + 1))
 done
-for script in caching multisite polylang polylang-yoast-home translatepress woocommerce replace-urls site-settings image-alt indexnow migrate; do
+for script in replace-urls image-alt woocommerce site-settings indexnow multisite translatepress polylang-yoast-home polylang migrate caching; do
   run "$script" bash "$HERE/$script-checks.sh"
+done
+wait
+
+# A suite passed only if it said so: one that was killed counts as failed.
+FAILED=()
+for name in "${NAMES[@]}"; do
+  [[ -e "$LOGS/$name.passed" ]] || FAILED+=("$name")
 done
 
 echo
 if [[ ${#FAILED[@]} -eq 0 ]]; then
-  echo "== all integration suites passed (logs: $LOGS) =="
+  echo "== all ${#NAMES[@]} integration suites passed (logs: $LOGS) =="
 else
   echo "== ${#FAILED[@]} failed: ${FAILED[*]} (logs: $LOGS) =="
   exit 1

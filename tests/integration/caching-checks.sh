@@ -46,7 +46,7 @@ PLUGIN_ROOT="$(cd "$HERE/../.." && pwd)"
 CACHE="$HERE/.cache"
 SITE="$HERE/.site-cache"
 WPCLI=(php "$CACHE/wp-cli.phar" --context=cli)
-PORT=8991
+PORT=8982
 URL="http://127.0.0.1:$PORT"
 SERVER_PID=""
 LOG="$SITE/ccc-cache-probe.log"
