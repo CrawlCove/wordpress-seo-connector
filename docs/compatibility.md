@@ -29,7 +29,7 @@ refused with a reason. The Tools page says the same.
 | WordPress Multisite (subdirectory) | | `multisite-checks.sh` | 7 | pass |
 | WooCommerce products and categories | 11.4.1 | `woocommerce-checks.sh` | 11 | pass |
 | Polylang (Rank Math, Yoast homepage) | 3.9.3 | `polylang-checks.sh`, `polylang-yoast-home-checks.sh` | 39 | pass |
-| TranslatePress | 3.4.3 | `translatepress-checks.sh` | 9 | pass |
+| TranslatePress | 3.4.4 | `translatepress-checks.sh` | 9 | pass |
 | Elementor layouts (links, alt text) | 4.4.4 | `replace-urls-checks.sh`, `image-alt-checks.sh` | 103 | pass |
 | WP Super Cache purge | 3.1.7 | `caching-checks.sh` | 16 | pass |
 | Upgrade from 1.0.0 (`ccc_` to `crawlcove_` options) | | `migrate-checks.sh` | 15 | pass |
@@ -70,8 +70,8 @@ site is built.
 ## Run it yourself
 
 Fetch the downloads listed in [CONTRIBUTING.md](../CONTRIBUTING.md) into
-`tests/integration/.cache/`, then `bash tests/integration/all.sh` (10 to 15
-minutes). To use another PHP, put its binary first on `PATH` as `php`. The
+`tests/integration/.cache/`, then `bash tests/integration/all.sh` (about
+two and a half minutes on 4 or more cores; `CCC_JOBS=1` runs one suite at a time). To use another PHP, put its binary first on `PATH` as `php`. The
 harness servers go through `tests/integration/router.php`, because PHP's
 built-in server before 8.5 answers its own 404 for a missing path with a file
 extension instead of handing it to WordPress.
