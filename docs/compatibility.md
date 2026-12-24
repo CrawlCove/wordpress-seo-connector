@@ -29,7 +29,7 @@ refused with a reason. The Tools page says the same.
 | WordPress Multisite (subdirectory) | | `multisite-checks.sh` | 7 | pass |
 | WooCommerce products and categories | 11.4.1 | `woocommerce-checks.sh` | 11 | pass |
 | Polylang (Rank Math, Yoast homepage) | 3.9.3 | `polylang-checks.sh`, `polylang-yoast-home-checks.sh` | 39 | pass |
-| TranslatePress | 3.4.4 | `translatepress-checks.sh` | 9 | pass |
+| TranslatePress | 3.4.5 | `translatepress-checks.sh` | 9 | pass |
 | Elementor layouts (links, alt text) | 4.4.4 | `replace-urls-checks.sh`, `image-alt-checks.sh` | 103 | pass |
 | WP Super Cache purge | 3.1.7 | `caching-checks.sh` | 16 | pass |
 | Upgrade from 1.0.0 (`ccc_` to `crawlcove_` options) | | `migrate-checks.sh` | 15 | pass |
