@@ -721,4 +721,15 @@ class ServiceTest extends TestCase {
 		// Unaffected: post-level checks still key off edit_post.
 		$this->assertTrue( CrawlCove_Service::can_edit_target( 7 ) );
 	}
+
+	public function test_a_page_on_an_accented_domain_resolves_in_either_spelling() {
+		foreach ( array( 'https://müller.de', 'https://xn--mller-kva.de' ) as $home ) {
+			$GLOBALS['cc_home'] = $home;
+			cc_add_post( 7, $home . '/alt/' );
+			foreach ( array( 'https://müller.de/alt/', 'https://xn--mller-kva.de/alt/' ) as $url ) {
+				$this->assertSame( 7, CrawlCove_Service::resolve_url( $url ), "$home $url" );
+			}
+			$this->assertSame( 'ccc_wrong_site', CrawlCove_Service::resolve_url( 'https://muller.de/alt/' )->get_error_code() );
+		}
+	}
 }

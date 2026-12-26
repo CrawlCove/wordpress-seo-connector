@@ -182,4 +182,11 @@ class ImageAltTest extends TestCase {
 		$src = 'https://example.com/my photo.jpg';
 		$this->assertSame( 1, CrawlCove_Image_Alt::rewrite( '<img src="' . $src . '">', CrawlCove_Url_Replacer::forms( $src ), 'A door' )['count'] );
 	}
+
+	public function test_an_image_on_an_accented_domain_is_found() {
+		$GLOBALS['cc_home'] = 'https://müller.de';
+		$GLOBALS['cc_attachments']['https://müller.de/a.jpg'] = 40;
+		$this->assertSame( 40, CrawlCove_Image_Alt::attachment_for( 'https://xn--mller-kva.de/a.jpg' ) );
+		$this->assertSame( 0, CrawlCove_Image_Alt::attachment_for( 'https://cdn.example.org/a.jpg' ) );
+	}
 }

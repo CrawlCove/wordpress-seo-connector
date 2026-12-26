@@ -150,10 +150,10 @@ class CrawlCove_Url_Replacer {
 	 * @return string[]
 	 */
 	public static function forms( $from ) {
-		$host      = strtolower( (string) wp_parse_url( $from, PHP_URL_HOST ) );
+		$host      = self::ascii_host( (string) wp_parse_url( $from, PHP_URL_HOST ) );
 		$from      = self::spell( $from );
 		$forms     = array( $from );
-		$site_host = strtolower( (string) wp_parse_url( home_url(), PHP_URL_HOST ) );
+		$site_host = self::ascii_host( (string) wp_parse_url( home_url(), PHP_URL_HOST ) );
 		if ( $host === $site_host ) {
 			$path     = (string) wp_parse_url( $from, PHP_URL_PATH );
 			$query    = (string) wp_parse_url( $from, PHP_URL_QUERY );
@@ -198,6 +198,9 @@ class CrawlCove_Url_Replacer {
 	 * @return string
 	 */
 	private static function spell( $url ) {
+		if ( preg_match( '#^(https?://)([^/?\#:]*[\x80-\xff][^/?\#:]*)#i', $url, $m ) ) {
+			$url = $m[1] . self::ascii_host( $m[2] ) . substr( $url, strlen( $m[0] ) );
+		}
 		return (string) preg_replace_callback(
 			'/%[0-9a-f]{2}|[\x80-\xff]/i',
 			function ( $m ) {
@@ -205,6 +208,41 @@ class CrawlCove_Url_Replacer {
 			},
 			$url
 		);
+	}
+
+	/**
+	 * A host name as browsers send it: lower case, an accented domain in its
+	 * "xn--" form. WordPress may have either one saved as the site address.
+	 *
+	 * @param string $host Host name.
+	 * @return string
+	 */
+	public static function ascii_host( $host ) {
+		if ( ! preg_match( '/[\x80-\xff]/', $host ) ) {
+			return strtolower( $host );
+		}
+		$host = function_exists( 'mb_strtolower' ) ? mb_strtolower( $host, 'UTF-8' ) : $host;
+		try {
+			return \WpOrg\Requests\IdnaEncoder::encode( $host ); // Bundled with core since 6.2, this plugin's minimum.
+		} catch ( \Exception $e ) {
+			return $host;
+		}
+	}
+
+	/**
+	 * A URL on this site with its host written as in the site address, which
+	 * core compares with as text. Any other URL comes back unchanged.
+	 *
+	 * @param string $url URL.
+	 * @return string
+	 */
+	public static function on_site_host( $url ) {
+		$host = (string) wp_parse_url( $url, PHP_URL_HOST );
+		$site = (string) wp_parse_url( home_url(), PHP_URL_HOST );
+		if ( '' === $host || strtolower( $host ) === strtolower( $site ) || self::ascii_host( $host ) !== self::ascii_host( $site ) ) {
+			return $url;
+		}
+		return substr_replace( $url, $site, strpos( $url, $host ), strlen( $host ) );
 	}
 
 	/**
@@ -235,6 +273,7 @@ class CrawlCove_Url_Replacer {
 	 * @return int Attachment id, or 0.
 	 */
 	public static function attachment_id( $url ) {
+		$url   = self::on_site_host( $url );
 		$id    = (int) attachment_url_to_postid( $url );
 		$plain = self::written_out( $url );
 		return $id || $plain === $url ? $id : (int) attachment_url_to_postid( $plain );

@@ -1,5 +1,12 @@
 # Changelog
 
+## Unreleased
+
+- **Fix: sites on an accented domain.** WordPress may have `https://müller.de`
+  saved as the site address while the app sends `https://xn--mller-kva.de`, as
+  browsers do. Every page was then refused with `ccc_wrong_site`. Both spellings
+  now count as the same site, for pages and for links.
+
 ## 1.0.5 (2026-12-26)
 
 - **Fix: a change between similar non-ASCII letters keeps its Undo.** The

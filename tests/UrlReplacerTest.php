@@ -418,4 +418,15 @@ class UrlReplacerTest extends TestCase {
 		// 3 s or more when every byte goes through the callback.
 		$this->assertLessThan( 0.5, microtime( true ) - $start );
 	}
+
+	public function test_an_accented_domain_matches_in_either_spelling() {
+		$html = '<a href="/alt/">a</a><a href="https://müller.de/alt/">b</a><a href="https://xn--mller-kva.de/alt/">c</a><a href="https://muller.de/alt/">d</a>';
+		foreach ( array( 'https://müller.de', 'https://xn--mller-kva.de' ) as $home ) {
+			$GLOBALS['cc_home'] = $home;
+			foreach ( array( 'https://müller.de/alt/', 'https://MÜLLER.de/alt/', 'https://xn--mller-kva.de/alt/' ) as $from ) {
+				$op = $this->op( array( 'from' => $from ) );
+				$this->assertSame( 3, CrawlCove_Url_Replacer::rewrite( $html, 'content', $op )['count'], "$home $from" );
+			}
+		}
+	}
 }

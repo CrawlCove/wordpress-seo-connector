@@ -50,7 +50,7 @@ class CrawlCove_Service {
 
 		$url_host  = wp_parse_url( $url, PHP_URL_HOST );
 		$site_host = wp_parse_url( home_url(), PHP_URL_HOST );
-		if ( ! $url_host || strtolower( $url_host ) !== strtolower( (string) $site_host ) ) {
+		if ( ! $url_host || CrawlCove_Url_Replacer::ascii_host( $url_host ) !== CrawlCove_Url_Replacer::ascii_host( (string) $site_host ) ) {
 			return new WP_Error(
 				'ccc_wrong_site',
 				/* translators: %s: the hostname of this WordPress site */
@@ -58,6 +58,7 @@ class CrawlCove_Service {
 				array( 'status' => 400 )
 			);
 		}
+		$url = CrawlCove_Url_Replacer::on_site_host( $url );
 
 		// TranslatePress (unlike Polylang) has no separate post/page per
 		// language and no per-language SEO storage — it translates the SAME

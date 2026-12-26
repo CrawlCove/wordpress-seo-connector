@@ -17,7 +17,7 @@ MariaDB 11.4 (`tests/integration/mysql-dropin.sh`, run by the compat workflow).
 | Rank Math | 1.0.285 | `run.sh --adapter=rankmath` | 231 | pass |
 | SEOPress | 10.5.2 | `run.sh --adapter=seopress` | 229 | pass |
 | All in One SEO (AIOSEO) | 5.0.7 | `run.sh --adapter=aioseo` | 219 | pass |
-| No SEO plugin | | `replace-urls`, `image-alt`, `site-settings`, `indexnow` | 214 | pass |
+| No SEO plugin | | `replace-urls`, `image-alt`, `site-settings`, `indexnow` | 215 | pass |
 
 With no SEO plugin, `/status` lists only the fix kinds that still work (links,
 image alt text, site settings, IndexNow), and title or description pushes are
@@ -31,7 +31,7 @@ refused with a reason. The Tools page says the same.
 | WooCommerce products and categories | 11.4.1 | `woocommerce-checks.sh` | 11 | pass |
 | Polylang (Rank Math, Yoast homepage) | 3.9.3 | `polylang-checks.sh`, `polylang-yoast-home-checks.sh` | 39 | pass |
 | TranslatePress | 3.4.5 | `translatepress-checks.sh` | 9 | pass |
-| Elementor layouts (links, alt text) | 4.4.4 | `replace-urls-checks.sh`, `image-alt-checks.sh` | 121 | pass |
+| Elementor layouts (links, alt text) | 4.4.4 | `replace-urls-checks.sh`, `image-alt-checks.sh` | 122 | pass |
 | WP Super Cache purge | 3.1.7 | `caching-checks.sh` | 16 | pass |
 | Upgrade from 1.0.0 (`ccc_` to `crawlcove_` options) | | `migrate-checks.sh` | 15 | pass |
 
@@ -46,11 +46,11 @@ refused with a reason. The Tools page says the same.
 
 | PHP | How | Result |
 |---|---|---|
-| 7.4 (`Requires PHP`) | the full suite in CI | pass (1,202 checks) |
-| 8.0, 8.1, 8.2 | the full suite in CI | pass (1,202 checks each) |
-| 8.3 | the full suite, locally and in CI | pass (1,202 checks) |
-| 8.4 | the full suite in CI | pass (1,202 checks) |
-| 8.5 | the full suite, locally and in CI | pass (1,202 checks) |
+| 7.4 (`Requires PHP`) | the full suite in CI | pass (1,222 checks) |
+| 8.0, 8.1, 8.2 | the full suite in CI | pass (1,222 checks each) |
+| 8.3 | the full suite, locally and in CI | pass (1,222 checks) |
+| 8.4 | the full suite in CI | pass (1,222 checks) |
+| 8.5 | the full suite, locally and in CI | pass (1,222 checks) |
 
 The CI matrix is `.github/workflows/compat.yml`: it runs on every code push
 and every Monday, so a new WordPress or SEO plugin release is tested within a

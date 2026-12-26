@@ -178,6 +178,11 @@ class CC_Test_Wpdb {
 	}
 }
 $GLOBALS['wpdb'] = new CC_Test_Wpdb();
+/** Stub: core's bundled Requests encoder, for the one test domain. */
+class CC_Test_Idna {
+	public static function encode( $host ) { return str_replace( 'müller', 'xn--mller-kva', $host ); }
+}
+class_alias( 'CC_Test_Idna', 'WpOrg\Requests\IdnaEncoder' );
 function get_post_type( $post_id ) {
 	return isset( $GLOBALS['cc_posts'][ $post_id ]['type'] ) ? $GLOBALS['cc_posts'][ $post_id ]['type'] : 'post';
 }

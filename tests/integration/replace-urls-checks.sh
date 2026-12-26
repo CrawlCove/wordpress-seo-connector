@@ -275,6 +275,18 @@ check "log refused: the change is refused too" 200 "$RESP_HTTP" '.[0] | [.ok, .e
 same "log refused: the content is untouched" "$ACC_BEFORE" "$(content "$P8")"
 same "log refused: the menu item is untouched" "$URL/кот/" "$("${WP[@]}" post meta get "$ACC_ITEM" _menu_item_url)"
 "${WP[@]}" option delete ccc_test_refuse_log --quiet
+echo "-- a site address with an accented domain, in either spelling --"
+IDN="$("${WP[@]}" eval "
+wp_set_current_user( 1 );
+foreach ( array( 'https://müller.de', 'https://xn--mller-kva.de' ) as \$home ) {
+  add_filter( 'pre_option_home', \$f = function () use ( \$home ) { return \$home; } );
+  foreach ( array( 'https://müller.de/', 'https://xn--mller-kva.de/' ) as \$u ) {
+    \$r = CrawlCove_Service::resolve_url( \$u . '?page_id=$P1' );
+    echo is_wp_error( \$r ) ? \$r->get_error_code() : \$r, ' ';
+  }
+  remove_filter( 'pre_option_home', \$f );
+}")"
+same "accented domain: the page is found all four ways" "$P1 $P1 $P1 $P1 " "$IDN"
 echo "-- a full log still saves (MySQL 5.7 takes 4 MB in one write) --"
 FULL_LOG="$("${WP[@]}" eval '
 $t = array_fill( 0, 200, array( "post_id" => 1, "where" => "content", "count" => 1, "hash" => md5( "x" ), "splices" => array( array( 1, 2, str_repeat( "<a href=\"/x/\">", 12 ) ) ), "to_before" => 0 ) );
