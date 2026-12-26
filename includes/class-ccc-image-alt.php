@@ -71,14 +71,11 @@ class CrawlCove_Image_Alt {
 	 * @return int Attachment id, or 0.
 	 */
 	public static function attachment_for( $src ) {
-		$url = strtok( $src, '?#' );
-		$id  = attachment_url_to_postid( $url );
-		if ( ! $id ) {
-			$base = preg_replace( '/-\d+x\d+(?=\.[a-z0-9]+$)/i', '', $url );
-			$id   = attachment_url_to_postid( $base );
-			if ( ! $id ) {
-				$id = attachment_url_to_postid( preg_replace( '/(\.[a-z0-9]+)$/i', '-scaled$1', $base ) );
-			}
+		$url  = strtok( $src, '?#' );
+		$base = preg_replace( '/-\d+x\d+(?=\.[a-z0-9]+$)/i', '', $url );
+		$id   = 0;
+		foreach ( array( $url, $base, preg_replace( '/(\.[a-z0-9]+)$/i', '-scaled$1', $base ) ) as $candidate ) {
+			$id = $id ? $id : CrawlCove_Url_Replacer::attachment_id( $candidate );
 		}
 		return ( $id && 'attachment' === get_post_type( $id ) ) ? (int) $id : 0;
 	}
@@ -119,7 +116,7 @@ class CrawlCove_Image_Alt {
 						$old = $at;
 					}
 				}
-				if ( null === $src || ! in_array( $src, $forms, true ) ) {
+				if ( null === $src || ! CrawlCove_Url_Replacer::is_form( $src, $forms ) ) {
 					continue;
 				}
 				++$found;
@@ -248,7 +245,7 @@ class CrawlCove_Image_Alt {
 			$names = (array) $p->get_attribute_names_with_prefix( '' );
 			sort( $names );
 			$src   = 'IMG' === $p->get_tag() ? $p->get_attribute( 'src' ) : null;
-			$match = is_string( $src ) && in_array( trim( $src ), $forms, true );
+			$match = is_string( $src ) && CrawlCove_Url_Replacer::is_form( trim( $src ), $forms );
 			if ( $match && $alt === $p->get_attribute( 'alt' ) ) {
 				++$hits;
 			}

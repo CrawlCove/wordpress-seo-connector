@@ -339,7 +339,7 @@ class CrawlCove_Adapter {
 		$keys = $this->extra_keys();
 		$this->set_meta( $post_id, $keys[ $field ], $value );
 		if ( 'og_image' === $field ) {
-			$image_id = '' === $value ? 0 : (int) attachment_url_to_postid( $value );
+			$image_id = '' === $value ? 0 : CrawlCove_Url_Replacer::attachment_id( $value );
 			$this->set_meta( $post_id, $this->og_image_id_key(), $image_id ? (string) $image_id : '' );
 		}
 		if ( 'rankmath' === $this->id && 0 === strpos( $field, 'twitter_' ) ) {

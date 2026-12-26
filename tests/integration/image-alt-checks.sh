@@ -255,4 +255,27 @@ has "caption: the pushed words stay inside the alt" "$P4_HTML" 'alt="x id=pwn wi
 has "caption: the figure keeps the shortcode's 300px width" "$P4_HTML" 'style="width: 300px"'
 hasnt "caption: the pushed width never reaches the figure" "$P4_HTML" 'style="width: 9999px"'
 
+echo "-- a Cyrillic file name and alt text (ticket #545) --"
+CYR_DIR="$(mktemp -d)"
+php -r '$i = imagecreatetruecolor( 800, 600 ); imagejpeg( $i, $argv[1] );' "$CYR_DIR/дверь.jpg"
+CYR_ID="$("${WP[@]}" media import "$CYR_DIR/дверь.jpg" --porcelain)"
+rm -rf "$CYR_DIR"
+CYR_SRC="$("${WP[@]}" eval "echo wp_get_attachment_image_src( $CYR_ID, 'medium' )[0];")"
+CYR_SENT="${CYR_SRC/дверь/%D0%B4%D0%B2%D0%B5%D1%80%D1%8C}"
+if [[ "$CYR_SRC" == *дверь-300x* && "$CYR_SENT" == *%D1%8C-300x* ]]; then ok "fixture: WordPress keeps the Cyrillic file name"; else fail "fixture: file name [$CYR_SRC]"; fi
+P7="$("${WP[@]}" post create --post_type=page --post_title="Cyrillic page" --post_status=publish --post_author="$EDITOR_ID" --porcelain)"
+put_content "$P7" "'<p><img src=\"$CYR_SRC\" alt=\"Дом\"></p>'"
+P7_BEFORE="$(content "$P7")"
+req POST /image-alt "$EDITOR" "{\"changes\":[{\"url\":\"$URL/?page_id=$P7\",\"src\":\"$CYR_SENT\",\"alt\":\"Кот\"}]}"
+check "cyrillic: the media library image and the page's tag are both found" 200 "$RESP_HTTP" '.[0] | [.attachment.id, .inline]' "[$CYR_ID,1]" "$RESP_BODY"
+CID="$(echo "$RESP_BODY" | jq -r '.[0].change_id')"
+same "cyrillic: only the alt changed" "<p><img src=\"$CYR_SRC\" alt=\"Кот\"></p>" "$(content "$P7")"
+# "Д" and "К" share their first byte. Half a character in the undo record
+# makes core's wpdb refuse the whole log, so the change would have no Undo.
+req GET /changes "$EDITOR" ""
+check "cyrillic: the change is in the log" 200 "$RESP_HTTP" "[.[] | select(.id == $CID)] | length" '1' "$RESP_BODY"
+req POST /revert "$EDITOR" "{\"change_id\":$CID}"
+check "cyrillic: revert ok" 200 "$RESP_HTTP" '.ok' 'true' "$RESP_BODY"
+same "cyrillic: revert restores the page bytes" "$P7_BEFORE" "$(content "$P7")"
+
 summary

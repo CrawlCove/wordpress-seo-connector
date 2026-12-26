@@ -167,4 +167,14 @@ class ImageAltTest extends TestCase {
 		$this->assertSame( 'ccc_forbidden', $got[0]['error'] );
 		$this->assertSame( '', get_post_meta( 40, '_wp_attachment_image_alt', true ) );
 	}
+
+	public function test_an_image_with_a_non_latin_file_name_is_found() {
+		$GLOBALS['cc_attachments']['https://example.com/wp-content/uploads/2026/10/кот.jpg'] = 40;
+		foreach ( array( '%D0%BA%D0%BE%D1%82', '%d0%ba%d0%be%d1%82', 'кот' ) as $name ) {
+			$src = 'https://example.com/wp-content/uploads/2026/10/' . $name . '-300x200.jpg';
+			$this->assertSame( 40, CrawlCove_Image_Alt::attachment_for( $src ), $name );
+			$r = CrawlCove_Image_Alt::rewrite( '<img src="/wp-content/uploads/2026/10/кот-300x200.jpg">', CrawlCove_Url_Replacer::forms( $src ), 'Кот' );
+			$this->assertSame( 1, $r['count'], $name );
+		}
+	}
 }

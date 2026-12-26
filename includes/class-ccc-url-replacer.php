@@ -144,10 +144,13 @@ class CrawlCove_Url_Replacer {
 	 * when it is on this site, its root-relative form ("/old-page/"), which
 	 * hand-written HTML and menus often use.
 	 *
+	 * Given as spell() writes them; test a stored URL with is_form().
+	 *
 	 * @param string $from Absolute URL.
 	 * @return string[]
 	 */
 	public static function forms( $from ) {
+		$from      = self::spell( $from );
 		$forms     = array( $from );
 		$host      = strtolower( (string) wp_parse_url( $from, PHP_URL_HOST ) );
 		$site_host = strtolower( (string) wp_parse_url( home_url(), PHP_URL_HOST ) );
@@ -166,6 +169,70 @@ class CrawlCove_Url_Replacer {
 	}
 
 	/**
+	 * Whether a stored URL is one of a URL's forms(), however its accented or
+	 * non-Latin characters are written.
+	 *
+	 * @param string $url   Stored URL, decoded from its HTML or JSON.
+	 * @param array  $forms From forms().
+	 * @return bool
+	 */
+	public static function is_form( $url, array $forms ) {
+		return in_array( self::spell( $url ), $forms, true );
+	}
+
+	/**
+	 * One spelling for the ways the same address is written: "/köln/" as
+	 * typed in the editor, "/k%c3%b6ln/" as WordPress stores a slug and
+	 * "/k%C3%B6ln/" as a browser sends it. Encoded ASCII stays encoded: "%2F"
+	 * is not a slash and "%26" does not separate parameters.
+	 *
+	 * @param string $url URL.
+	 * @return string
+	 */
+	private static function spell( $url ) {
+		return (string) preg_replace_callback(
+			'/%[0-9a-f]{2}|[\x80-\xff]/i',
+			function ( $m ) {
+				return 1 === strlen( $m[0] ) ? sprintf( '%%%02X', ord( $m[0] ) ) : strtoupper( $m[0] );
+			},
+			$url
+		);
+	}
+
+	/**
+	 * A URL with its encoded non-ASCII characters written out ("k%C3%B6ln" to
+	 * "köln"), the way WordPress stores an upload's file name. Encoded ASCII
+	 * stays encoded.
+	 *
+	 * @param string $url URL.
+	 * @return string
+	 */
+	public static function written_out( $url ) {
+		return (string) preg_replace_callback(
+			'/(?:%[89a-f][0-9a-f])+/i',
+			function ( $m ) {
+				$text = rawurldecode( $m[0] );
+				return preg_match( '//u', $text ) ? $text : $m[0];
+			},
+			$url
+		);
+	}
+
+	/**
+	 * Core's attachment_url_to_postid() for a URL as a browser sends it. Core
+	 * compares with the stored file name as text, and WordPress keeps a
+	 * Cyrillic or Japanese file name as it was typed.
+	 *
+	 * @param string $url File URL.
+	 * @return int Attachment id, or 0.
+	 */
+	public static function attachment_id( $url ) {
+		$id    = (int) attachment_url_to_postid( $url );
+		$plain = self::written_out( $url );
+		return $id || $plain === $url ? $id : (int) attachment_url_to_postid( $plain );
+	}
+
+	/**
 	 * Rewrite one stored string.
 	 *
 	 * @param string $text  Stored value.
@@ -179,7 +246,7 @@ class CrawlCove_Url_Replacer {
 		$skip  = 0;
 
 		if ( 'menu' === $where ) {
-			if ( ! $op['unlink'] && in_array( $text, $op['forms'], true ) && ! self::keeps( $text, $op ) ) {
+			if ( ! $op['unlink'] && self::is_form( $text, $op['forms'] ) && ! self::keeps( $text, $op ) ) {
 				$edits[] = array( 0, strlen( $text ), $op['to'], 1 );
 			}
 			return self::splice( $text, $edits, $skip );
@@ -300,7 +367,7 @@ class CrawlCove_Url_Replacer {
 					foreach ( $parts as $i => $part ) {
 						if ( preg_match( '/^(\s*)(\S+)(.*)$/s', $part, $p ) ) {
 							$decoded = self::decode_attr( $p[2], $json );
-							if ( in_array( $decoded, $op['forms'], true ) && ! self::keeps( $decoded, $op ) ) {
+							if ( self::is_form( $decoded, $op['forms'] ) && ! self::keeps( $decoded, $op ) ) {
 								$parts[ $i ] = $p[1] . self::encode_attr( $op['to'], $p[2], $json ) . $p[3];
 								++$hits;
 							}
@@ -313,7 +380,7 @@ class CrawlCove_Url_Replacer {
 					continue;
 				}
 				$decoded = self::decode_attr( trim( $at['value'] ), $json );
-				if ( ! in_array( $decoded, $op['forms'], true ) ) {
+				if ( ! self::is_form( $decoded, $op['forms'] ) ) {
 					continue;
 				}
 				if ( 'href' === $at['name'] && 'a' === $name ) {
@@ -401,7 +468,7 @@ class CrawlCove_Url_Replacer {
 		}
 		foreach ( $m[2] as $u ) {
 			$decoded = self::decode_attr( $u[0], true );
-			if ( in_array( $decoded, $op['forms'], true ) && ! self::keeps( $decoded, $op ) ) {
+			if ( self::is_form( $decoded, $op['forms'] ) && ! self::keeps( $decoded, $op ) ) {
 				// Brackets, semicolons or commas in a URL would end the CSS value
 				// early and let the rest act as CSS, so such a URL is not written here.
 				if ( preg_match( '/[();,]/', $op['to'] ) ) {
@@ -435,7 +502,7 @@ class CrawlCove_Url_Replacer {
 				continue;
 			}
 			$decoded = json_decode( '"' . $raw . '"' );
-			if ( ! is_string( $decoded ) || ! in_array( $decoded, $op['forms'], true ) || self::keeps( $decoded, $op ) ) {
+			if ( ! is_string( $decoded ) || ! self::is_form( $decoded, $op['forms'] ) || self::keeps( $decoded, $op ) ) {
 				continue;
 			}
 			$flags = JSON_UNESCAPED_UNICODE;
@@ -455,7 +522,7 @@ class CrawlCove_Url_Replacer {
 
 	/**
 	 * An attribute value as the URL it holds: entities decoded, and in JSON
-	 * the escaped slashes undone.
+	 * the escaped slashes and \uXXXX characters undone.
 	 *
 	 * @param string $value Raw value.
 	 * @param bool   $json  Inside a JSON string.
@@ -463,7 +530,14 @@ class CrawlCove_Url_Replacer {
 	 */
 	private static function decode_attr( $value, $json ) {
 		if ( $json ) {
-			$value = str_replace( array( '\\/', '\\u0026' ), array( '/', '&' ), $value );
+			$value = (string) preg_replace_callback(
+				'/(?:\\\\u[0-9a-f]{4})+/i',
+				function ( $m ) {
+					$text = json_decode( '"' . $m[0] . '"' );
+					return is_string( $text ) ? $text : $m[0];
+				},
+				str_replace( '\\/', '/', $value )
+			);
 		}
 		return str_replace( array( '&amp;', '&#038;', '&#38;' ), '&', $value );
 	}
@@ -528,6 +602,15 @@ class CrawlCove_Url_Replacer {
 			while ( $tail < $max - $keep && $old[ $old_len - 1 - $tail ] === $e[2][ $new_len - 1 - $tail ] ) {
 				++$tail;
 			}
+			// Never cut inside a UTF-8 character ("ü" and "ö" share their first
+			// byte): wpdb refuses to store half of one, and the log entry that
+			// Undo needs would be lost.
+			while ( $keep > 0 && ( self::is_mid_char( $old, $keep ) || self::is_mid_char( $e[2], $keep ) ) ) {
+				--$keep;
+			}
+			while ( $tail > 0 && self::is_mid_char( $old, $old_len - $tail ) ) {
+				--$tail;
+			}
 			$e         = array( $e[0] + $keep, $old_len - $keep - $tail, substr( $e[2], $keep, $new_len - $keep - $tail ), $e[3] );
 			$out      .= substr( $text, $pos, $e[0] - $pos );
 			$splices[] = array( strlen( $out ), strlen( $e[2] ), substr( $text, $e[0], $e[1] ) );
@@ -542,6 +625,17 @@ class CrawlCove_Url_Replacer {
 			'skipped' => (int) $skip,
 			'splices' => $splices,
 		);
+	}
+
+	/**
+	 * Whether a byte offset falls inside a UTF-8 character.
+	 *
+	 * @param string $text   Text.
+	 * @param int    $offset Byte offset, up to the text's length.
+	 * @return bool
+	 */
+	private static function is_mid_char( $text, $offset ) {
+		return isset( $text[ $offset ] ) && 0x80 === ( ord( $text[ $offset ] ) & 0xC0 );
 	}
 
 	/**
@@ -761,7 +855,12 @@ class CrawlCove_Url_Replacer {
 				$types[] = $type;
 			}
 		}
-		$like     = '%' . $wpdb->esc_like( self::needle( $op['from'] ) ) . '%';
+		$likes = array();
+		foreach ( self::needles( $op['from'] ) as $needle ) {
+			$likes[] = '%' . $wpdb->esc_like( $needle ) . '%';
+		}
+		$in_post  = implode( ' OR ', array_fill( 0, count( $likes ), 'post_content LIKE %s' ) );
+		$in_meta  = implode( ' OR ', array_fill( 0, count( $likes ), 'm.meta_value LIKE %s' ) );
 		$type_in  = implode( ',', array_fill( 0, count( $types ), '%s' ) );
 		$state_in = implode( ',', array_fill( 0, count( self::STATUSES ), '%s' ) );
 		$args     = array_merge( $types, self::STATUSES );
@@ -769,14 +868,14 @@ class CrawlCove_Url_Replacer {
 		if ( $types ) {
 			// Only %s placeholder lists are interpolated; every value goes through prepare().
 			// phpcs:disable WordPress.DB.PreparedSQLPlaceholders.UnfinishedPrepare, WordPress.DB.PreparedSQLPlaceholders.ReplacementsWrongNumber, WordPress.DB.PreparedSQL.InterpolatedNotPrepared, WordPress.DB.DirectDatabaseQuery
-			$ids = $wpdb->get_col( $wpdb->prepare( "SELECT ID FROM {$wpdb->posts} WHERE post_type IN ($type_in) AND post_status IN ($state_in) AND post_content LIKE %s ORDER BY ID", array_merge( $args, array( $like ) ) ) );
+			$ids = $wpdb->get_col( $wpdb->prepare( "SELECT ID FROM {$wpdb->posts} WHERE post_type IN ($type_in) AND post_status IN ($state_in) AND ($in_post) ORDER BY ID", array_merge( $args, $likes ) ) );
 			foreach ( $ids as $id ) {
 				$out[] = array(
 					'post_id' => (int) $id,
 					'where'   => 'content',
 				);
 			}
-			$ids = $wpdb->get_col( $wpdb->prepare( "SELECT p.ID FROM {$wpdb->posts} p JOIN {$wpdb->postmeta} m ON m.post_id = p.ID WHERE p.post_type IN ($type_in) AND p.post_status IN ($state_in) AND m.meta_key = %s AND m.meta_value LIKE %s ORDER BY p.ID", array_merge( $args, array( self::ELEMENTOR_KEY, $like ) ) ) );
+			$ids = $wpdb->get_col( $wpdb->prepare( "SELECT p.ID FROM {$wpdb->posts} p JOIN {$wpdb->postmeta} m ON m.post_id = p.ID WHERE p.post_type IN ($type_in) AND p.post_status IN ($state_in) AND m.meta_key = %s AND ($in_meta) ORDER BY p.ID", array_merge( $args, array( self::ELEMENTOR_KEY ), $likes ) ) );
 			// phpcs:enable
 			foreach ( $ids as $id ) {
 				$out[] = array(
@@ -789,8 +888,10 @@ class CrawlCove_Url_Replacer {
 		// blocks, URL in the block comment), often converted from the classic
 		// menu on first render, so the header can still link to the old URL
 		// after every _menu_item_url is fixed.
-		// phpcs:ignore WordPress.DB.DirectDatabaseQuery -- no core API searches post_content with LIKE; prepared.
-		$ids = $wpdb->get_col( $wpdb->prepare( "SELECT ID FROM {$wpdb->posts} WHERE post_type = 'wp_navigation' AND post_status = 'publish' AND post_content LIKE %s ORDER BY ID", $like ) );
+		// No core API searches post_content with LIKE. Only %s placeholder lists are interpolated.
+		// phpcs:disable WordPress.DB.PreparedSQLPlaceholders.UnfinishedPrepare, WordPress.DB.PreparedSQLPlaceholders.ReplacementsWrongNumber, WordPress.DB.PreparedSQL.InterpolatedNotPrepared, WordPress.DB.DirectDatabaseQuery
+		$ids = $wpdb->get_col( $wpdb->prepare( "SELECT ID FROM {$wpdb->posts} WHERE post_type = 'wp_navigation' AND post_status = 'publish' AND ($in_post) ORDER BY ID", $likes ) );
+		// phpcs:enable
 		foreach ( $ids as $id ) {
 			$out[] = array(
 				'post_id' => (int) $id,
@@ -804,16 +905,17 @@ class CrawlCove_Url_Replacer {
 			}
 		}
 		if ( current_user_can( 'edit_theme_options' ) && ! $op['unlink'] ) {
-			$forms_in = implode( ',', array_fill( 0, count( $op['forms'] ), '%s' ) );
 			// Only %s placeholder lists are interpolated; every value goes through prepare().
 			// phpcs:disable WordPress.DB.PreparedSQLPlaceholders.UnfinishedPrepare, WordPress.DB.PreparedSQLPlaceholders.ReplacementsWrongNumber, WordPress.DB.PreparedSQL.InterpolatedNotPrepared, WordPress.DB.DirectDatabaseQuery
-			$ids = $wpdb->get_col( $wpdb->prepare( "SELECT p.ID FROM {$wpdb->posts} p JOIN {$wpdb->postmeta} m ON m.post_id = p.ID WHERE p.post_type = 'nav_menu_item' AND m.meta_key = %s AND m.meta_value IN ($forms_in) ORDER BY p.ID", array_merge( array( self::MENU_KEY ), $op['forms'] ) ) );
+			$ids = $wpdb->get_col( $wpdb->prepare( "SELECT p.ID FROM {$wpdb->posts} p JOIN {$wpdb->postmeta} m ON m.post_id = p.ID WHERE p.post_type = 'nav_menu_item' AND m.meta_key = %s AND ($in_meta) ORDER BY p.ID", array_merge( array( self::MENU_KEY ), $likes ) ) );
 			// phpcs:enable
 			foreach ( $ids as $id ) {
-				$keep[] = array(
-					'post_id' => (int) $id,
-					'where'   => 'menu',
-				);
+				if ( self::is_form( (string) self::read( (int) $id, 'menu' ), $op['forms'] ) ) {
+					$keep[] = array(
+						'post_id' => (int) $id,
+						'where'   => 'menu',
+					);
+				}
 			}
 		}
 		// The LIKE pre-filter is coarse; stop before reading thousands of rows.
@@ -840,6 +942,20 @@ class CrawlCove_Url_Replacer {
 			}
 		}
 		return '' !== $best ? $best : (string) wp_parse_url( $from, PHP_URL_HOST );
+	}
+
+	/**
+	 * The needle in every spelling a stored URL may use: as sent, written out,
+	 * encoded in either case, and with JSON's \uXXXX escapes.
+	 *
+	 * @param string $from Absolute URL.
+	 * @return string[]
+	 */
+	public static function needles( $from ) {
+		$needle = self::needle( $from );
+		$upper  = self::spell( $needle );
+		$plain  = self::written_out( $upper );
+		return array_values( array_unique( array( $needle, $upper, strtolower( $upper ), $plain, substr( (string) wp_json_encode( $plain, JSON_UNESCAPED_SLASHES ), 1, -1 ) ) ) );
 	}
 
 	/**

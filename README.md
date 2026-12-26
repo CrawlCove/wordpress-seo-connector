@@ -371,7 +371,9 @@ elsewhere, or unlink it) or a nofollowed internal link. Request:
   backslashes, backticks or spaces (`ccc_bad_url`; a forced revert writes
   `from` back, so it gets the same rules). `from` also matches its
   root-relative form (`/old/`) when it is on this site, except the bare
-  homepage `/`. Attributes are read in order the way a browser does, so
+  homepage `/`. Accented and non-Latin characters match in any spelling
+  (`/k%C3%B6ln/`, `/k%c3%b6ln/`, `/köln/`); encoded ASCII such as `%2F` is
+  compared as it is. Attributes are read in order the way a browser does, so
   `href=` inside another attribute's value is never taken for a link. Only exact
   matches are changed, and only where a URL belongs: `href`, `src`, `srcset`
   and `poster` values, CSS `url()`, whole JSON string values in Gutenberg
@@ -423,8 +425,8 @@ Revert puts back the exact original bytes as long as every location still
 holds exactly what the change left there. If any was edited since, nothing is
 written and it answers 409 `ccc_value_changed` with `data.post_ids` (the
 edited posts). With `force` the edited locations get the new URL rewritten
-back to the old one and the rest are restored exactly; a place that no
-longer exists is skipped. A forced revert answers 409 `ccc_content_changed`
+back to the old one (spelled as `from` was sent) and the rest are restored
+exactly; a place that no longer exists is skipped. A forced revert answers 409 `ccc_content_changed`
 (show its message, nothing was written) when it could not be exact: an
 unlink or nofollow strip, or an edited place that already linked to the new
 URL before the change (those links cannot be told apart from the changed

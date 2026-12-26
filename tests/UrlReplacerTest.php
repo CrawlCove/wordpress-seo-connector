@@ -327,4 +327,68 @@ class UrlReplacerTest extends TestCase {
 		$this->assertSame( 'example.com', CrawlCove_Url_Replacer::needle( 'https://example.com/' ) );
 		$this->assertSame( 'campaign', CrawlCove_Url_Replacer::needle( 'https://example.com/a/?utm=campaign&b=1' ) );
 	}
+
+	public function test_an_accented_address_matches_however_it_was_typed() {
+		// Ticket #545: the app sends what a browser sends (/k%C3%B6ln/).
+		$html = '<a href="/köln/">a</a> <a href="https://example.com/köln/">b</a> <a href="/k%c3%b6ln/">c</a> <a href="/k%C3%B6ln/">d</a>'
+			. ' <a href="/koln/">e</a> <a href="/köln/süd/">f</a>'
+			. '<!-- wp:navigation-link {"url":"/köln/"} /--><!-- wp:navigation-link {"url":"/k\u00f6ln/"} /-->';
+		$want = '<a href="' . self::NEW . '">a</a> <a href="' . self::NEW . '">b</a> <a href="' . self::NEW . '">c</a> <a href="' . self::NEW . '">d</a>'
+			. ' <a href="/koln/">e</a> <a href="/köln/süd/">f</a>'
+			. '<!-- wp:navigation-link {"url":"' . self::NEW . '"} /--><!-- wp:navigation-link {"url":"' . self::NEW . '"} /-->';
+		foreach ( array( 'https://example.com/k%C3%B6ln/', 'https://example.com/k%c3%b6ln/', 'https://example.com/köln/' ) as $from ) {
+			$r = $this->roundtrip( $html, 'content', $this->op( array( 'from' => $from ) ) );
+			$this->assertSame( $want, $r['text'], $from );
+			$this->assertSame( 6, $r['count'], $from );
+		}
+	}
+
+	public function test_an_accented_address_matches_in_elementor_json_and_menus() {
+		$op   = $this->op( array( 'from' => 'https://example.com/%D0%BA%D0%BE%D1%82/' ) );
+		$data = array(
+			'link' => array( 'url' => 'https://example.com/кот/' ),
+			'html' => '<a href="/кот/">x</a>',
+		);
+		foreach ( array( 0, JSON_UNESCAPED_UNICODE, JSON_UNESCAPED_SLASHES ) as $flags ) {
+			$r = $this->roundtrip( wp_json_encode( $data, $flags ), 'elementor', $op );
+			$this->assertSame(
+				array(
+					'link' => array( 'url' => self::NEW ),
+					'html' => '<a href="' . self::NEW . '">x</a>',
+				),
+				json_decode( $r['text'], true )
+			);
+		}
+		foreach ( array( '/кот/', 'https://example.com/%d0%ba%d0%be%d1%82/' ) as $url ) {
+			$this->assertSame( self::NEW, CrawlCove_Url_Replacer::rewrite( $url, 'menu', $op )['text'] );
+		}
+	}
+
+	public function test_an_encoded_ascii_character_is_never_decoded() {
+		// %2F is not a slash, %26 not a separator, %25 not a percent sign.
+		foreach ( array( 'a%2Fb' => 'a/b', 'a%26b' => 'a&amp;b', 'a%25C3%25B6' => 'a%C3%B6' ) as $from => $other ) {
+			$op = $this->op( array( 'from' => 'https://example.com/' . $from ) );
+			$this->assertSame( 0, CrawlCove_Url_Replacer::rewrite( '<a href="/' . $other . '">x</a>', 'content', $op )['count'], $from );
+		}
+	}
+
+	public function test_the_undo_record_never_holds_half_a_character() {
+		// "ü" and "ö" share their first byte, "ж" and "ö" their last. wpdb
+		// refuses a value with half a character in it, so the log entry (and
+		// with it the Undo) would be lost.
+		foreach ( array( array( 'Tür', 'Tör' ), array( 'Дом', 'Кот' ), array( 'ж', 'ö' ), array( '日本', '日木' ), array( 'a', 'aö' ), array( 'öö', 'ö' ), array( '😀', '😁' ) ) as $pair ) {
+			$text = 'x' . $pair[0] . 'y';
+			$r    = CrawlCove_Url_Replacer::splice( $text, array( array( 1, strlen( $pair[0] ), $pair[1], 1 ) ), 0 );
+			$this->assertSame( 'x' . $pair[1] . 'y', $r['text'] );
+			$this->assertSame( $text, CrawlCove_Url_Replacer::unsplice( $r['text'], $r['splices'] ) );
+			$this->assertTrue( mb_check_encoding( $r['splices'][0][2], 'UTF-8' ), $pair[0] . ' > ' . $pair[1] );
+		}
+	}
+
+	public function test_needles_cover_every_stored_spelling() {
+		$this->assertSame( array( 'old-page' ), CrawlCove_Url_Replacer::needles( self::OLD ) );
+		$got = CrawlCove_Url_Replacer::needles( 'https://example.com/a/k%C3%B6ln/' );
+		sort( $got );
+		$this->assertSame( array( 'k%C3%B6ln', 'k%c3%b6ln', 'k\u00f6ln', 'köln' ), $got );
+	}
 }
