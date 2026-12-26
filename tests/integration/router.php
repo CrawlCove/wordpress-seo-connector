@@ -9,12 +9,19 @@
  * reached WordPress and indexnow-checks.sh and migrate-checks.sh failed on PHP
  * 7.4 to 8.4 while passing on 8.5. PHP 8.5 falls back to index.php by itself.
  *
+ * It also answers /wp-cron.php itself. No suite needs cron, page views and
+ * wp-cli commands both start it, and one run held this single-threaded server
+ * for 16 s (26 Dec 2026), past the checks' 10 s limit.
+ *
  * Usage: php -S 127.0.0.1:PORT -t "$SITE" tests/integration/router.php
  *
  * @package crawl-cove-connector
  */
 
 $crawlcove_path = (string) parse_url( $_SERVER['REQUEST_URI'], PHP_URL_PATH );
+if ( '/wp-cron.php' === $crawlcove_path ) {
+	return true;
+}
 $crawlcove_file = $_SERVER['DOCUMENT_ROOT'] . $crawlcove_path;
 
 if ( is_file( $crawlcove_file ) || is_dir( $crawlcove_file ) ) {
