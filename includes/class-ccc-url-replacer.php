@@ -150,9 +150,9 @@ class CrawlCove_Url_Replacer {
 	 * @return string[]
 	 */
 	public static function forms( $from ) {
+		$host      = strtolower( (string) wp_parse_url( $from, PHP_URL_HOST ) );
 		$from      = self::spell( $from );
 		$forms     = array( $from );
-		$host      = strtolower( (string) wp_parse_url( $from, PHP_URL_HOST ) );
 		$site_host = strtolower( (string) wp_parse_url( home_url(), PHP_URL_HOST ) );
 		if ( $host === $site_host ) {
 			$path     = (string) wp_parse_url( $from, PHP_URL_PATH );
@@ -177,6 +177,14 @@ class CrawlCove_Url_Replacer {
 	 * @return bool
 	 */
 	public static function is_form( $url, array $forms ) {
+		if ( in_array( $url, $forms, true ) ) {
+			return true;
+		}
+		// Every string in Elementor's data comes through here; body text is
+		// never a URL and is too long to spell out byte by byte.
+		if ( strlen( $url ) > self::MAX_URL_LEN * 3 || false !== strpbrk( $url, " \t\r\n<" ) ) {
+			return false;
+		}
 		return in_array( self::spell( $url ), $forms, true );
 	}
 
@@ -869,6 +877,11 @@ class CrawlCove_Url_Replacer {
 		}
 		$likes = array();
 		foreach ( self::needles( $op['from'] ) as $needle ) {
+			// Tables from before WordPress 4.2 cannot hold an emoji, and wpdb
+			// refuses a whole query that looks for one.
+			if ( preg_match( '/[\xF0-\xF4]/', $needle ) && $needle !== $wpdb->strip_invalid_text_for_column( $wpdb->posts, 'post_content', $needle ) ) {
+				continue;
+			}
 			$likes[] = '%' . $wpdb->esc_like( $needle ) . '%';
 		}
 		$in_post  = implode( ' OR ', array_fill( 0, count( $likes ), 'post_content LIKE %s' ) );
@@ -941,6 +954,8 @@ class CrawlCove_Url_Replacer {
 	/**
 	 * A literal piece of the URL that every stored form of it contains
 	 * (escaped slashes and entities included), for a coarse LIKE pre-filter.
+	 * It keeps the character before it, so "/london" does not match every post
+	 * that mentions the word; "&" is left out, as it is stored in several ways.
 	 *
 	 * @param string $from Absolute URL.
 	 * @return string
@@ -948,9 +963,12 @@ class CrawlCove_Url_Replacer {
 	public static function needle( $from ) {
 		$best = '';
 		$path = (string) wp_parse_url( $from, PHP_URL_PATH ) . '?' . (string) wp_parse_url( $from, PHP_URL_QUERY );
-		foreach ( preg_split( '#[/?&=\#]+#', $path ) as $piece ) {
-			if ( strlen( $piece ) > strlen( $best ) ) {
-				$best = $piece;
+		preg_match_all( '#([/?&=]?)([^/?&=\#]+)#', $path, $pieces, PREG_SET_ORDER );
+		$len = 0;
+		foreach ( $pieces as $piece ) {
+			if ( strlen( $piece[2] ) > $len ) {
+				$len  = strlen( $piece[2] );
+				$best = ( '&' === $piece[1] ? '' : $piece[1] ) . $piece[2];
 			}
 		}
 		return '' !== $best ? $best : (string) wp_parse_url( $from, PHP_URL_HOST );

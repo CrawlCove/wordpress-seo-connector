@@ -177,4 +177,9 @@ class ImageAltTest extends TestCase {
 			$this->assertSame( 1, $r['count'], $name );
 		}
 	}
+
+	public function test_an_address_with_a_plain_space_still_matches_exactly() {
+		$src = 'https://example.com/my photo.jpg';
+		$this->assertSame( 1, CrawlCove_Image_Alt::rewrite( '<img src="' . $src . '">', CrawlCove_Url_Replacer::forms( $src ), 'A door' )['count'] );
+	}
 }

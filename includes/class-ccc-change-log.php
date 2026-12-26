@@ -153,6 +153,24 @@ class CrawlCove_Change_Log {
 	}
 
 	/**
+	 * Note what the SEO plugin reads back after a logged change was written,
+	 * when that is not the value pushed; see record().
+	 *
+	 * @param int    $change_id Change id.
+	 * @param string $after     Value read back.
+	 */
+	public static function set_after( $change_id, $after ) {
+		$log = self::all();
+		foreach ( $log as $i => $e ) {
+			if ( (int) $e['id'] === (int) $change_id ) {
+				$log[ $i ]['after'] = (string) $after;
+				update_option( self::OPTION, $log, false );
+				return;
+			}
+		}
+	}
+
+	/**
 	 * Save a new entry at the top of the log.
 	 *
 	 * @param array $entry Entry.
@@ -163,7 +181,8 @@ class CrawlCove_Change_Log {
 	private static function store( array $entry ) {
 		$log = self::all();
 		array_unshift( $log, $entry );
-		if ( ! update_option( self::OPTION, self::evict( $log ), false ) ) {
+		// One entry over the size cap would push out everybody's history.
+		if ( strlen( maybe_serialize( $entry ) ) > self::MAX_BYTES || ! update_option( self::OPTION, self::evict( $log ), false ) ) {
 			return new WP_Error( 'ccc_log_failed', __( 'WordPress could not save the undo record for this change, so the change was not made.', 'crawl-cove-connector' ), array( 'status' => 500 ) );
 		}
 		return $entry;
@@ -226,9 +245,9 @@ class CrawlCove_Change_Log {
 	 */
 	private static function trim( array $log, array $weights, $cap ) {
 		$excess = array_sum( $weights ) - $cap;
-		$held   = array( '' => 0 );
-		for ( $i = count( $log ) - 1; $i > 0; $i-- ) {
-			if ( $excess > 0 && ! empty( $log[ $i ]['reverted'] ) ) {
+		$held   = array();
+		foreach ( array_reverse( array_keys( $log ) ) as $i ) {
+			if ( $excess > 0 && $i > 0 && ! empty( $log[ $i ]['reverted'] ) ) {
 				$excess -= $weights[ $i ];
 				unset( $log[ $i ] );
 				continue;
@@ -236,17 +255,22 @@ class CrawlCove_Change_Log {
 			$who          = isset( $log[ $i ]['source'] ) ? (string) $log[ $i ]['source'] : '';
 			$held[ $who ] = ( isset( $held[ $who ] ) ? $held[ $who ] : 0 ) + $weights[ $i ];
 		}
-		while ( $excess > 0 && max( $held ) > 0 ) {
-			$most = max( $held );
+		while ( $excess > 0 ) {
+			$drop = 0;
+			$from = '';
 			foreach ( array_reverse( array_keys( $log ) ) as $i ) {
 				$who = isset( $log[ $i ]['source'] ) ? (string) $log[ $i ]['source'] : '';
-				if ( $i > 0 && $held[ $who ] === $most ) {
-					unset( $log[ $i ] );
-					$held[ $who ] -= $weights[ $i ];
-					$excess       -= $weights[ $i ];
-					break;
+				if ( $i > 0 && ( 0 === $drop || $held[ $who ] > $held[ $from ] ) ) {
+					$drop = $i;
+					$from = $who;
 				}
 			}
+			if ( 0 === $drop ) {
+				break;
+			}
+			unset( $log[ $drop ] );
+			$held[ $from ] -= $weights[ $drop ];
+			$excess        -= $weights[ $drop ];
 		}
 		return array_values( $log );
 	}

@@ -677,21 +677,28 @@ class CrawlCove_Service {
 					'changed' => ( $from !== $to ),
 				);
 				if ( ! $dry_run && $from !== $to ) {
+					// Logged before it is written: no undo record, no change.
+					$entry = CrawlCove_Change_Log::record( $post_id, $field, $from, $to, $source, $lang );
+					if ( is_wp_error( $entry ) ) {
+						$applied[ $field ] = array(
+							'from'    => $from,
+							'to'      => $to,
+							'changed' => false,
+							'error'   => $entry->get_error_code(),
+							'message' => $entry->get_error_message(),
+						);
+						continue;
+					}
 					$adapter->set_value( $post_id, $field, $to, $lang );
 					// What the SEO plugin serves now, which revert() later
 					// checks against: a cleared value can read back as a
 					// fallback, and some savers rewrite the text.
-					$after                       = $adapter->get_value( $post_id, $field, $lang );
-					$entry                       = CrawlCove_Change_Log::record( $post_id, $field, $from, $to, $source, $lang, $after );
-					$touched_targets[ $post_id ] = true;
-					if ( is_wp_error( $entry ) ) {
-						$adapter->set_value( $post_id, $field, $from, $lang );
-						$step['changed'] = false;
-						$step['error']   = $entry->get_error_code();
-						$step['message'] = $entry->get_error_message();
-					} else {
-						$step['change_id'] = $entry['id'];
+					$after = (string) $adapter->get_value( $post_id, $field, $lang );
+					if ( $after !== (string) $to ) {
+						CrawlCove_Change_Log::set_after( $entry['id'], $after );
 					}
+					$step['change_id']           = $entry['id'];
+					$touched_targets[ $post_id ] = true;
 				}
 				$applied[ $field ] = $step;
 			}

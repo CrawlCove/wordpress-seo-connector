@@ -325,6 +325,45 @@ class ChangeLogTest extends TestCase {
 		$this->assertSame( array( 4, 2 ), array_column( CrawlCove_Change_Log::evict( $log ), 'id' ) );
 	}
 
+	public function test_the_user_making_the_change_pays_for_it() {
+		$entry = function ( $id, $who, $kb = 0 ) {
+			return array( 'id' => $id, 'source' => $who, 'reverted' => false, 'targets' => str_repeat( 'x', $kb * 1024 ) );
+		};
+		// By count: 500 each, then one more from alice.
+		$log = array( $entry( 1001, 'alice' ) );
+		for ( $i = 1000; $i >= 1; $i-- ) {
+			$log[] = $entry( $i, $i % 2 ? 'bob' : 'alice' );
+		}
+		$this->assertSame( array( 'alice' => 500, 'bob' => 500 ), array_count_values( array_column( CrawlCove_Change_Log::evict( $log ), 'source' ) ) );
+
+		// By size: alice's new change is what makes the log too big.
+		$log = array( $entry( 39, 'alice', 1350 ) );
+		for ( $i = 38; $i >= 1; $i-- ) {
+			$log[] = $entry( $i, $i <= 20 ? 'bob' : 'alice', 50 );
+		}
+		$left = array_count_values( array_column( CrawlCove_Change_Log::evict( $log ), 'source' ) );
+		$this->assertSame( 20, $left['bob'] );
+		$this->assertLessThan( 19, $left['alice'] );
+	}
+
+	public function test_one_change_too_big_for_the_log_is_refused_and_wipes_nothing() {
+		CrawlCove_Change_Log::record( 7, 'title', 'old', 'new', 'bloo' );
+		$r = CrawlCove_Change_Log::record_entry( array( 'kind' => 'replace_urls', 'post_id' => 0, 'field' => 'links', 'from' => 'a', 'to' => 'b', 'targets' => str_repeat( 'x', CrawlCove_Change_Log::MAX_BYTES ) ), 'bloo' );
+		$this->assertInstanceOf( WP_Error::class, $r );
+		$this->assertCount( 1, CrawlCove_Change_Log::all() );
+	}
+
+	public function test_a_refused_push_leaves_rank_maths_side_settings_alone() {
+		$rm = new CrawlCove_Adapter( 'rankmath', 'rank_math_title', 'rank_math_description' );
+		update_post_meta( 7, 'rank_math_twitter_title', 'Old' );
+		update_post_meta( 7, 'rank_math_twitter_use_facebook', 'on' );
+		$before = $GLOBALS['cc_meta'][7];
+		$GLOBALS['cc_refused_option'] = CrawlCove_Change_Log::OPTION;
+		$r = CrawlCove_Service::apply( array( array( 'post_id' => 7, 'twitter_title' => 'New' ) ), false, $rm, 'bloo' );
+		$this->assertSame( 'ccc_log_failed', $r[0]['applied']['twitter_title']['error'] );
+		$this->assertSame( $before, $GLOBALS['cc_meta'][7] );
+	}
+
 	public function test_a_change_whose_undo_record_cannot_be_saved_is_not_made() {
 		$GLOBALS['cc_refused_option'] = CrawlCove_Change_Log::OPTION;
 		$html = '<a href="https://example.com/old/">x</a><img src="https://example.com/a.jpg" alt="old">';

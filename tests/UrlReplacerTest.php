@@ -323,9 +323,9 @@ class UrlReplacerTest extends TestCase {
 	}
 
 	public function test_needle_is_a_literal_piece_every_stored_form_contains() {
-		$this->assertSame( 'old-page', CrawlCove_Url_Replacer::needle( self::OLD ) );
+		$this->assertSame( '/old-page', CrawlCove_Url_Replacer::needle( self::OLD ) );
 		$this->assertSame( 'example.com', CrawlCove_Url_Replacer::needle( 'https://example.com/' ) );
-		$this->assertSame( 'campaign', CrawlCove_Url_Replacer::needle( 'https://example.com/a/?utm=campaign&b=1' ) );
+		$this->assertSame( '=campaign', CrawlCove_Url_Replacer::needle( 'https://example.com/a/?utm=campaign&b=1' ) );
 	}
 
 	public function test_an_accented_address_matches_however_it_was_typed() {
@@ -386,9 +386,36 @@ class UrlReplacerTest extends TestCase {
 	}
 
 	public function test_needles_cover_every_stored_spelling() {
-		$this->assertSame( array( 'old-page' ), CrawlCove_Url_Replacer::needles( self::OLD ) );
+		$this->assertSame( array( '/old-page' ), CrawlCove_Url_Replacer::needles( self::OLD ) );
 		$got = CrawlCove_Url_Replacer::needles( 'https://example.com/a/k%C3%B6ln/' );
 		sort( $got );
-		$this->assertSame( array( 'k%C3%B6ln', 'k%c3%b6ln', 'k\u00f6ln', 'köln' ), $got );
+		$this->assertSame( array( '/k%C3%B6ln', '/k%c3%b6ln', '/k\u00f6ln', '/köln' ), $got );
+	}
+
+	public function test_a_needle_does_not_match_the_word_in_ordinary_text() {
+		// A coarse match on every post that says "Köln" hit the 1,000 limit
+		// and refused the whole site-wide fix.
+		foreach ( CrawlCove_Url_Replacer::needles( 'https://example.com/k%C3%B6ln/' ) as $needle ) {
+			$this->assertStringNotContainsString( $needle, 'Ein Tag in köln mit k\u00f6ln' );
+		}
+		// "&" may be stored as "&amp;" or "\u0026", so it is not part of one.
+		$this->assertSame( 'longkey', CrawlCove_Url_Replacer::needle( 'https://example.com/?a=b&longkey=1' ) );
+	}
+
+	public function test_a_relative_link_matches_on_a_unicode_domain() {
+		$GLOBALS['cc_home'] = 'https://müller.de';
+		$op = $this->op( array( 'from' => 'https://müller.de/alt/', 'to' => 'https://müller.de/neu/' ) );
+		$this->assertSame( 1, CrawlCove_Url_Replacer::rewrite( '<a href="/alt/">x</a>', 'content', $op )['count'] );
+	}
+
+	public function test_long_non_latin_text_is_not_spelled_out_as_a_url() {
+		$text  = str_repeat( 'Привет мир ', 9000 );
+		$forms = CrawlCove_Url_Replacer::forms( self::OLD );
+		$start = microtime( true );
+		for ( $i = 0; $i < 200; $i++ ) {
+			CrawlCove_Url_Replacer::is_form( $text, $forms );
+		}
+		// 3 s or more when every byte goes through the callback.
+		$this->assertLessThan( 0.5, microtime( true ) - $start );
 	}
 }
