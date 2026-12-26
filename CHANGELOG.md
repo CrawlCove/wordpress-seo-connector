@@ -1,5 +1,23 @@
 # Changelog
 
+## 1.0.5 (2026-12-26)
+
+- **Fix: a change between similar non-ASCII letters keeps its Undo.** The
+  change log stores only the bytes that differ. "Tür" and "Tör", or "Дом" and
+  "Кот", share the first byte of a letter, so the log held half a character.
+  WordPress refuses to store that: the fix went live, but its log entry was
+  lost and it could not be reverted. The stored piece now always starts and
+  ends on a whole character. Affected `/image-alt` since 0.11.0, and
+  `/replace-urls` in principle.
+- **Fix: `/replace-urls` and `/image-alt` find addresses with accents and
+  other scripts.** The app sends `/k%C3%B6ln/`, as a browser does. A link
+  typed as `/köln/`, stored by WordPress as `/k%c3%b6ln/`, or escaped as
+  `k\u00f6ln` in Elementor data is the same address and now matches. Encoded
+  ASCII is never decoded, so `%2F` still differs from `/`.
+- **Fix: uploads with Cyrillic, Japanese or other non-Latin file names are
+  found in the media library**, for alt text and for the social image's
+  attachment id.
+
 ## 1.0.4 (2026-12-10)
 
 - **Setup and errors say "project", like the app.** Since app 1.3.22 the

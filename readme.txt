@@ -4,7 +4,7 @@ Tags: seo, meta description, bulk edit, yoast, rank math
 Requires at least: 6.2
 Tested up to: 7.2
 Requires PHP: 7.4
-Stable tag: 1.0.4
+Stable tag: 1.0.5
 License: GPLv2 or later
 License URI: https://www.gnu.org/licenses/gpl-2.0.html
 
@@ -100,22 +100,15 @@ Deleting the plugin (Plugins → Delete) removes everything it stored, including
 
 == Changelog ==
 
-= 1.0.4 =
-* Setup steps and errors say project, matching the app on the trial, Free and Solo plans.
+= 1.0.5 =
+* Fix: changing alt text between similar letters ("Tür" to "Tör") can be reverted again.
+* Fix: link and image fixes find addresses with accents, Cyrillic, Japanese and other scripts.
 
-= 1.0.3 =
-* Tested with WordPress 7.2.
-
-= 1.0.2 =
-* GitHub copies now update from the WordPress.org directory.
-
-= 1.0.1 =
-* Fix: the Revert and Remove key buttons on Tools → Crawl Cove work again.
-
-= 1.0.0 =
-* Renumbered from 0.11.4 for the WordPress.org listing.
+= 1.0.0 to 1.0.4 =
+* Setup says project, like the app.
+* Tested with WordPress 7.2. GitHub copies update from WordPress.org.
 * Feature: a Settings link on the Plugins screen.
-* Fix: TranslatePress translated URLs resolve on PHP 7.4.
+* Fix: the Revert and Remove key buttons on Tools → Crawl Cove work again.
 
 = 0.11.1 to 0.11.4 =
 * Security: an image alt push only edits real image tags, and one user can no longer flood other users' changes out of the log.
