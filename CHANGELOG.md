@@ -12,6 +12,10 @@
 - **No change without its undo record.** If the database refuses the change
   log, the change is now refused (`ccc_log_failed`) and the site keeps its old
   value. Before, the fix went live and could never be reverted.
+- **A failed database write is reported.** `/replace-urls`, `/image-alt` and
+  their reverts said the change was made even when the database refused it.
+  They now answer `ccc_write_failed`, or `failed` with the number of places
+  when only some could be saved.
 - **The change log has a size cap of 3 MB** next to its 1,000 entries. A
   site-wide link change can take 50 KB, so a busy log could outgrow MySQL's
   `max_allowed_packet` (4 MB by default in 5.7) and stop saving. The dropping

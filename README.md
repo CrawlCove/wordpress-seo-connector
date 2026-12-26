@@ -572,6 +572,13 @@ made: the item, field or setting carries `error: "ccc_log_failed"` and a
 `message`, and the site keeps its old value. A change is never left on the site
 without its undo record.
 
+If the database refuses the change itself, a link or alt text item answers
+`ccc_write_failed` and nothing is logged. When only some places of a
+`/replace-urls` change could be saved, the item is `ok` with `failed` (how many
+were not), and `count`, `locations`, `posts` and the log entry list only the
+places that were. A `/revert` that could not be saved answers `ccc_write_failed`
+(HTTP 500) and can be tried again.
+
 `/revert` takes `{"change_id": 12}` and an optional `"force": true`. It first
 reads the field's current value. If that is no longer what the SEO plugin
 served right after the push (normally the entry's `to`; a cleared value can

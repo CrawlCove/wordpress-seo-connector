@@ -16,6 +16,7 @@ function cc_reset_wp() {
 	$GLOBALS['cc_deny_read'] = array(); // post_ids current user may NOT read (read_post)
 	$GLOBALS['cc_purged']  = array(); // clean_post_cache calls
 	$GLOBALS['cc_resaved'] = array(); // wp_update_post calls (must stay empty)
+	$GLOBALS['cc_failed_writes'] = array(); // post ids $wpdb->update() fails for
 	$GLOBALS['cc_db_writes'] = array(); // post ids whose post_content $wpdb->update() wrote
 	$GLOBALS['cc_actions'] = array(); // do_action() calls (tag name only)
 	$GLOBALS['cc_hooks']   = array(); // add_action() registrations: tag => callbacks
@@ -102,7 +103,7 @@ function get_post_meta( $post_id, $key, $single = false ) {
 	return isset( $GLOBALS['cc_meta'][ $post_id ][ $key ] ) ? $GLOBALS['cc_meta'][ $post_id ][ $key ] : '';
 }
 function update_post_meta( $post_id, $key, $value ) {
-	$GLOBALS['cc_meta'][ $post_id ][ $key ] = $value;
+	$GLOBALS['cc_meta'][ $post_id ][ $key ] = is_string( $value ) ? stripslashes( $value ) : $value; // Core unslashes.
 	return true;
 }
 function delete_post_meta( $post_id, $key ) {
@@ -168,6 +169,9 @@ function wp_list_pluck( $list, $field ) { return array_map( function ( $row ) us
 class CC_Test_Wpdb {
 	public $posts = 'wp_posts';
 	public function update( $table, $data, $where ) {
+		if ( in_array( $where['ID'], $GLOBALS['cc_failed_writes'], true ) ) {
+			return false; // As core does when the database refuses the text.
+		}
 		$GLOBALS['cc_posts'][ $where['ID'] ]['content'] = $data['post_content'];
 		$GLOBALS['cc_db_writes'][] = $where['ID'];
 		return 1;

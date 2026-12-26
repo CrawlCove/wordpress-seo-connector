@@ -325,6 +325,46 @@ class ChangeLogTest extends TestCase {
 		$this->assertSame( array( 4, 2 ), array_column( CrawlCove_Change_Log::evict( $log ), 'id' ) );
 	}
 
+	public function test_a_failed_database_write_is_not_reported_as_a_fix() {
+		$html = '<a href="https://example.com/old/">x</a><img src="https://example.com/a.jpg" alt="old">';
+		$GLOBALS['cc_posts'][7]['content'] = $html;
+		$GLOBALS['cc_failed_writes']       = array( 7 );
+		$r = CrawlCove_Url_Replacer::run( array( array( 'from' => 'https://example.com/old/', 'to' => 'https://example.com/new/', 'post_id' => 7 ) ), false, 'bloo' );
+		$this->assertSame( array( false, 'ccc_write_failed' ), array( $r[0]['ok'], $r[0]['error'] ) );
+
+		cc_add_post( 40, 'https://example.com/?attachment_id=40', 'Photo', 'attachment' );
+		$GLOBALS['cc_attachments']['https://example.com/a.jpg'] = 40;
+		$r = CrawlCove_Image_Alt::run( array( array( 'url' => get_permalink( 7 ), 'src' => 'https://example.com/a.jpg', 'alt' => 'new' ) ), false, 'bloo' );
+		$this->assertSame( array( false, 'ccc_write_failed' ), array( $r[0]['ok'], $r[0]['error'] ) );
+		$this->assertSame( '', get_post_meta( 40, '_wp_attachment_image_alt', true ), 'neither place is changed' );
+		$this->assertSame( array(), CrawlCove_Change_Log::all(), 'no Undo is offered for a change that was not made' );
+	}
+
+	public function test_places_that_were_not_written_are_left_out_of_the_reply_and_the_undo() {
+		// Elementor data (meta) saves, post_content does not.
+		$json = '[{"url":"https://example.com/old/"}]';
+		$GLOBALS['cc_posts'][7]['content'] = '<a href="https://example.com/old/">x</a>';
+		update_post_meta( 7, '_elementor_data', wp_slash( $json ) );
+		$GLOBALS['cc_failed_writes'] = array( 7 );
+		$r = CrawlCove_Url_Replacer::run( array( array( 'from' => 'https://example.com/old/', 'to' => 'https://example.com/new/', 'post_id' => 7 ) ), false, 'bloo' );
+		$this->assertSame( array( true, 1, 1 ), array( $r[0]['ok'], $r[0]['count'], $r[0]['failed'] ) );
+		$this->assertSame( array( 'elementor' ), array_column( $r[0]['locations'], 'where' ) );
+		$this->assertTrue( CrawlCove_Change_Log::revert( $r[0]['change_id'], null ) );
+		$this->assertSame( $json, get_post_meta( 7, '_elementor_data', true ) );
+	}
+
+	public function test_a_revert_that_could_not_be_saved_can_be_tried_again() {
+		$html = '<a href="https://example.com/old/">x</a>';
+		$GLOBALS['cc_posts'][7]['content'] = $html;
+		$r  = CrawlCove_Url_Replacer::run( array( array( 'from' => 'https://example.com/old/', 'to' => 'https://example.com/new/', 'post_id' => 7 ) ), false, 'bloo' );
+		$id = $r[0]['change_id'];
+		$GLOBALS['cc_failed_writes'] = array( 7 );
+		$this->assertSame( 'ccc_write_failed', CrawlCove_Change_Log::revert( $id, null )->get_error_code() );
+		$GLOBALS['cc_failed_writes'] = array();
+		$this->assertTrue( CrawlCove_Change_Log::revert( $id, null ) );
+		$this->assertSame( $html, $GLOBALS['cc_posts'][7]['content'] );
+	}
+
 	public function test_the_user_making_the_change_pays_for_it() {
 		$entry = function ( $id, $who, $kb = 0 ) {
 			return array( 'id' => $id, 'source' => $who, 'reverted' => false, 'targets' => str_repeat( 'x', $kb * 1024 ) );

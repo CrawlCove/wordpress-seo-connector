@@ -8,7 +8,7 @@ msgstr ""
 "Last-Translator: FULL NAME <EMAIL@ADDRESS>\n"
 "MIME-Version: 1.0\n"
 "PO-Revision-Date: YEAR-MO-DA HO:MI+ZONE\n"
-"POT-Creation-Date: 2026-12-26T14:27:17+00:00\n"
+"POT-Creation-Date: 2026-12-26T14:38:32+00:00\n"
 "Project-Id-Version: Crawl Cove Connector: Bulk Meta Description and SEO Title Fixes 1.0.5\n"
 "Report-Msgid-Bugs-To: https://wordpress.org/support/plugin/crawl-cove-connector\n"
 "X-Domain: crawl-cove-connector\n"
@@ -396,39 +396,43 @@ msgstr ""
 msgid "Application Passwords are switched off on this WordPress site, so it cannot accept the desktop app login. WordPress only enables them over HTTPS or when WP_ENVIRONMENT_TYPE is local. Open Tools, then Crawl Cove, on the site for the fix."
 msgstr ""
 
-#: includes/class-ccc-change-log.php:167
+#: includes/class-ccc-change-log.php:183
+msgid "WordPress could not save this to the database, so it was not changed."
+msgstr ""
+
+#: includes/class-ccc-change-log.php:199
 msgid "WordPress could not save the undo record for this change, so the change was not made."
 msgstr ""
 
-#: includes/class-ccc-change-log.php:275
+#: includes/class-ccc-change-log.php:312
 #: includes/class-ccc-site-settings.php:284
 msgid "No change with that id."
 msgstr ""
 
-#: includes/class-ccc-change-log.php:278
+#: includes/class-ccc-change-log.php:315
 msgid "That change has already been reverted."
 msgstr ""
 
-#: includes/class-ccc-change-log.php:294
+#: includes/class-ccc-change-log.php:331
 #: includes/class-ccc-rest.php:438
 msgid "No supported SEO plugin is active (Yoast SEO, Rank Math, SEOPress or AIOSEO), so there is nothing to write to."
 msgstr ""
 
-#: includes/class-ccc-change-log.php:302
+#: includes/class-ccc-change-log.php:339
 msgid "The term this change belongs to no longer exists."
 msgstr ""
 
-#: includes/class-ccc-change-log.php:305
+#: includes/class-ccc-change-log.php:342
 msgid "The post this change belongs to no longer exists."
 msgstr ""
 
-#: includes/class-ccc-change-log.php:320
+#: includes/class-ccc-change-log.php:357
 msgid "That change was made for a language this site no longer serves through a supported SEO plugin, so it cannot be reverted from here."
 msgstr ""
 
-#: includes/class-ccc-change-log.php:328
-#: includes/class-ccc-image-alt.php:425
-#: includes/class-ccc-image-alt.php:439
+#: includes/class-ccc-change-log.php:365
+#: includes/class-ccc-image-alt.php:427
+#: includes/class-ccc-image-alt.php:441
 #: includes/class-ccc-site-settings.php:290
 msgid "The value has changed since this change was made, so reverting it would overwrite the newer value. Nothing was written."
 msgstr ""
@@ -459,14 +463,14 @@ msgstr ""
 
 #: includes/class-ccc-image-alt.php:274
 #: includes/class-ccc-service.php:588
-#: includes/class-ccc-url-replacer.php:666
+#: includes/class-ccc-url-replacer.php:674
 msgid "changes must be a non-empty array."
 msgstr ""
 
 #. translators: %d: maximum number of changes allowed per request
 #: includes/class-ccc-image-alt.php:278
 #: includes/class-ccc-service.php:594
-#: includes/class-ccc-url-replacer.php:670
+#: includes/class-ccc-url-replacer.php:678
 #, php-format
 msgid "At most %d changes per request."
 msgstr ""
@@ -490,7 +494,7 @@ msgstr ""
 msgid "That image appears in this page only inside a shortcode, an attribute, a script or a comment, where the plugin cannot safely set its alt. Edit it in WordPress."
 msgstr ""
 
-#: includes/class-ccc-image-alt.php:421
+#: includes/class-ccc-image-alt.php:423
 msgid "The page has been edited since this change, so the old alt text cannot be put back into it safely. Nothing was written."
 msgstr ""
 
@@ -692,20 +696,20 @@ msgid "A page-scope change needs the url (or post_id) of the page that holds the
 msgstr ""
 
 #. translators: 1: number of places the link was found, 2: the limit
-#: includes/class-ccc-url-replacer.php:725
-#: includes/class-ccc-url-replacer.php:936
+#: includes/class-ccc-url-replacer.php:733
+#: includes/class-ccc-url-replacer.php:971
 #, php-format
 msgid "The link is in %1$d places, more than the %2$d one change may edit. Fix it page by page instead."
 msgstr ""
 
-#: includes/class-ccc-url-replacer.php:1110
+#: includes/class-ccc-url-replacer.php:1153
 msgid "The content has been edited since this change, and a removed link or nofollow cannot be put back safely. Nothing was written."
 msgstr ""
 
-#: includes/class-ccc-url-replacer.php:1113
+#: includes/class-ccc-url-replacer.php:1156
 msgid "The content has been edited since this change, and it already linked to the new URL before it, so those links cannot be told apart from the changed ones. Nothing was written."
 msgstr ""
 
-#: includes/class-ccc-url-replacer.php:1130
+#: includes/class-ccc-url-replacer.php:1173
 msgid "The content has changed since this change was made, so reverting it would overwrite the newer edits. Nothing was written."
 msgstr ""

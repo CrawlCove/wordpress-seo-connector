@@ -367,6 +367,11 @@ class CrawlCove_Image_Alt {
 		if ( is_wp_error( $entry ) ) {
 			return self::refusal( $entry );
 		}
+		// The page first: if it cannot be saved, nothing is changed at all.
+		if ( $write_inline && ! CrawlCove_Url_Replacer::write( $op['post_id'], 'content', $inline['text'] ) ) {
+			CrawlCove_Change_Log::amend( $entry['id'], null );
+			return self::refusal( CrawlCove_Change_Log::write_failed() );
+		}
 		if ( $write_attachment ) {
 			update_post_meta( $attachment_id, self::META_KEY, wp_slash( $op['alt'] ) );
 			self::attachment_changed( $attachment_id );
@@ -375,9 +380,6 @@ class CrawlCove_Image_Alt {
 			// The page the finding was on shows the image even when only the
 			// attachment changed (a page builder reads the attachment's alt).
 			CrawlCove_Service::invalidate_caches_for( $op['post_id'] );
-		}
-		if ( $write_inline ) {
-			CrawlCove_Url_Replacer::write( $op['post_id'], 'content', $inline['text'] );
 		}
 		$result['change_id'] = $entry['id'];
 		return $result;
@@ -444,11 +446,13 @@ class CrawlCove_Image_Alt {
 					)
 				);
 			}
+		}
+		if ( null !== $content && ! CrawlCove_Url_Replacer::write( (int) $inline['post_id'], 'content', $content ) ) {
+			return CrawlCove_Change_Log::write_failed();
+		}
+		if ( $attachment ) {
 			update_post_meta( $attachment, self::META_KEY, wp_slash( $entry['from'] ) );
 			self::attachment_changed( $attachment );
-		}
-		if ( null !== $content ) {
-			CrawlCove_Url_Replacer::write( (int) $inline['post_id'], 'content', $content );
 		}
 		if ( ! empty( $entry['post_id'] ) ) {
 			CrawlCove_Service::invalidate_caches_for( (int) $entry['post_id'] );

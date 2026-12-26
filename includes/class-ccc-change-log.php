@@ -153,21 +153,34 @@ class CrawlCove_Change_Log {
 	}
 
 	/**
-	 * Note what the SEO plugin reads back after a logged change was written,
-	 * when that is not the value pushed; see record().
+	 * Correct a logged change once it has been written: what the SEO plugin
+	 * reads back (`after`, see record()), or the `targets` really saved.
 	 *
-	 * @param int    $change_id Change id.
-	 * @param string $after     Value read back.
+	 * @param int        $change_id Change id.
+	 * @param array|null $fields    Fields to set, or null to drop the entry of a change that was not made.
 	 */
-	public static function set_after( $change_id, $after ) {
+	public static function amend( $change_id, $fields ) {
 		$log = self::all();
 		foreach ( $log as $i => $e ) {
 			if ( (int) $e['id'] === (int) $change_id ) {
-				$log[ $i ]['after'] = (string) $after;
-				update_option( self::OPTION, $log, false );
+				if ( null === $fields ) {
+					unset( $log[ $i ] );
+				} else {
+					$log[ $i ] = array_merge( $e, $fields );
+				}
+				update_option( self::OPTION, array_values( $log ), false );
 				return;
 			}
 		}
+	}
+
+	/**
+	 * The error for a change or revert the database did not take.
+	 *
+	 * @return WP_Error
+	 */
+	public static function write_failed() {
+		return new WP_Error( 'ccc_write_failed', __( 'WordPress could not save this to the database, so it was not changed.', 'crawl-cove-connector' ), array( 'status' => 500 ) );
 	}
 
 	/**

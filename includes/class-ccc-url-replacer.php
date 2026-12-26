@@ -789,8 +789,30 @@ class CrawlCove_Url_Replacer {
 					);
 					continue;
 				}
-				foreach ( $done as $d ) {
-					self::write( $d['post_id'], $d['where'], $d['text'] );
+				$failed = 0;
+				foreach ( $done as $k => $d ) {
+					if ( ! self::write( $d['post_id'], $d['where'], $d['text'] ) ) {
+						unset( $done[ $k ], $stored[ $k ] );
+						++$failed;
+					}
+				}
+				if ( ! $done ) {
+					CrawlCove_Change_Log::amend( $entry['id'], null );
+					$error     = CrawlCove_Change_Log::write_failed();
+					$results[] = array(
+						'index'   => $i,
+						'ok'      => false,
+						'error'   => $error->get_error_code(),
+						'message' => $error->get_error_message(),
+					);
+					continue;
+				}
+				if ( $failed ) {
+					CrawlCove_Change_Log::amend( $entry['id'], array( 'targets' => array_values( $stored ) ) );
+					$result['failed']    = $failed;
+					$result['count']     = array_sum( wp_list_pluck( $done, 'count' ) );
+					$result['locations'] = self::locations( $done );
+					$result['posts']     = self::posts( $done );
 				}
 				self::purge( $stored );
 				$result['change_id'] = $entry['id'];
@@ -1017,22 +1039,25 @@ class CrawlCove_Url_Replacer {
 	 * @param int    $post_id Post id.
 	 * @param string $where   content|navigation|elementor|menu.
 	 * @param string $text    New value.
+	 * @return bool Whether the location holds the new value.
 	 */
 	public static function write( $post_id, $where, $text ) {
 		global $wpdb;
 		if ( 'content' === $where || 'navigation' === $where ) {
 			// phpcs:ignore WordPress.DB.DirectDatabaseQuery -- writes post_content only; wp_update_post() would also rewrite the modified date and fire save hooks.
-			$wpdb->update( $wpdb->posts, array( 'post_content' => $text ), array( 'ID' => $post_id ) );
+			$done = $wpdb->update( $wpdb->posts, array( 'post_content' => $text ), array( 'ID' => $post_id ) );
 			clean_post_cache( $post_id );
-			return;
+			return false !== $done;
 		}
-		update_post_meta( $post_id, 'menu' === $where ? self::MENU_KEY : self::ELEMENTOR_KEY, wp_slash( $text ) );
+		// False also means "already this value".
+		$done = update_post_meta( $post_id, 'menu' === $where ? self::MENU_KEY : self::ELEMENTOR_KEY, wp_slash( $text ) ) || self::read( $post_id, $where ) === $text;
 		if ( 'elementor' === $where ) {
 			// Elementor renders from per-element and CSS caches; drop both so
 			// the next view rebuilds them from the new data.
 			delete_post_meta( $post_id, '_elementor_element_cache' );
 			delete_post_meta( $post_id, '_elementor_css' );
 		}
+		return $done;
 	}
 
 	/**
@@ -1153,11 +1178,20 @@ class CrawlCove_Url_Replacer {
 			);
 		}
 		$written = array();
+		$failed  = array();
 		foreach ( $plan as $p ) {
-			self::write( (int) $p[0]['post_id'], $p[0]['where'], $p[1] );
-			$written[] = $p[0];
+			if ( self::write( (int) $p[0]['post_id'], $p[0]['where'], $p[1] ) ) {
+				$written[] = $p[0];
+			} else {
+				$failed[] = $p[0];
+			}
 		}
 		self::purge( $written );
+		if ( $failed ) {
+			// Only these still hold the change, so a second try is exact.
+			CrawlCove_Change_Log::amend( $entry['id'], array( 'targets' => $failed ) );
+			return CrawlCove_Change_Log::write_failed();
+		}
 		return true;
 	}
 

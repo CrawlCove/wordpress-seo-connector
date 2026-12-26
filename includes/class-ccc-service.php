@@ -695,7 +695,7 @@ class CrawlCove_Service {
 					// fallback, and some savers rewrite the text.
 					$after = (string) $adapter->get_value( $post_id, $field, $lang );
 					if ( $after !== (string) $to ) {
-						CrawlCove_Change_Log::set_after( $entry['id'], $after );
+						CrawlCove_Change_Log::amend( $entry['id'], array( 'after' => $after ) );
 					}
 					$step['change_id']           = $entry['id'];
 					$touched_targets[ $post_id ] = true;
