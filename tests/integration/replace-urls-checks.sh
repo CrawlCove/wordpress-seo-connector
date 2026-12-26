@@ -275,4 +275,24 @@ check "log refused: the change is refused too" 200 "$RESP_HTTP" '.[0] | [.ok, .e
 same "log refused: the content is untouched" "$ACC_BEFORE" "$(content "$P8")"
 same "log refused: the menu item is untouched" "$URL/кот/" "$("${WP[@]}" post meta get "$ACC_ITEM" _menu_item_url)"
 "${WP[@]}" option delete ccc_test_refuse_log --quiet
+echo "-- a full log still saves (MySQL 5.7 takes 4 MB in one write) --"
+FULL_LOG="$("${WP[@]}" eval '
+$t = array_fill( 0, 200, array( "post_id" => 1, "where" => "content", "count" => 1, "hash" => md5( "x" ), "splices" => array( array( 1, 2, str_repeat( "<a href=\"/x/\">", 12 ) ) ), "to_before" => 0 ) );
+$refused = 0;
+for ( $i = 0; $i < 90; $i++ ) {
+	$e = CrawlCove_Change_Log::record_entry( array( "kind" => "replace_urls", "post_id" => 0, "field" => "links", "from" => "a", "to" => "b", "scope" => "site", "unlink" => false, "rel_strip" => "", "targets" => $t ), "admin" );
+	$refused += is_wp_error( $e ) ? 1 : 0;
+}
+wp_cache_flush();
+$log = CrawlCove_Change_Log::all();
+echo $refused, " refused, newest ", $log[0]["id"] === $e["id"] ? "kept" : "lost", ", ", strlen( serialize( $log ) ) > 2500000 ? "full" : "not full";')"
+same "full log: every change is recorded, the newest is there" "0 refused, newest kept, full" "$FULL_LOG"
+
+if [[ "$("${WP[@]}" eval 'echo get_class( $GLOBALS["wpdb"] );')" == wpdb ]]; then
+  echo "-- an emoji address on a table from before WordPress 4.2 (real database server only) --"
+  "${WP[@]}" eval "global \$wpdb; \$wpdb->query( \"ALTER TABLE \$wpdb->posts MODIFY post_content longtext CHARACTER SET utf8 COLLATE utf8_unicode_ci NOT NULL\" );"
+  put_content "$P8" "'<a href=\"/%F0%9F%98%80/\">x</a>'"
+  req POST /replace-urls "$ADMIN" "{\"dry_run\":true,\"changes\":[{\"from\":\"$URL/%F0%9F%98%80/\",\"to\":\"$NEW\",\"scope\":\"site\"}]}"
+  check "emoji: the encoded link is found" 200 "$RESP_HTTP" '.[0].count' '1' "$RESP_BODY"
+fi
 summary

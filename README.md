@@ -32,7 +32,7 @@ The plugin is free. The Crawl Cove desktop app it works with has a Free plan tha
 
 ## Compatibility
 
-Tested on real WordPress sites with Yoast SEO, Rank Math, SEOPress, AIOSEO and no SEO plugin, on PHP 7.4 to 8.5, WordPress 7.2 and 6.2 (the minimum), multisite, WooCommerce, Polylang, TranslatePress and Elementor. Versions, check counts and how to rerun it: [docs/compatibility.md](docs/compatibility.md).
+Tested on real WordPress sites with Yoast SEO, Rank Math, SEOPress, AIOSEO and no SEO plugin, on PHP 7.4 to 8.5, WordPress 7.2 and 6.2 (the minimum), MySQL 5.7 and 8.4, MariaDB 11.4, multisite, WooCommerce, Polylang, TranslatePress and Elementor. Versions, check counts and how to rerun it: [docs/compatibility.md](docs/compatibility.md).
 
 ## Installation
 

@@ -76,7 +76,7 @@ jobs:
           apt-get install -y -q --no-install-recommends git unzip zip rsync jq curl python3 procps \
             libpng-dev libjpeg-dev libzip-dev >/dev/null
           docker-php-ext-configure gd --with-jpeg >/dev/null
-          docker-php-ext-install -j"$(nproc)" gd zip >/dev/null
+          docker-php-ext-install -j"$(nproc)" gd zip mysqli >/dev/null
           # The SQLite drop-in (sqlite-database-integration 3.x) needs SQLite 3.37+;
           # bullseye links PHP against 3.34, so build a current libsqlite3 there.
           sqlite_old() { php -r 'exit(version_compare((new PDO("sqlite::memory:"))->query("select sqlite_version()")->fetchColumn(), "3.37.0", "<") ? 0 : 1);'; }
@@ -98,7 +98,7 @@ jobs:
           cp "$PHP_INI_DIR/php.ini-production" "$PHP_INI_DIR/php.ini"
           echo 'memory_limit = -1' > "$PHP_INI_DIR/conf.d/zz-ci.ini"
           php -v
-          for m in gd zip pdo_sqlite sqlite3 mbstring curl dom xml openssl; do
+          for m in gd zip mysqli pdo_sqlite sqlite3 mbstring curl dom xml openssl; do
             php -m | grep -qix "$m" || { echo "missing PHP extension: $m"; exit 1; }
           done
       - uses: actions/checkout@v4
@@ -116,6 +116,53 @@ jobs:
       - name: Logs on failure
         if: failure()
         run: tail -n 60 /tmp/ccc-integration-all.*/*.log
+
+  # The same suites on the databases real sites run: 5.7 is the oldest MySQL
+  # still common and has the smallest default max_allowed_packet (4 MB).
+  database:
+    needs: downloads
+    runs-on: ubuntu-24.04
+    container: php:${{ matrix.php }}-cli
+    strategy:
+      fail-fast: false
+      matrix:
+        php: ['8.3']
+        db: ['mysql:5.7', 'mysql:8.4', 'mariadb:11.4']
+    services:
+      db:
+        image: ${{ matrix.db }}
+        env:
+          MYSQL_ROOT_PASSWORD: root
+          MARIADB_ROOT_PASSWORD: root
+    steps:
+      - *tools
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - *safe
+      - uses: actions/download-artifact@v4
+        with:
+          name: wp-cache
+          path: tests/integration/.cache
+      - name: Use the ${{ matrix.db }} server instead of SQLite
+        env:
+          CCC_DB_HOST: db
+          CCC_DB_USER: root
+          CCC_DB_PASS: root
+        run: |
+          for i in $(seq 1 40); do
+            php -r 'mysqli_report( MYSQLI_REPORT_OFF ); exit( @mysqli_connect( "db", "root", "root" ) ? 0 : 1 );' && break
+            sleep 2
+          done
+          bash tests/integration/mysql-dropin.sh
+      - name: All real-WordPress suites
+        run: bash tests/integration/all.sh
+      - name: The sites really were in that database
+        run: |
+          php -r '$l = mysqli_connect( "db", "root", "root" ); $n = mysqli_num_rows( mysqli_query( $l, "SHOW DATABASES LIKE \"ccc\\_%\"" ) ); echo "$n test databases\n"; exit( $n >= 15 ? 0 : 1 );'
+      - name: Logs on failure
+        if: failure()
+        run: grep -hE -A2 '^  FAIL|rror' /tmp/ccc-integration-all.*/*.log | cut -c1-600 | head -150
 
   wordpress-min:
     needs: downloads
