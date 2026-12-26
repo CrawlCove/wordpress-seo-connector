@@ -9,6 +9,13 @@
   lost and it could not be reverted. The stored piece now always starts and
   ends on a whole character. Affected `/image-alt` since 0.11.0, and
   `/replace-urls` in principle.
+- **No change without its undo record.** If the database refuses the change
+  log, the change is now refused (`ccc_log_failed`) and the site keeps its old
+  value. Before, the fix went live and could never be reverted.
+- **The change log has a size cap of 3 MB** next to its 1,000 entries. A
+  site-wide link change can take 50 KB, so a busy log could outgrow MySQL's
+  `max_allowed_packet` (4 MB by default in 5.7) and stop saving. The dropping
+  order is unchanged.
 - **Fix: `/replace-urls` and `/image-alt` find addresses with accents and
   other scripts.** The app sends `/k%C3%B6ln/`, as a browser does. A link
   typed as `/köln/`, stored by WordPress as `/k%c3%b6ln/`, or escaped as

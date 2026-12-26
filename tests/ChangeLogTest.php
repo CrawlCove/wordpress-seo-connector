@@ -299,6 +299,58 @@ class ChangeLogTest extends TestCase {
 		CrawlCove_Change_Log::revert( $second, $this->adapter );
 		$this->assertSame( array(), CrawlCove_Change_Log::superseded( CrawlCove_Change_Log::all() ) );
 	}
+
+	public function test_the_log_never_outgrows_what_a_database_takes_in_one_write() {
+		// A site-wide link change is up to 200 places in one entry; 1,000 of
+		// those were 54 MB, past MySQL's max_allowed_packet.
+		CrawlCove_Change_Log::record( 7, 'title', 'old', 'new', 'editor' );
+		$big = str_repeat( 'x', 100000 );
+		for ( $i = 1; $i <= 40; $i++ ) {
+			CrawlCove_Change_Log::record_entry( array( 'kind' => 'replace_urls', 'post_id' => 0, 'field' => 'links', 'from' => 'a', 'to' => 'b', 'targets' => array( $big ) ), 'admin' );
+		}
+		$log = CrawlCove_Change_Log::all();
+		$this->assertLessThanOrEqual( CrawlCove_Change_Log::MAX_BYTES, strlen( serialize( $log ) ) );
+		$this->assertGreaterThan( 25, count( $log ), 'no more is dropped than needed' );
+		$this->assertSame( 41, $log[0]['id'], 'the change just made is kept' );
+		$this->assertNotNull( CrawlCove_Change_Log::find( 1 ), "the user holding little keeps their Undo" );
+		$this->assertNull( CrawlCove_Change_Log::find( 2 ), "the user holding most loses their oldest" );
+	}
+
+	public function test_a_reverted_entry_goes_first_when_the_log_is_too_big() {
+		$big = str_repeat( 'x', (int) ( CrawlCove_Change_Log::MAX_BYTES / 3 ) );
+		$log = array();
+		foreach ( array( 4, 3, 2, 1 ) as $id ) {
+			$log[] = array( 'id' => $id, 'source' => 'a', 'reverted' => 3 === $id, 'targets' => $big );
+		}
+		$this->assertSame( array( 4, 2 ), array_column( CrawlCove_Change_Log::evict( $log ), 'id' ) );
+	}
+
+	public function test_a_change_whose_undo_record_cannot_be_saved_is_not_made() {
+		$GLOBALS['cc_refused_option'] = CrawlCove_Change_Log::OPTION;
+		$html = '<a href="https://example.com/old/">x</a><img src="https://example.com/a.jpg" alt="old">';
+		$GLOBALS['cc_posts'][7]['content'] = $html;
+
+		$r = CrawlCove_Url_Replacer::run( array( array( 'from' => 'https://example.com/old/', 'to' => 'https://example.com/new/', 'scope' => 'page', 'post_id' => 7 ) ), false, 'bloo' );
+		$this->assertSame( array( false, 'ccc_log_failed' ), array( $r[0]['ok'], $r[0]['error'] ) );
+
+		cc_add_post( 40, 'https://example.com/?attachment_id=40', 'Photo', 'attachment' );
+		$GLOBALS['cc_attachments']['https://example.com/a.jpg'] = 40;
+		$r = CrawlCove_Image_Alt::run( array( array( 'url' => get_permalink( 7 ), 'src' => 'https://example.com/a.jpg', 'alt' => 'new' ) ), false, 'bloo' );
+		$this->assertSame( array( false, 'ccc_log_failed' ), array( $r[0]['ok'], $r[0]['error'] ) );
+		$this->assertSame( '', get_post_meta( 40, '_wp_attachment_image_alt', true ) );
+		$this->assertSame( $html, $GLOBALS['cc_posts'][7]['content'] );
+
+		$before = $this->adapter->get_title( 7 );
+		$r      = CrawlCove_Service::apply( array( array( 'post_id' => 7, 'title' => 'Pushed' ) ), false, $this->adapter, 'bloo' );
+		$step   = $r[0]['applied']['title'];
+		$this->assertSame( array( false, 'ccc_log_failed' ), array( $step['changed'], $step['error'] ) );
+		$this->assertArrayNotHasKey( 'change_id', $step );
+		$this->assertSame( $before, $this->adapter->get_title( 7 ) );
+
+		$r = CrawlCove_Site_Settings::run( array( 'hide_generator' => true ), false, 'bloo' );
+		$this->assertSame( 'ccc_log_failed', $r['settings']['hide_generator']['error'] );
+		$this->assertFalse( CrawlCove_Site_Settings::get()['hide_generator'] );
+	}
 }
 
 /**

@@ -22,6 +22,7 @@ function cc_reset_wp() {
 	$GLOBALS['cc_yoast_term_rebuilds'] = array(); // Yoast term watcher build_indexable() calls
 	$GLOBALS['cc_home']    = 'https://example.com';
 	$GLOBALS['is_apache']  = false;
+	unset( $GLOBALS['cc_refused_option'] );
 	$GLOBALS['cc_attachments'] = array(); // attachment_url_to_postid() stub: url => id
 	$GLOBALS['cc_aioseo']  = array(); // post_id => ['title' => ..., 'description' => ...]
 	$GLOBALS['cc_deny_manage_options'] = false;
@@ -109,10 +110,14 @@ function delete_post_meta( $post_id, $key ) {
 	return true;
 }
 
+function maybe_serialize( $data ) { return is_array( $data ) || is_object( $data ) ? serialize( $data ) : $data; }
 function get_option( $name, $default = false ) {
 	return array_key_exists( $name, $GLOBALS['cc_options'] ) ? $GLOBALS['cc_options'][ $name ] : $default;
 }
 function update_option( $name, $value, $autoload = null ) {
+	if ( isset( $GLOBALS['cc_refused_option'] ) && $GLOBALS['cc_refused_option'] === $name ) {
+		return false; // As core does when wpdb or the database refuses the value.
+	}
 	$GLOBALS['cc_options'][ $name ] = $value;
 	return true;
 }

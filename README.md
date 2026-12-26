@@ -23,7 +23,7 @@ The plugin is free. The Crawl Cove desktop app it works with has a Free plan tha
 - **Bulk-apply title and meta description fixes** approved in the Crawl Cove app, in batches, with per-item results.
 - **More than titles** (0.11): canonical URLs, index/noindex and Open Graph/Twitter fields; links to a redirect repointed to the final URL (or unlinked) across post content, Elementor data and menus; image alt text on the media library image and the page; four admin-only hardening switches (XML-RPC, generator tag, security headers, uploads listing).
 - **Works with the four major WordPress SEO plugins**: Yoast SEO, Rank Math, SEOPress and AIOSEO. The connector detects which one is active and writes its native fields.
-- **Full change log with one-click revert**: every write records the previous value. Undo any change from **Tools → Crawl Cove** or from the app. The log keeps the most recent 1,000 entries (a title and a description on one post are two); once it is full, each new push drops the oldest entries, already-reverted ones first, and the Tools page says so.
+- **Full change log with one-click revert**: every write records the previous value. Undo any change from **Tools → Crawl Cove** or from the app. The log keeps the most recent 1,000 entries, up to 3 MB (a title and a description on one post are two); once it is full, each new push drops the oldest entries, already-reverted ones first.
 - **Dry-run mode** shows exactly what would change before anything is written.
 - **Authentication via WordPress core Application Passwords**: no extra accounts, no API keys stored by the plugin, revoke access any time from your user profile.
 - **Respects WordPress permissions**: a connected user can only change posts they are allowed to edit (`edit_post` checked per post).
@@ -555,16 +555,22 @@ they do not know. A `/replace-urls` entry also has `kind: "replace_urls"`,
 unlink, and its `post_id` is the page for page scope and 0 for site scope.
 Entries without `kind` are title or description changes. A user sees a
 replace entry only if they may edit every place it touched. The log is a single non-autoloaded
-option capped at **1,000 entries**. When a new entry would take it past the
+option capped at **1,000 entries** and 3 MB (one site-wide link change can take
+50 KB). When a new entry would take it past either
 cap, already-reverted entries are dropped first (oldest first) and only then
 live ones, so the entries that can still undo something survive longest.
-A live entry is dropped from the user who holds the most entries (their
+A live entry is dropped from the user who holds the most (their
 oldest; the oldest overall on a tie), so one user filling the log only
 evicts their own history, never an administrator's. On a site with one
 pushing user that is simply the oldest. `/revert` with an id that has been dropped returns `ccc_not_found`
 (HTTP 404), the same as an id that never existed; the app should treat that
 as "no longer revertable from here", not as a transport error. The Tools page
-shows 100 rows a page and says so when the log is full.
+shows 100 rows a page and says so when it holds 1,000 entries.
+
+If WordPress cannot save the log (the database refuses it), the change is not
+made: the item, field or setting carries `error: "ccc_log_failed"` and a
+`message`, and the site keeps its old value. A change is never left on the site
+without its undo record.
 
 `/revert` takes `{"change_id": 12}` and an optional `"force": true`. It first
 reads the field's current value. If that is no longer what the SEO plugin

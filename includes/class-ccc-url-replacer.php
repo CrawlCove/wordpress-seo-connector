@@ -748,7 +748,6 @@ class CrawlCove_Url_Replacer {
 			if ( ! $dry_run && $done ) {
 				$stored = array();
 				foreach ( $done as $d ) {
-					self::write( $d['post_id'], $d['where'], $d['text'] );
 					$stored[] = array(
 						'post_id'   => $d['post_id'],
 						'where'     => $d['where'],
@@ -758,8 +757,8 @@ class CrawlCove_Url_Replacer {
 						'to_before' => $d['to_before'],
 					);
 				}
-				self::purge( $stored );
-				$entry               = CrawlCove_Change_Log::record_entry(
+				// Logged before anything is written: no undo record, no change.
+				$entry = CrawlCove_Change_Log::record_entry(
 					array(
 						'kind'      => 'replace_urls',
 						'post_id'   => $op['post_id'],
@@ -773,6 +772,19 @@ class CrawlCove_Url_Replacer {
 					),
 					$source
 				);
+				if ( is_wp_error( $entry ) ) {
+					$results[] = array(
+						'index'   => $i,
+						'ok'      => false,
+						'error'   => $entry->get_error_code(),
+						'message' => $entry->get_error_message(),
+					);
+					continue;
+				}
+				foreach ( $done as $d ) {
+					self::write( $d['post_id'], $d['where'], $d['text'] );
+				}
+				self::purge( $stored );
 				$result['change_id'] = $entry['id'];
 			}
 			$results[] = $result;

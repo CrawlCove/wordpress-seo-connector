@@ -683,8 +683,15 @@ class CrawlCove_Service {
 					// fallback, and some savers rewrite the text.
 					$after                       = $adapter->get_value( $post_id, $field, $lang );
 					$entry                       = CrawlCove_Change_Log::record( $post_id, $field, $from, $to, $source, $lang, $after );
-					$step['change_id']           = $entry['id'];
 					$touched_targets[ $post_id ] = true;
+					if ( is_wp_error( $entry ) ) {
+						$adapter->set_value( $post_id, $field, $from, $lang );
+						$step['changed'] = false;
+						$step['error']   = $entry->get_error_code();
+						$step['message'] = $entry->get_error_message();
+					} else {
+						$step['change_id'] = $entry['id'];
+					}
 				}
 				$applied[ $field ] = $step;
 			}

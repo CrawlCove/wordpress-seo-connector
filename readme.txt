@@ -29,7 +29,7 @@ The plugin is free. The Crawl Cove desktop app it works with has a Free plan tha
 
 * Nothing is applied unless you approved it in the crawler.
 * **Dry-run mode** shows exactly what would change before anything is written.
-* Every change is logged with its previous value. Revert any of them with one click from Tools → Crawl Cove, or from the app. The log keeps the most recent 1,000 entries; once it is full, each new push drops the oldest (already-reverted ones first) and the Tools page says so.
+* Every change is logged with its previous value. Revert any of them with one click from Tools → Crawl Cove, or from the app. The log keeps the most recent 1,000 entries, up to 3 MB. Once it is full, each new push drops the oldest (already-reverted ones first).
 * A connected user can only change the posts, pages or taxonomy terms they are allowed to edit.
 
 = Security and privacy =
@@ -101,12 +101,12 @@ Deleting the plugin (Plugins → Delete) removes everything it stored, including
 == Changelog ==
 
 = 1.0.5 =
-* Fix: changing alt text between similar letters ("Tür" to "Tör") can be reverted again.
+* Fix: alt text changes between similar letters ("Tür" to "Tör") can be reverted.
+* A fix is only made if its undo record is saved.
 * Fix: link and image fixes find addresses with accents, Cyrillic, Japanese and other scripts.
 
 = 1.0.0 to 1.0.4 =
-* Setup says project, like the app.
-* Tested with WordPress 7.2. GitHub copies update from WordPress.org.
+* GitHub copies update from WordPress.org.
 * Feature: a Settings link on the Plugins screen.
 * Fix: the Revert and Remove key buttons on Tools → Crawl Cove work again.
 

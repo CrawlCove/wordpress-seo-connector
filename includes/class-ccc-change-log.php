@@ -31,6 +31,13 @@ class CrawlCove_Change_Log {
 	const MAX_ENTRIES = 1000;
 
 	/**
+	 * Largest stored log. One site-wide link change can take 50 KB, so 1,000
+	 * entries could pass MySQL's max_allowed_packet (4 MB by default in 5.7),
+	 * and from then on no change would be logged at all.
+	 */
+	const MAX_BYTES = 3145728;
+
+	/**
 	 * All logged changes, newest first.
 	 *
 	 * @return array[]
@@ -96,7 +103,7 @@ class CrawlCove_Change_Log {
 	 *                             language's), or a saver that rewrites the
 	 *                             text. revert() compares the current value
 	 *                             against this. Null = same as $to.
-	 * @return array The stored entry, including its id.
+	 * @return array|WP_Error The stored entry, including its id; see store().
 	 */
 	public static function record( $post_id, $field, $from, $to, $source, $lang = '', $after = null ) {
 		$id = (int) get_option( self::SEQ_OPTION, 0 ) + 1;
@@ -117,14 +124,7 @@ class CrawlCove_Change_Log {
 			$entry['after'] = (string) $after;
 		}
 
-		$log = self::all();
-		array_unshift( $log, $entry );
-		if ( count( $log ) > self::MAX_ENTRIES ) {
-			$log = self::evict( $log );
-		}
-		update_option( self::OPTION, $log, false );
-
-		return $entry;
+		return self::store( $entry );
 	}
 
 	/**
@@ -133,7 +133,7 @@ class CrawlCove_Change_Log {
 	 *
 	 * @param array  $fields Entry fields, including kind, post_id, field, from and to.
 	 * @param string $source Who applied it (REST user login).
-	 * @return array The stored entry, including its id.
+	 * @return array|WP_Error The stored entry, including its id; see store().
 	 */
 	public static function record_entry( array $fields, $source ) {
 		$id = (int) get_option( self::SEQ_OPTION, 0 ) + 1;
@@ -149,13 +149,23 @@ class CrawlCove_Change_Log {
 			)
 		);
 
+		return self::store( $entry );
+	}
+
+	/**
+	 * Save a new entry at the top of the log.
+	 *
+	 * @param array $entry Entry.
+	 * @return array|WP_Error The entry, or an error when the database refused
+	 *                        the log: the change must then not stay on the
+	 *                        site, because it could never be reverted.
+	 */
+	private static function store( array $entry ) {
 		$log = self::all();
 		array_unshift( $log, $entry );
-		if ( count( $log ) > self::MAX_ENTRIES ) {
-			$log = self::evict( $log );
+		if ( ! update_option( self::OPTION, self::evict( $log ), false ) ) {
+			return new WP_Error( 'ccc_log_failed', __( 'WordPress could not save the undo record for this change, so the change was not made.', 'crawl-cove-connector' ), array( 'status' => 500 ) );
 		}
-		update_option( self::OPTION, $log, false );
-
 		return $entry;
 	}
 
@@ -180,7 +190,7 @@ class CrawlCove_Change_Log {
 	}
 
 	/**
-	 * Bring an over-cap log back to MAX_ENTRIES.
+	 * Bring an over-cap log back to MAX_ENTRIES and MAX_BYTES.
 	 *
 	 * Already-reverted entries go first (oldest first): their "before" value
 	 * is back on the site and nothing further can be done with them, so they
@@ -188,39 +198,53 @@ class CrawlCove_Change_Log {
 	 * after that are live entries dropped, each time the oldest one of the
 	 * user who holds the most (the oldest overall on a tie), so one user
 	 * filling the log cannot push out anyone else's revert history. With a
-	 * single user that is simply the oldest. Order (newest first) is
-	 * preserved throughout.
+	 * single user that is simply the oldest. The newest entry, the change
+	 * being made, always stays. Order (newest first) is preserved throughout.
 	 *
-	 * @param array $log Log entries, newest first, more than MAX_ENTRIES.
-	 * @return array Exactly MAX_ENTRIES entries, newest first.
+	 * @param array $log Log entries, newest first.
+	 * @return array The entries that fit, newest first.
 	 */
 	public static function evict( array $log ) {
-		$excess = count( $log ) - self::MAX_ENTRIES;
-		if ( $excess <= 0 ) {
-			return $log;
+		$log = array_values( $log );
+		if ( count( $log ) > self::MAX_ENTRIES ) {
+			$log = self::trim( $log, array_fill( 0, count( $log ), 1 ), self::MAX_ENTRIES );
 		}
-		for ( $i = count( $log ) - 1; $i >= 0 && $excess > 0; $i-- ) {
-			if ( ! empty( $log[ $i ]['reverted'] ) ) {
+		$sizes = array();
+		foreach ( $log as $entry ) {
+			$sizes[] = strlen( maybe_serialize( $entry ) ) + 16; // Its key in the stored array.
+		}
+		return array_sum( $sizes ) > self::MAX_BYTES ? self::trim( $log, $sizes, self::MAX_BYTES ) : $log;
+	}
+
+	/**
+	 * Drop entries, in evict()'s order, until their weights fit the cap.
+	 *
+	 * @param array $log     Log entries, newest first, keys 0 to n.
+	 * @param int[] $weights What each entry counts for, same keys.
+	 * @param int   $cap     Most the kept entries may add up to.
+	 * @return array Kept entries, newest first, keys 0 to n.
+	 */
+	private static function trim( array $log, array $weights, $cap ) {
+		$excess = array_sum( $weights ) - $cap;
+		$held   = array( '' => 0 );
+		for ( $i = count( $log ) - 1; $i > 0; $i-- ) {
+			if ( $excess > 0 && ! empty( $log[ $i ]['reverted'] ) ) {
+				$excess -= $weights[ $i ];
 				unset( $log[ $i ] );
-				--$excess;
+				continue;
 			}
+			$who          = isset( $log[ $i ]['source'] ) ? (string) $log[ $i ]['source'] : '';
+			$held[ $who ] = ( isset( $held[ $who ] ) ? $held[ $who ] : 0 ) + $weights[ $i ];
 		}
-		if ( $excess > 0 ) {
-			$held = array();
-			foreach ( $log as $entry ) {
-				$who          = isset( $entry['source'] ) ? (string) $entry['source'] : '';
-				$held[ $who ] = isset( $held[ $who ] ) ? $held[ $who ] + 1 : 1;
-			}
-			while ( $excess > 0 ) {
-				$most = max( $held );
-				foreach ( array_reverse( array_keys( $log ) ) as $i ) {
-					$who = isset( $log[ $i ]['source'] ) ? (string) $log[ $i ]['source'] : '';
-					if ( $held[ $who ] === $most ) {
-						unset( $log[ $i ] );
-						--$held[ $who ];
-						--$excess;
-						break;
-					}
+		while ( $excess > 0 && max( $held ) > 0 ) {
+			$most = max( $held );
+			foreach ( array_reverse( array_keys( $log ) ) as $i ) {
+				$who = isset( $log[ $i ]['source'] ) ? (string) $log[ $i ]['source'] : '';
+				if ( $i > 0 && $held[ $who ] === $most ) {
+					unset( $log[ $i ] );
+					$held[ $who ] -= $weights[ $i ];
+					$excess       -= $weights[ $i ];
+					break;
 				}
 			}
 		}

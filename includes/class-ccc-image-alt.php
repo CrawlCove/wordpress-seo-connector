@@ -344,27 +344,8 @@ class CrawlCove_Image_Alt {
 			return $result;
 		}
 
-		if ( $write_attachment ) {
-			update_post_meta( $attachment_id, self::META_KEY, wp_slash( $op['alt'] ) );
-			self::attachment_changed( $attachment_id );
-		}
-		$target = null;
-		if ( $op['post_id'] ) {
-			// The page the finding was on shows the image even when only the
-			// attachment changed (a page builder reads the attachment's alt).
-			CrawlCove_Service::invalidate_caches_for( $op['post_id'] );
-		}
-		if ( $write_inline ) {
-			CrawlCove_Url_Replacer::write( $op['post_id'], 'content', $inline['text'] );
-			$target = array(
-				'post_id' => $op['post_id'],
-				'where'   => 'content',
-				'count'   => $inline['count'],
-				'hash'    => md5( $inline['text'] ),
-				'splices' => $inline['splices'],
-			);
-		}
-		$entry               = CrawlCove_Change_Log::record_entry(
+		// Logged before anything is written: no undo record, no change.
+		$entry = CrawlCove_Change_Log::record_entry(
 			array(
 				'kind'       => 'image_alt',
 				'post_id'    => $op['post_id'],
@@ -373,10 +354,31 @@ class CrawlCove_Image_Alt {
 				'from'       => $write_attachment ? $attachment['from'] : '',
 				'to'         => $op['alt'],
 				'attachment' => $write_attachment ? $attachment_id : 0,
-				'inline'     => $target,
+				'inline'     => ! $write_inline ? null : array(
+					'post_id' => $op['post_id'],
+					'where'   => 'content',
+					'count'   => $inline['count'],
+					'hash'    => md5( $inline['text'] ),
+					'splices' => $inline['splices'],
+				),
 			),
 			$source
 		);
+		if ( is_wp_error( $entry ) ) {
+			return self::refusal( $entry );
+		}
+		if ( $write_attachment ) {
+			update_post_meta( $attachment_id, self::META_KEY, wp_slash( $op['alt'] ) );
+			self::attachment_changed( $attachment_id );
+		}
+		if ( $op['post_id'] ) {
+			// The page the finding was on shows the image even when only the
+			// attachment changed (a page builder reads the attachment's alt).
+			CrawlCove_Service::invalidate_caches_for( $op['post_id'] );
+		}
+		if ( $write_inline ) {
+			CrawlCove_Url_Replacer::write( $op['post_id'], 'content', $inline['text'] );
+		}
 		$result['change_id'] = $entry['id'];
 		return $result;
 	}

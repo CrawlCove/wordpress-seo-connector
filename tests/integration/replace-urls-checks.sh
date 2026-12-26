@@ -62,6 +62,9 @@ add_filter( 'wp_is_application_passwords_available', '__return_true' );
 // to stdout (a PHP 8.5 deprecation in its own code), which would land in
 // every captured post id. WordPress's shutdown hook runs before Elementor's.
 add_action( 'shutdown', function () { error_clear_last(); }, PHP_INT_MAX );
+// Stands in for a database that refuses the change log: core's update_option()
+// returns false for an unchanged value just as it does for a failed write.
+add_filter( 'pre_update_option_crawlcove_change_log', function ( $new, $old ) { return get_option( 'ccc_test_refuse_log' ) ? $old : $new; }, 10, 2 );
 PHP
 
 WP=("${WPCLI[@]}" --path="$SITE")
@@ -265,4 +268,11 @@ check "accents: revert ok" 200 "$RESP_HTTP" '.ok' 'true' "$RESP_BODY"
 same "accents: revert restores the content bytes" "$ACC_BEFORE" "$(content "$P8")"
 same "accents: revert restores the Elementor bytes" "$EL_BEFORE" "$(el_raw)"
 same "accents: revert restores the menu item" "$URL/кот/" "$("${WP[@]}" post meta get "$ACC_ITEM" _menu_item_url)"
+echo "-- no undo record, no change --"
+"${WP[@]}" option update ccc_test_refuse_log 1 --quiet
+req POST /replace-urls "$ADMIN" "{\"changes\":[{\"from\":\"$ACC_SENT\",\"to\":\"$NEW\",\"scope\":\"site\"}]}"
+check "log refused: the change is refused too" 200 "$RESP_HTTP" '.[0] | [.ok, .error]' '[false,"ccc_log_failed"]' "$RESP_BODY"
+same "log refused: the content is untouched" "$ACC_BEFORE" "$(content "$P8")"
+same "log refused: the menu item is untouched" "$URL/кот/" "$("${WP[@]}" post meta get "$ACC_ITEM" _menu_item_url)"
+"${WP[@]}" option delete ccc_test_refuse_log --quiet
 summary

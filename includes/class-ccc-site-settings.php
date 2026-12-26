@@ -232,7 +232,7 @@ class CrawlCove_Site_Settings {
 					$out[ $name ] = self::refusal( $done );
 					continue;
 				}
-				$entry             = CrawlCove_Change_Log::record_entry(
+				$entry = CrawlCove_Change_Log::record_entry(
 					array(
 						'kind'    => 'site_setting',
 						'post_id' => CrawlCove_Service::HOME_ID,
@@ -242,6 +242,11 @@ class CrawlCove_Site_Settings {
 					),
 					$source
 				);
+				if ( is_wp_error( $entry ) ) {
+					self::set( $name, $from );
+					$out[ $name ] = self::refusal( $entry );
+					continue;
+				}
 				$step['change_id'] = $entry['id'];
 			}
 			$out[ $name ] = $step;
