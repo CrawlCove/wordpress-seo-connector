@@ -102,7 +102,7 @@ Deleting the plugin (Plugins → Delete) removes everything it stored, including
 
 = 1.0.5 =
 * Fix: alt text changes between similar letters ("Tür" to "Tör") can be reverted.
-* A fix is only made if its undo record is saved.
+* Fix: a change is only made when it can be undone.
 * Fix: link and image fixes find addresses with accents, Cyrillic, Japanese and other scripts.
 
 = 1.0.0 to 1.0.4 =
