@@ -6,6 +6,14 @@
   saved as the site address while the app sends `https://xn--mller-kva.de`, as
   browsers do. Every page was then refused with `ccc_wrong_site`. Both spellings
   now count as the same site, for pages and for links.
+- **A refused title or description is reported.** `/apply` and `/revert` said a
+  title, description, canonical, robots or social field was saved even when the
+  database refused it. They now answer `ccc_write_failed`, log nothing, and a
+  refused revert can be tried again. The same goes for a media library alt and
+  a site setting.
+- **Fix: a backslash in a title or description is kept.** "AC\DC" was stored as
+  "ACDC", by a push and by a revert that put such a title back. Affected Yoast,
+  Rank Math and SEOPress; AIOSEO kept it.
 
 ## 1.0.5 (2026-12-26)
 

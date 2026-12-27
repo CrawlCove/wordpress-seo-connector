@@ -356,8 +356,8 @@ class CrawlCove_Change_Log {
 		if ( '' !== $lang && ! ( $adapter->supports_language_home() && function_exists( 'pll_languages_list' ) && in_array( $lang, (array) pll_languages_list(), true ) ) ) {
 			return new WP_Error( 'ccc_language_unavailable', __( 'That change was made for a language this site no longer serves through a supported SEO plugin, so it cannot be reverted from here.', 'crawl-cove-connector' ), array( 'status' => 409 ) );
 		}
+		$current = self::current_value( $entry, $adapter );
 		if ( ! $force ) {
-			$current  = self::current_value( $entry, $adapter );
 			$expected = isset( $entry['after'] ) ? (string) $entry['after'] : (string) $entry['to'];
 			if ( $expected !== $current ) {
 				return new WP_Error(
@@ -372,6 +372,10 @@ class CrawlCove_Change_Log {
 			}
 		}
 		$adapter->set_value( (int) $entry['post_id'], $entry['field'], $entry['from'], $lang );
+		$now = self::current_value( $entry, $adapter );
+		if ( $now === $current && ! $adapter->reads_as( (int) $entry['post_id'], $entry['field'], (string) $entry['from'], $now, $lang ) ) {
+			return self::write_failed();
+		}
 		// Same cache invalidation apply() runs after a real write: without
 		// this a revert silently leaves stale cached HTML exactly like an
 		// un-invalidated apply would. See CrawlCove_Service::invalidate_caches_for().

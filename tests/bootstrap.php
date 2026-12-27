@@ -23,7 +23,7 @@ function cc_reset_wp() {
 	$GLOBALS['cc_yoast_term_rebuilds'] = array(); // Yoast term watcher build_indexable() calls
 	$GLOBALS['cc_home']    = 'https://example.com';
 	$GLOBALS['is_apache']  = false;
-	unset( $GLOBALS['cc_refused_option'] );
+	unset( $GLOBALS['cc_refused_option'], $GLOBALS['cc_refused_meta'] );
 	$GLOBALS['cc_attachments'] = array(); // attachment_url_to_postid() stub: url => id
 	$GLOBALS['cc_aioseo']  = array(); // post_id => ['title' => ..., 'description' => ...]
 	$GLOBALS['cc_deny_manage_options'] = false;
@@ -103,10 +103,16 @@ function get_post_meta( $post_id, $key, $single = false ) {
 	return isset( $GLOBALS['cc_meta'][ $post_id ][ $key ] ) ? $GLOBALS['cc_meta'][ $post_id ][ $key ] : '';
 }
 function update_post_meta( $post_id, $key, $value ) {
+	if ( ! empty( $GLOBALS['cc_refused_meta'] ) ) {
+		return false; // As core does when the database refuses the value.
+	}
 	$GLOBALS['cc_meta'][ $post_id ][ $key ] = is_string( $value ) ? stripslashes( $value ) : $value; // Core unslashes.
 	return true;
 }
 function delete_post_meta( $post_id, $key ) {
+	if ( ! empty( $GLOBALS['cc_refused_meta'] ) ) {
+		return false;
+	}
 	unset( $GLOBALS['cc_meta'][ $post_id ][ $key ] );
 	return true;
 }
@@ -346,7 +352,7 @@ function get_term_meta( $term_id, $key, $single = false ) {
 	return isset( $GLOBALS['cc_term_meta'][ $term_id ][ $key ] ) ? $GLOBALS['cc_term_meta'][ $term_id ][ $key ] : '';
 }
 function update_term_meta( $term_id, $key, $value ) {
-	$GLOBALS['cc_term_meta'][ $term_id ][ $key ] = $value;
+	$GLOBALS['cc_term_meta'][ $term_id ][ $key ] = is_string( $value ) ? stripslashes( $value ) : $value; // Core unslashes.
 	return true;
 }
 function delete_term_meta( $term_id, $key ) {

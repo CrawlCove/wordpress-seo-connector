@@ -59,6 +59,8 @@ add_filter( 'wp_is_application_passwords_available', '__return_true' );
 // to stdout (a PHP 8.5 deprecation in its own code), which would land in
 // every captured post id. WordPress's shutdown hook runs before Elementor's.
 add_action( 'shutdown', function () { error_clear_last(); }, PHP_INT_MAX );
+// Stands in for a database that refuses the media library alt.
+add_filter( 'update_post_metadata', function ( $check, $id, $key ) { return '_wp_attachment_image_alt' === $key && get_option( 'ccc_test_refuse_alt' ) ? false : $check; }, 10, 3 );
 PHP
 
 WP=("${WPCLI[@]}" --path="$SITE")
@@ -277,5 +279,15 @@ check "cyrillic: the change is in the log" 200 "$RESP_HTTP" "[.[] | select(.id =
 req POST /revert "$EDITOR" "{\"change_id\":$CID}"
 check "cyrillic: revert ok" 200 "$RESP_HTTP" '.ok' 'true' "$RESP_BODY"
 same "cyrillic: revert restores the page bytes" "$P7_BEFORE" "$(content "$P7")"
+
+# Ticket #560: an alt the media library does not take is not reported as set.
+"${WP[@]}" option update ccc_test_refuse_alt 1 --quiet
+req POST /image-alt "$EDITOR" "{\"changes\":[{\"url\":\"$URL/?page_id=$P7\",\"src\":\"$CYR_SENT\",\"alt\":\"Refused\"}]}"
+check "refused alt: the page is changed, the media library says it was not" 200 "$RESP_HTTP" '.[0] | [.ok, .inline, .attachment.error]' '[true,1,"ccc_write_failed"]' "$RESP_BODY"
+CID="$(echo "$RESP_BODY" | jq -r '.[0].change_id')"
+req POST /revert "$EDITOR" "{\"change_id\":$CID}"
+check "refused alt: the Undo covers the page only, so it still works" 200 "$RESP_HTTP" '.ok' 'true' "$RESP_BODY"
+same "refused alt: the page bytes are back" "$P7_BEFORE" "$(content "$P7")"
+"${WP[@]}" option delete ccc_test_refuse_alt --quiet
 
 summary

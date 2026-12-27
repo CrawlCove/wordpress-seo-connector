@@ -695,6 +695,18 @@ class CrawlCove_Service {
 					// checks against: a cleared value can read back as a
 					// fallback, and some savers rewrite the text.
 					$after = (string) $adapter->get_value( $post_id, $field, $lang );
+					if ( $after === (string) $from ) {
+						// Nothing changed, so there is nothing to undo.
+						CrawlCove_Change_Log::amend( $entry['id'], null );
+						$step['changed'] = false;
+						if ( ! $adapter->reads_as( $post_id, $field, $to, $after, $lang ) ) {
+							$failed          = CrawlCove_Change_Log::write_failed();
+							$step['error']   = $failed->get_error_code();
+							$step['message'] = $failed->get_error_message();
+						}
+						$applied[ $field ] = $step;
+						continue;
+					}
 					if ( $after !== (string) $to ) {
 						CrawlCove_Change_Log::amend( $entry['id'], array( 'after' => $after ) );
 					}

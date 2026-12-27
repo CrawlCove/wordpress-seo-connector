@@ -365,6 +365,99 @@ class ChangeLogTest extends TestCase {
 		$this->assertSame( $html, $GLOBALS['cc_posts'][7]['content'] );
 	}
 
+	public function test_a_refused_seo_push_or_revert_is_reported_and_can_be_tried_again() {
+		$id     = $this->push_title( 'First' );
+		$before = CrawlCove_Change_Log::all();
+
+		$GLOBALS['cc_refused_meta'] = true;
+		foreach ( array( 'Second', '' ) as $to ) {
+			$r    = CrawlCove_Service::apply( array( array( 'post_id' => 7, 'title' => $to ) ), false, $this->adapter, 'bloo' );
+			$step = $r[0]['applied']['title'];
+			$this->assertSame( array( false, 'ccc_write_failed' ), array( $step['changed'], $step['error'] ) );
+			$this->assertArrayNotHasKey( 'change_id', $step );
+		}
+		$this->assertSame( 'ccc_write_failed', CrawlCove_Change_Log::revert( $id, $this->adapter )->get_error_code() );
+		$this->assertSame( 'ccc_write_failed', CrawlCove_Change_Log::revert( $id, $this->adapter, true )->get_error_code() );
+		$this->assertSame( $before, CrawlCove_Change_Log::all(), 'no new undo record, and the old one is not marked reverted' );
+
+		$GLOBALS['cc_refused_meta'] = false;
+		$this->assertTrue( CrawlCove_Change_Log::revert( $id, $this->adapter ) );
+	}
+
+	public function test_a_refused_social_image_keeps_the_image_id_it_had() {
+		update_post_meta( 7, '_yoast_wpseo_opengraph-image', 'https://example.com/old.jpg' );
+		$before = $GLOBALS['cc_meta'][7];
+		$GLOBALS['cc_attachments']['https://example.com/new.jpg'] = 40;
+		$GLOBALS['cc_refused_meta'] = true;
+		CrawlCove_Service::apply( array( array( 'post_id' => 7, 'og_image' => 'https://example.com/new.jpg' ) ), false, $this->adapter, 'bloo' );
+		$this->assertSame( $before, $GLOBALS['cc_meta'][7] );
+	}
+
+	public function test_a_push_that_already_reads_that_way_is_no_change_and_no_error() {
+		$seopress = new CrawlCove_Adapter( 'seopress', '_seopress_titles_title', '_seopress_titles_desc' );
+		$r        = CrawlCove_Service::apply( array( array( 'post_id' => 7, 'robots_index' => true ) ), false, $seopress, 'bloo' );
+		$this->assertSame( array( 'from' => '', 'to' => 'index', 'changed' => false ), $r[0]['applied']['robots_index'] );
+		$this->assertSame( array(), CrawlCove_Change_Log::all() );
+	}
+
+	public function test_a_backslash_in_a_title_survives_a_push_and_a_revert() {
+		$this->push_title( 'AC\\DC live' );
+		$this->assertSame( 'AC\\DC live', $this->adapter->get_title( 7 ) );
+		$id = $this->push_title( 'Other' );
+		$this->assertTrue( CrawlCove_Change_Log::revert( $id, $this->adapter ) );
+		$this->assertSame( 'AC\\DC live', $this->adapter->get_title( 7 ) );
+	}
+
+	public function test_an_alt_the_media_library_refuses_is_reported() {
+		$html = '<img src="https://example.com/a.jpg" alt="old">';
+		$GLOBALS['cc_posts'][7]['content'] = $html;
+		cc_add_post( 40, 'https://example.com/?attachment_id=40', 'Photo', 'attachment' );
+		$GLOBALS['cc_attachments']['https://example.com/a.jpg'] = 40;
+		$change = array( array( 'url' => get_permalink( 7 ), 'src' => 'https://example.com/a.jpg', 'alt' => 'new' ) );
+
+		// The page saves, the media library does not: the Undo covers the page only.
+		$GLOBALS['cc_refused_meta'] = true;
+		$r = CrawlCove_Image_Alt::run( $change, false, 'bloo' );
+		$this->assertSame( array( true, 1, 'ccc_write_failed' ), array( $r[0]['ok'], $r[0]['inline'], $r[0]['attachment']['error'] ) );
+		$this->assertTrue( CrawlCove_Change_Log::revert( $r[0]['change_id'], null ) );
+		$this->assertSame( $html, $GLOBALS['cc_posts'][7]['content'] );
+
+		// Only the media library to change: nothing is logged.
+		$log = CrawlCove_Change_Log::all();
+		$GLOBALS['cc_posts'][7]['content'] = '';
+		$r = CrawlCove_Image_Alt::run( $change, false, 'bloo' );
+		$this->assertSame( array( false, 'ccc_write_failed' ), array( $r[0]['ok'], $r[0]['error'] ) );
+		$this->assertSame( $log, CrawlCove_Change_Log::all() );
+	}
+
+	public function test_an_alt_revert_puts_back_both_places_or_neither() {
+		$html = '<img src="https://example.com/a.jpg" alt="old">';
+		$GLOBALS['cc_posts'][7]['content'] = $html;
+		cc_add_post( 40, 'https://example.com/?attachment_id=40', 'Photo', 'attachment' );
+		$GLOBALS['cc_attachments']['https://example.com/a.jpg'] = 40;
+		$r   = CrawlCove_Image_Alt::run( array( array( 'url' => get_permalink( 7 ), 'src' => 'https://example.com/a.jpg', 'alt' => 'new' ) ), false, 'bloo' );
+		$id  = $r[0]['change_id'];
+		$new = $GLOBALS['cc_posts'][7]['content'];
+
+		$GLOBALS['cc_refused_meta'] = true;
+		$this->assertSame( 'ccc_write_failed', CrawlCove_Change_Log::revert( $id, null )->get_error_code() );
+		$this->assertSame( $new, $GLOBALS['cc_posts'][7]['content'] );
+		$GLOBALS['cc_refused_meta']  = false;
+		$GLOBALS['cc_failed_writes'] = array( 7 );
+		$this->assertSame( 'ccc_write_failed', CrawlCove_Change_Log::revert( $id, null )->get_error_code() );
+		$this->assertSame( 'new', get_post_meta( 40, '_wp_attachment_image_alt', true ) );
+		$GLOBALS['cc_failed_writes'] = array();
+		$this->assertTrue( CrawlCove_Change_Log::revert( $id, null ) );
+		$this->assertSame( $html, $GLOBALS['cc_posts'][7]['content'] );
+	}
+
+	public function test_a_site_setting_the_database_refuses_is_reported() {
+		$GLOBALS['cc_refused_option'] = CrawlCove_Site_Settings::OPTION;
+		$r = CrawlCove_Site_Settings::run( array( 'hide_generator' => true ), false, 'bloo' );
+		$this->assertSame( 'ccc_write_failed', $r['settings']['hide_generator']['error'] );
+		$this->assertSame( array(), CrawlCove_Change_Log::all() );
+	}
+
 	public function test_the_user_making_the_change_pays_for_it() {
 		$entry = function ( $id, $who, $kb = 0 ) {
 			return array( 'id' => $id, 'source' => $who, 'reverted' => false, 'targets' => str_repeat( 'x', $kb * 1024 ) );

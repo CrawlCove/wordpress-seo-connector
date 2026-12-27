@@ -345,7 +345,8 @@ directives kept), `rank_math_facebook_*`, `rank_math_twitter_*` (and
 `rank_math_twitter_use_facebook` off, or Rank Math serves the Facebook values
 on Twitter); SEOPress `_seopress_robots_canonical`, `_seopress_robots_index`
 (`yes` = noindex; SEOPress has no explicit "index", so `true` reads back as
-the default `""`), `_seopress_social_fb_*`, `_seopress_social_twitter_*`;
+the default `""`, and on a page that already has the default it answers
+`changed: false`), `_seopress_social_fb_*`, `_seopress_social_twitter_*`;
 AIOSEO's `aioseo_posts` columns through its `savePost()` patch API
 (`canonical_url`, `robots_default`/`robots_noindex`, `og_*` with
 `og_image_type` `custom_image`, `twitter_*` with `twitter_use_og` off). All
@@ -572,8 +573,10 @@ made: the item, field or setting carries `error: "ccc_log_failed"` and a
 `message`, and the site keeps its old value. A change is never left on the site
 without its undo record.
 
-If the database refuses the change itself, a link or alt text item answers
-`ccc_write_failed` and nothing is logged. When only some places of a
+If the database refuses the change itself, the item, field or setting answers
+`ccc_write_failed` with a `message`, and nothing is logged. An `/image-alt`
+item whose page was saved but whose media library image was not is `ok`, with
+the error in `attachment`; its `change_id` undoes the page only. When only some places of a
 `/replace-urls` change could be saved, the item is `ok` with `failed` (how many
 were not), and `count`, `locations`, `posts` and the log entry list only the
 places that were. A `/revert` that could not be saved answers `ccc_write_failed`

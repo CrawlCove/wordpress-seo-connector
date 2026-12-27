@@ -89,6 +89,8 @@ bash "$PLUGIN_ROOT/bin/build-zip.sh" --stage-to "$SITE/wp-content/plugins/crawl-
 cat > "$SITE/wp-content/mu-plugins/ccc-test-harness.php" <<'PHP'
 <?php
 add_filter( 'wp_is_application_passwords_available', '__return_true' );
+// Stands in for a database that refuses Polylang's string translations.
+add_filter( 'update_term_metadata', function ( $check, $id, $key ) { return '_pll_strings_translations' === $key && get_option( 'ccc_test_refuse_strings' ) ? false : $check; }, 10, 3 );
 PHP
 
 log "wp core config + install"
@@ -199,6 +201,14 @@ req POST /revert "{\"change_id\":$CHANGE_ID}"
 check "revert: ok" 200 "$RESP_HTTP" '.ok' 'true' "$RESP_BODY"
 req POST /resolve "{\"urls\":[\"$URL/fr/\"]}"
 check "resolve: French homepage title reverted to its pre-write value (the English original, its unset fallback)" 200 "$RESP_HTTP" '.[0].current.title' 'English Home Title' "$RESP_BODY"
+
+echo "-- nothing to clear, and a write the database refuses (ticket #560) --"
+req POST /apply "{\"changes\":[{\"post_id\":0,\"lang\":\"fr\",\"title\":\"\"}]}"
+check "apply: clearing a French title that already reads as the English one is no change and no error" 200 "$RESP_HTTP" '.[0].applied.title | [.changed, has("error"), has("change_id")]' '[false,false,false]' "$RESP_BODY"
+"${WPCLI[@]}" option update ccc_test_refuse_strings 1 --path="$SITE" --quiet
+req POST /apply "{\"changes\":[{\"post_id\":0,\"lang\":\"fr\",\"title\":\"Refuse\"}]}"
+check "apply: a French title the database refuses says so" 200 "$RESP_HTTP" '.[0].applied.title | [.changed, .error, has("change_id")]' '[false,"ccc_write_failed",false]' "$RESP_BODY"
+"${WPCLI[@]}" option delete ccc_test_refuse_strings --path="$SITE" --quiet
 
 echo "-- a change to the DEFAULT language's title does not clobber the French translation Polylang keeps of it --"
 req POST /apply "{\"changes\":[{\"post_id\":0,\"lang\":\"fr\",\"title\":\"Nouveau Titre\"}]}"

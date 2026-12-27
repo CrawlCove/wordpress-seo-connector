@@ -336,8 +336,12 @@ class CrawlCove_Adapter {
 			$this->aioseo_set_extra( $post_id, $field, $value );
 			return;
 		}
-		$keys = $this->extra_keys();
+		$keys   = $this->extra_keys();
+		$before = $this->get_value( $post_id, $field );
 		$this->set_meta( $post_id, $keys[ $field ], $value );
+		if ( $before !== $value && $this->get_value( $post_id, $field ) === $before ) {
+			return; // Not saved, so its companions below stay as they were too.
+		}
 		if ( 'og_image' === $field ) {
 			$image_id = '' === $value ? 0 : CrawlCove_Url_Replacer::attachment_id( $value );
 			$this->set_meta( $post_id, $this->og_image_id_key(), $image_id ? (string) $image_id : '' );
@@ -349,6 +353,28 @@ class CrawlCove_Adapter {
 			$both_clear = '' === (string) get_post_meta( $post_id, 'rank_math_twitter_title', true ) && '' === (string) get_post_meta( $post_id, 'rank_math_twitter_description', true );
 			$this->set_meta( $post_id, 'rank_math_twitter_use_facebook', $both_clear ? '' : 'off' );
 		}
+	}
+
+	/**
+	 * Whether a value that reads back as something else was still saved:
+	 * SEOPress has no explicit "index", and a cleared per-language homepage
+	 * field reads as the default language's.
+	 *
+	 * @param int    $post_id Target, as in get_value().
+	 * @param string $field   Field name.
+	 * @param string $value   Value written.
+	 * @param string $reads   What get_value() returns after the write.
+	 * @param string $lang    Language, title/description homepage only.
+	 * @return bool
+	 */
+	public function reads_as( $post_id, $field, $value, $reads, $lang = '' ) {
+		if ( 'seopress' === $this->id && 'robots_index' === $field && 'index' === $value ) {
+			return '' === $reads;
+		}
+		if ( '' !== $lang && '' === $value ) {
+			return $this->get_value( $post_id, $field ) === $reads;
+		}
+		return $value === $reads;
 	}
 
 	/**
@@ -705,7 +731,7 @@ class CrawlCove_Adapter {
 		if ( '' === $value ) {
 			delete_post_meta( $post_id, $key );
 		} else {
-			update_post_meta( $post_id, $key, $value );
+			update_post_meta( $post_id, $key, wp_slash( $value ) ); // Core unslashes it.
 		}
 	}
 
@@ -790,7 +816,7 @@ class CrawlCove_Adapter {
 			if ( '' === $value ) {
 				delete_term_meta( $term_id, $key );
 			} else {
-				update_term_meta( $term_id, $key, $value );
+				update_term_meta( $term_id, $key, wp_slash( $value ) ); // Core unslashes it.
 			}
 		}
 	}

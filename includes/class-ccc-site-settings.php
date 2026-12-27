@@ -158,6 +158,12 @@ class CrawlCove_Site_Settings {
 		$all          = self::get();
 		$all[ $name ] = (bool) $value;
 		update_option( self::OPTION, $all, true );
+		if ( self::get()[ $name ] !== (bool) $value ) {
+			if ( 'uploads_no_index' === $name ) {
+				self::write_uploads_htaccess( ! $value );
+			}
+			return CrawlCove_Change_Log::write_failed();
+		}
 		return true;
 	}
 

@@ -372,9 +372,21 @@ class CrawlCove_Image_Alt {
 			CrawlCove_Change_Log::amend( $entry['id'], null );
 			return self::refusal( CrawlCove_Change_Log::write_failed() );
 		}
-		if ( $write_attachment ) {
-			update_post_meta( $attachment_id, self::META_KEY, wp_slash( $op['alt'] ) );
-			self::attachment_changed( $attachment_id );
+		if ( $write_attachment && ! self::write_attachment( $attachment_id, $op['alt'] ) ) {
+			$failed = self::refusal( CrawlCove_Change_Log::write_failed() );
+			if ( ! $write_inline ) {
+				CrawlCove_Change_Log::amend( $entry['id'], null );
+				return $failed;
+			}
+			// The page was saved, the media library was not.
+			CrawlCove_Change_Log::amend(
+				$entry['id'],
+				array(
+					'attachment' => 0,
+					'from'       => '',
+				)
+			);
+			$result['attachment'] = $failed;
 		}
 		if ( $op['post_id'] ) {
 			// The page the finding was on shows the image even when only the
@@ -447,12 +459,14 @@ class CrawlCove_Image_Alt {
 				);
 			}
 		}
-		if ( null !== $content && ! CrawlCove_Url_Replacer::write( (int) $inline['post_id'], 'content', $content ) ) {
+		if ( $attachment && ! self::write_attachment( $attachment, $entry['from'] ) ) {
 			return CrawlCove_Change_Log::write_failed();
 		}
-		if ( $attachment ) {
-			update_post_meta( $attachment, self::META_KEY, wp_slash( $entry['from'] ) );
-			self::attachment_changed( $attachment );
+		if ( null !== $content && ! CrawlCove_Url_Replacer::write( (int) $inline['post_id'], 'content', $content ) ) {
+			if ( $attachment ) {
+				self::write_attachment( $attachment, $now ); // Both or neither, so the revert can be tried again.
+			}
+			return CrawlCove_Change_Log::write_failed();
 		}
 		if ( ! empty( $entry['post_id'] ) ) {
 			CrawlCove_Service::invalidate_caches_for( (int) $entry['post_id'] );
@@ -481,6 +495,23 @@ class CrawlCove_Image_Alt {
 			return 'alt';
 		}
 		return '';
+	}
+
+	/**
+	 * Save an attachment's alt.
+	 *
+	 * @param int    $attachment_id Attachment id.
+	 * @param string $alt           New alt (plain text).
+	 * @return bool False when the database did not take it.
+	 */
+	private static function write_attachment( $attachment_id, $alt ) {
+		$before = (string) get_post_meta( $attachment_id, self::META_KEY, true );
+		update_post_meta( $attachment_id, self::META_KEY, wp_slash( $alt ) );
+		if ( $before !== (string) $alt && (string) get_post_meta( $attachment_id, self::META_KEY, true ) === $before ) {
+			return false;
+		}
+		self::attachment_changed( $attachment_id );
+		return true;
 	}
 
 	/**
