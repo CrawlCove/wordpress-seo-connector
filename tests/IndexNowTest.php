@@ -60,6 +60,19 @@ class IndexNowTest extends TestCase {
 		$this->assertSame( '', CrawlCove_IndexNow::get_key() );
 	}
 
+	public function test_a_key_the_database_refuses_is_reported() {
+		CrawlCove_IndexNow::store( 'first-key-1' );
+		$GLOBALS['cc_refused_option'] = CrawlCove_IndexNow::OPTION;
+		$this->assertSame( 'ccc_write_failed', CrawlCove_IndexNow::store( 'second-key-2' )->get_error_code() );
+		$this->assertSame( 'ccc_write_failed', CrawlCove_IndexNow::remove()->get_error_code() );
+		$this->assertSame( 'first-key-1', CrawlCove_IndexNow::get_key() );
+	}
+
+	public function test_storing_the_same_key_again_is_fine() {
+		CrawlCove_IndexNow::store( 'first-key-1' );
+		$this->assertSame( 'first-key-1', CrawlCove_IndexNow::store( 'first-key-1' )['key'] );
+	}
+
 	public function test_a_tampered_option_is_treated_as_no_key() {
 		update_option( CrawlCove_IndexNow::OPTION, '<script>' );
 		$this->assertSame( '', CrawlCove_IndexNow::get_key() );

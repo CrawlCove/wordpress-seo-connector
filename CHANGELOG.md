@@ -10,7 +10,11 @@
   title, description, canonical, robots or social field was saved even when the
   database refused it. They now answer `ccc_write_failed`, log nothing, and a
   refused revert can be tried again. The same goes for a media library alt and
-  a site setting.
+  a site setting and the IndexNow key.
+- **Tools → Crawl Cove says why a revert was refused**, for example because the
+  post is gone or the database did not save it.
+- **An option from 1.0.0 that cannot be moved to its new name is kept** and
+  tried again on the next page load, so the change log is not lost.
 - **Fix: a backslash in a title or description is kept.** "AC\DC" was stored as
   "ACDC", by a push and by a revert that put such a title back. Affected Yoast,
   Rank Math and SEOPress; AIOSEO kept it.

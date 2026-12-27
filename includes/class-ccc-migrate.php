@@ -42,8 +42,8 @@ class CrawlCove_Migrate {
 			if ( null === $value ) {
 				continue;
 			}
-			if ( null === get_option( $new, null ) ) {
-				update_option( $new, $value, isset( self::AUTOLOAD[ $new ] ) );
+			if ( null === get_option( $new, null ) && ! update_option( $new, $value, isset( self::AUTOLOAD[ $new ] ) ) ) {
+				continue; // Not saved: keep the old one and try again on the next load.
 			}
 			delete_option( $old );
 		}

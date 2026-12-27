@@ -131,6 +131,7 @@ class CrawlCove_Admin {
 		wp_safe_redirect(
 			add_query_arg(
 				array(
+					'crawlcove_why'    => is_wp_error( $done ) ? $done->get_error_code() : false,
 					'page'             => 'crawl-cove-connector',
 					'crawlcove_notice' => $notice,
 					'change_id'        => $change_id,
@@ -140,6 +141,30 @@ class CrawlCove_Admin {
 			)
 		);
 		exit;
+	}
+
+	/**
+	 * Why a revert was refused, for the notice.
+	 *
+	 * @param string $code Error code from CrawlCove_Change_Log::revert().
+	 * @return string '' for a code with nothing useful to add.
+	 */
+	public static function why( $code ) {
+		switch ( $code ) {
+			case 'ccc_write_failed':
+				return CrawlCove_Change_Log::write_failed()->get_error_message();
+			case 'ccc_already_reverted':
+				return __( 'That change has already been reverted.', 'crawl-cove-connector' );
+			case 'ccc_post_gone':
+				return __( 'The post this change belongs to no longer exists.', 'crawl-cove-connector' );
+			case 'ccc_term_gone':
+				return __( 'The term this change belongs to no longer exists.', 'crawl-cove-connector' );
+			case 'ccc_language_unavailable':
+				return __( 'That change was made for a language this site no longer serves through a supported SEO plugin, so it cannot be reverted from here.', 'crawl-cove-connector' );
+			case 'ccc_content_changed':
+				return __( 'The page has been edited since this change, so the old alt text cannot be put back into it safely. Nothing was written.', 'crawl-cove-connector' );
+		}
+		return '';
 	}
 
 	/**
@@ -296,6 +321,7 @@ class CrawlCove_Admin {
 		// (handle_revert() already nonce-checked the action that set the
 		// notice); nothing here changes state.
 		$notice = isset( $_GET['crawlcove_notice'] ) ? sanitize_key( wp_unslash( $_GET['crawlcove_notice'] ) ) : ''; // phpcs:ignore WordPress.Security.NonceVerification.Recommended
+		$why    = isset( $_GET['crawlcove_why'] ) ? sanitize_key( wp_unslash( $_GET['crawlcove_why'] ) ) : ''; // phpcs:ignore WordPress.Security.NonceVerification.Recommended
 		$paged  = isset( $_GET['paged'] ) ? max( 1, (int) $_GET['paged'] ) : 1; // phpcs:ignore WordPress.Security.NonceVerification.Recommended
 		$failed = isset( $_GET['change_id'] ) ? CrawlCove_Change_Log::find( (int) $_GET['change_id'] ) : null; // phpcs:ignore WordPress.Security.NonceVerification.Recommended
 
@@ -378,7 +404,7 @@ class CrawlCove_Admin {
 					</form>
 				</div>
 			<?php elseif ( 'error' === $notice || 'changed' === $notice ) : ?>
-				<div class="notice notice-error is-dismissible"><p><?php esc_html_e( 'Could not revert that change.', 'crawl-cove-connector' ); ?></p></div>
+				<div class="notice notice-error is-dismissible"><p><?php echo esc_html( trim( __( 'Could not revert that change.', 'crawl-cove-connector' ) . ' ' . self::why( $why ) ) ); ?></p></div>
 			<?php endif; ?>
 
 			<h2><?php esc_html_e( 'Status', 'crawl-cove-connector' ); ?></h2>

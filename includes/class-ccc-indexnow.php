@@ -126,7 +126,7 @@ class CrawlCove_IndexNow {
 	 * since it makes the site serve a file at its root.
 	 *
 	 * @param mixed $key Key from the request.
-	 * @return array|WP_Error { key, keyLocation }
+	 * @return array|WP_Error { key, keyLocation }, or ccc_write_failed.
 	 */
 	public static function store( $key ) {
 		if ( ! current_user_can( 'manage_options' ) ) {
@@ -136,6 +136,9 @@ class CrawlCove_IndexNow {
 			return new WP_Error( 'ccc_bad_indexnow_key', __( 'The key must be 8 to 128 characters of letters, digits and hyphens.', 'crawl-cove-connector' ), array( 'status' => 400 ) );
 		}
 		update_option( self::OPTION, $key, true );
+		if ( self::get_key() !== $key ) {
+			return CrawlCove_Change_Log::write_failed();
+		}
 		return self::describe( $key );
 	}
 
@@ -150,6 +153,9 @@ class CrawlCove_IndexNow {
 		}
 		$had = '' !== self::get_key();
 		delete_option( self::OPTION );
+		if ( '' !== self::get_key() ) {
+			return CrawlCove_Change_Log::write_failed();
+		}
 		return array( 'deleted' => $had );
 	}
 

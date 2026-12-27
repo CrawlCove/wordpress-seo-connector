@@ -129,6 +129,9 @@ function update_option( $name, $value, $autoload = null ) {
 	return true;
 }
 function delete_option( $name ) {
+	if ( isset( $GLOBALS['cc_refused_option'] ) && $GLOBALS['cc_refused_option'] === $name ) {
+		return false;
+	}
 	$existed = array_key_exists( $name, $GLOBALS['cc_options'] );
 	unset( $GLOBALS['cc_options'][ $name ] );
 	return $existed;

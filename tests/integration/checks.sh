@@ -223,6 +223,18 @@ else
   FAIL=$((FAIL+1)); echo "  FAIL admin: Revert anyway wrong (redirect '$HR_LOC', title now '$TITLE_AFTER')"
 fi
 
+# A refused revert says why, and a reason typed into the URL is never echoed.
+HR_LOC="$(CCC_HR_ID="$OLD_SEED_ID" php "$CCC_CACHE/wp-cli.phar" --context=cli eval-file "$HERE/admin-revert.php" --path="$CCC_SITE" 2>/dev/null)"
+render_error() {
+  php "$CCC_CACHE/wp-cli.phar" --context=cli eval "\$_GET['crawlcove_notice'] = 'error'; \$_GET['crawlcove_why'] = '$1'; require_once WP_PLUGIN_DIR . '/crawl-cove-connector/admin/class-ccc-admin.php'; wp_set_current_user( 1 ); CrawlCove_Admin::render();" --path="$CCC_SITE" 2>/dev/null | grep -o 'Could not revert[^<]*'
+}
+WHY="$(render_error ccc_already_reverted)"; MADE_UP="$(render_error madeup)"
+if [[ "$HR_LOC" == *'crawlcove_why=ccc_already_reverted'* && "$WHY" == 'Could not revert that change. That change has already been reverted.' && "$MADE_UP" == 'Could not revert that change.' ]]; then
+  PASS=$((PASS+1)); echo "  ok   admin: a refused Revert says why"
+else
+  FAIL=$((FAIL+1)); echo "  FAIL admin: refused Revert reason wrong (redirect '$HR_LOC', '$WHY', '$MADE_UP')"
+fi
+
 # Review #304 minor (2 Nov): an empty value read as a quoted dash in the
 # notice and on the button. A push onto an empty title says Revert anyway
 # leaves it empty; a title emptied since a push says so in words.

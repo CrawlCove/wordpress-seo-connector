@@ -45,6 +45,17 @@ class MigrateTest extends TestCase {
 		$this->assertSame( array( 'crawlcove_indexnow_key' => 'newnewnew' ), $GLOBALS['cc_options'] );
 	}
 
+	public function test_an_option_that_cannot_be_moved_is_kept_for_the_next_load() {
+		$log = array( array( 'id' => 7 ) );
+		$GLOBALS['cc_options']        = array( 'ccc_change_log' => $log );
+		$GLOBALS['cc_refused_option'] = 'crawlcove_change_log';
+		CrawlCove_Migrate::run();
+		$this->assertSame( array( 'ccc_change_log' => $log ), $GLOBALS['cc_options'] );
+		unset( $GLOBALS['cc_refused_option'] );
+		CrawlCove_Migrate::run();
+		$this->assertSame( array( 'crawlcove_change_log' => $log ), $GLOBALS['cc_options'] );
+	}
+
 	public function test_a_fresh_site_is_left_alone() {
 		CrawlCove_Migrate::run();
 		$this->assertSame( array(), $GLOBALS['cc_options'] );

@@ -529,6 +529,7 @@ app sends the ping. Opt-in: nothing is served until a key is set.
   set. Any user who may use the API can read it (the key is public at its URL).
 - `DELETE` stops serving the key. Administrators only. Reply
   `{"deleted": true}`, or `false` when there was no key.
+- A key the database refuses to save or remove answers 500 `ccc_write_failed`.
 
 The key file answers `200`, `Content-Type: text/plain; charset=utf-8`,
 `X-Robots-Tag: noindex`, body exactly the key, no redirect, with plain or
