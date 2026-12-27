@@ -35,3 +35,4 @@ tests/integration/.server-indexnow.log
 tests/integration/.site-migrate/
 tests/integration/.site-dirupdate/
 tests/integration/.server-migrate.log
+/tests/integration/.opcache.*/

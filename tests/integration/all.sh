@@ -21,6 +21,16 @@ CORES="$(nproc 2>/dev/null || echo 2)"
 JOBS="${CCC_JOBS:-$(( CORES < 4 ? CORES : 4 ))}"
 NAMES=()
 
+# Every suite starts PHP a few hundred times, and most of each start is spent
+# compiling WordPress. Keep the compiled files on disk for this run only: a new
+# directory each time, so nothing compiled from older code is ever used. The
+# leading colon keeps PHP's own ini directory.
+OPCACHE="$(mktemp -d "$HERE/.opcache.XXXXXX")"
+mkdir "$OPCACHE/ini" "$OPCACHE/files"
+printf 'opcache.enable_cli=1\nopcache.file_cache="%s"\nopcache.file_cache_only=1\n' "$OPCACHE/files" > "$OPCACHE/ini/ccc.ini"
+export PHP_INI_SCAN_DIR=":$OPCACHE/ini"
+trap 'rm -rf "$OPCACHE"' EXIT
+
 # Stop the running suites too when this script is interrupted.
 trap 'trap - INT TERM; kill $(jobs -p) 2>/dev/null; wait; exit 130' INT TERM
 
