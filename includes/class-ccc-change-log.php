@@ -193,9 +193,13 @@ class CrawlCove_Change_Log {
 	 * The row is written the way core's WP_Upgrader::create_lock() does it:
 	 * INSERT IGNORE succeeds for one request only.
 	 *
+	 * An SEO plugin that keeps many targets in one option has the same
+	 * problem, so CrawlCove_Adapter takes this lock for those writes too.
+	 *
+	 * @param string[] $options Options to read afresh; the log's own by default.
 	 * @return string The lock's value, for unlock(); '' if the database refused it.
 	 */
-	private static function lock() {
+	public static function lock( array $options = array( self::OPTION, self::SEQ_OPTION ) ) {
 		global $wpdb;
 		$mine  = uniqid( '', true );
 		$other = null;
@@ -220,9 +224,10 @@ class CrawlCove_Change_Log {
 			}
 			usleep( 20000 );
 		}
-		wp_cache_delete( self::OPTION, 'options' );
-		wp_cache_delete( self::SEQ_OPTION, 'options' );
-		wp_cache_delete( 'notoptions', 'options' );
+		// Core keeps autoloaded options, and names known to be missing, in one entry each.
+		foreach ( array_merge( $options, array( 'alloptions', 'notoptions' ) ) as $key ) {
+			wp_cache_delete( $key, 'options' );
+		}
 		return $mine;
 	}
 
@@ -231,7 +236,7 @@ class CrawlCove_Change_Log {
 	 *
 	 * @param string $lock Value from lock().
 	 */
-	private static function unlock( $lock ) {
+	public static function unlock( $lock ) {
 		global $wpdb;
 		if ( '' !== $lock ) {
 			// phpcs:ignore WordPress.DB.DirectDatabaseQuery -- as in lock().

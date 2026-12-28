@@ -637,7 +637,8 @@ class CrawlCove_Adapter {
 	 * Write one homepage field through the active SEO plugin's own safe
 	 * read-modify-write path — never a bare `update_option()` on the whole
 	 * settings array, which would silently wipe every other setting it
-	 * holds (title templates, social settings, etc.) alongside it.
+	 * holds (title templates, social settings, etc.) alongside it. Read
+	 * afresh under the lock, so settings saved since this request started stay.
 	 *
 	 * @param string $field 'title' or 'description'.
 	 * @param string $value New value.
@@ -678,6 +679,29 @@ class CrawlCove_Adapter {
 			$mo->export_to_db( $language );
 			return;
 		}
+		$options = array(
+			'yoast'    => 'wpseo_titles',
+			'rankmath' => 'rank-math-options-titles',
+			'seopress' => 'seopress_titles_option_name',
+		);
+		if ( ! isset( $options[ $this->id ] ) ) {
+			return;
+		}
+		$lock = CrawlCove_Change_Log::lock( array( $options[ $this->id ] ) );
+		if ( '' === $lock ) {
+			return;
+		}
+		$this->write_home_field( $field, $value );
+		CrawlCove_Change_Log::unlock( $lock );
+	}
+
+	/**
+	 * The option write of set_home_field(), which holds the lock for it.
+	 *
+	 * @param string $field 'title' or 'description'.
+	 * @param string $value New value.
+	 */
+	private function write_home_field( $field, $value ) {
 		if ( 'yoast' === $this->id ) {
 			$key = ( 'title' === $field ) ? 'title-home-wpseo' : 'metadesc-home-wpseo';
 			// WPSEO_Options::save_option() reads the full 'wpseo_titles'
@@ -803,11 +827,18 @@ class CrawlCove_Adapter {
 			// inc/options/class-wpseo-taxonomy-meta.php:558 in Yoast 28.6
 			// source) and pass it all back through set_values() so only
 			// this one key actually changes.
-			$meta_key             = 'wpseo_' . ( ( 'title' === $field ) ? 'title' : 'desc' );
+			$meta_key = 'wpseo_' . ( ( 'title' === $field ) ? 'title' : 'desc' );
+			// One option holds every term of the site: two pushes at the same
+			// time, each saving its own copy, kept 8 of 32 category titles.
+			$lock = CrawlCove_Change_Log::lock( array( 'wpseo_taxonomy_meta' ) );
+			if ( '' === $lock ) {
+				return;
+			}
 			$current              = \WPSEO_Taxonomy_Meta::get_term_meta( $term_id, $taxonomy );
 			$current              = is_array( $current ) ? $current : array();
 			$current[ $meta_key ] = $value;
 			\WPSEO_Taxonomy_Meta::set_values( $term_id, $taxonomy, $current );
+			CrawlCove_Change_Log::unlock( $lock );
 			self::rebuild_yoast_term_indexable( $term_id );
 			return;
 		}

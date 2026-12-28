@@ -2,6 +2,11 @@
 
 ## Unreleased
 
+- **Fix: category and homepage titles pushed at the same moment are all kept.**
+  Yoast stores every category in one option, and Yoast, Rank Math and SEOPress
+  store the homepage title among their other title settings. Two requests at
+  once each saved their own copy of it, so a fix, or a setting somebody saved
+  meanwhile, was lost while the app was told it was made.
 - **Fix: a page saved during a link or image alt change keeps the edit.** A
   site-wide link change reads every page before it writes the first one, so a
   page somebody saved in between was put back to its older text. A page, menu
