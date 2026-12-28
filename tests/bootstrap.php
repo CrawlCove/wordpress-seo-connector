@@ -23,7 +23,7 @@ function cc_reset_wp() {
 	$GLOBALS['cc_yoast_term_rebuilds'] = array(); // Yoast term watcher build_indexable() calls
 	$GLOBALS['cc_home']    = 'https://example.com';
 	$GLOBALS['is_apache']  = false;
-	unset( $GLOBALS['cc_refused_option'], $GLOBALS['cc_refused_meta'], $GLOBALS['cc_lock_holder_finishes'] );
+	unset( $GLOBALS['cc_refused_option'], $GLOBALS['cc_refused_meta'], $GLOBALS['cc_lock_holder_finishes'], $GLOBALS['cc_deadlocks'] );
 	$GLOBALS['cc_attachments'] = array(); // attachment_url_to_postid() stub: url => id
 	$GLOBALS['cc_aioseo']  = array(); // post_id => ['title' => ..., 'description' => ...]
 	$GLOBALS['cc_deny_manage_options'] = false;
@@ -182,21 +182,25 @@ class CC_Test_Wpdb {
 	public function prepare( $sql, ...$args ) { return array( $sql, $args ); }
 	public function query( $query ) {
 		list( $sql, $args ) = $query;
-		if ( isset( $GLOBALS['cc_refused_option'] ) && $GLOBALS['cc_refused_option'] === $args[0] ) {
+		$name = CrawlCove_Change_Log::LOCK_OPTION;
+		if ( isset( $GLOBALS['cc_refused_option'] ) && $GLOBALS['cc_refused_option'] === $name ) {
 			return false;
 		}
-		$held = array_key_exists( $args[0], $GLOBALS['cc_options'] );
+		if ( ! empty( $GLOBALS['cc_deadlocks'] ) ) {
+			--$GLOBALS['cc_deadlocks'];
+			return false;
+		}
+		$held = $GLOBALS['cc_options'][ $name ] ?? null;
 		if ( 0 === strpos( $sql, 'INSERT IGNORE' ) ) {
-			if ( ! $held ) {
-				$GLOBALS['cc_options'][ $args[0] ] = $args[1];
-			}
-			return $held ? 0 : 1;
+			$GLOBALS['cc_options'][ $name ] = (string) $held;
+			return null === $held ? 1 : 0;
 		}
-		if ( $held && $GLOBALS['cc_options'][ $args[0] ] === $args[1] ) {
-			unset( $GLOBALS['cc_options'][ $args[0] ] );
-			return 1;
+		$take = $args[1] === $name; // lock() has the new value first, unlock() the name.
+		if ( $held !== ( $take ? '' : $args[1] ) ) {
+			return 0;
 		}
-		return 0;
+		$GLOBALS['cc_options'][ $name ] = $take ? $args[0] : '';
+		return 1;
 	}
 	/** Reads the lock's holder, who then finishes: set cc_lock_holder_finishes to what that request still writes. */
 	public function get_var( $query ) {
@@ -204,7 +208,8 @@ class CC_Test_Wpdb {
 		$value = $GLOBALS['cc_options'][ $name ] ?? null;
 		if ( ! empty( $GLOBALS['cc_lock_holder_finishes'] ) ) {
 			call_user_func( $GLOBALS['cc_lock_holder_finishes'] );
-			unset( $GLOBALS['cc_options'][ $name ], $GLOBALS['cc_lock_holder_finishes'] );
+			$GLOBALS['cc_options'][ $name ] = '';
+			unset( $GLOBALS['cc_lock_holder_finishes'] );
 		}
 		return $value;
 	}

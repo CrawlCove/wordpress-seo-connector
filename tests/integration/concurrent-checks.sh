@@ -54,8 +54,8 @@ check "every push is made" 200 200 '.' "$((4 * EACH))" "$MADE"
 "${WP[@]}" eval 'echo wp_json_encode( array_values( array_filter( CrawlCove_Change_Log::all(), function ( $e ) { return "terms" !== $e["source"]; } ) ) );' > "$TMP/log.json" 2>/dev/null
 check "every push has its undo record" 200 200 'length' "$((4 * EACH))" "$(cat "$TMP/log.json")"
 check "every undo record has its own id" 200 200 'map(.id) | unique | length' "$((4 * EACH))" "$(cat "$TMP/log.json")"
-check "the lock is gone afterwards" 200 200 '.' 0 \
-  "$("${WP[@]}" eval 'global $wpdb; echo $wpdb->get_var( "SELECT COUNT(*) FROM {$wpdb->options} WHERE option_name = \"crawlcove_change_lock\"" );' 2>/dev/null)"
+check "the lock is free afterwards" 200 200 '.' 0 \
+  "$("${WP[@]}" eval 'global $wpdb; echo $wpdb->get_var( "SELECT LENGTH( option_value ) FROM {$wpdb->options} WHERE option_name = \"crawlcove_change_lock\"" );' 2>/dev/null)"
 if [[ "$CCC_ADAPTER" != "aioseo" ]]; then
   check "every category title is on the site" 200 200 '.' 32 "$("${WP[@]}" eval '$n = 0; foreach ( get_terms( array( "taxonomy" => "category", "hide_empty" => false, "search" => "Parallel" ) ) as $t ) { $n += "term {$t->term_id}" === CrawlCove_Adapter::detect()->get_title( -$t->term_id ) ? 1 : 0; } echo $n;' 2>/dev/null)"
 fi
@@ -74,7 +74,7 @@ add_filter(
 	'query',
 	function ( $sql ) {
 		$file = WP_CONTENT_DIR . '/ccc-test-edit.txt';
-		if ( is_file( $file ) && 0 === strpos( $sql, 'INSERT IGNORE' ) && strpos( $sql, 'crawlcove_change_lock' ) ) {
+		if ( is_file( $file ) && 0 === strpos( $sql, 'UPDATE' ) && strpos( $sql, 'crawlcove_change_lock' ) ) {
 			list( $what, $id ) = explode( ' ', trim( file_get_contents( $file ) ) );
 			unlink( $file );
 			global $wpdb;
@@ -132,7 +132,7 @@ fi
 # One adapter is enough: this waits out the full LOCK_WAIT.
 if [[ "$CCC_ADAPTER" == "seopress" ]]; then
   echo "-- a request that died while holding the lock --"
-  "${WP[@]}" option add crawlcove_change_lock dead --autoload=no --quiet
+  "${WP[@]}" option update crawlcove_change_lock dead --quiet
   req POST /apply "$EDITOR" "{\"changes\":[{\"post_id\":${POSTS[0]},\"title\":\"After a crash\"}]}" --max-time 30
   check "the next push waits, then is made and logged" 200 "$RESP_HTTP" '.[0].applied.title | [.changed, (.change_id > 0)]' '[true,true]' "$RESP_BODY"
 fi

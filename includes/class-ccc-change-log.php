@@ -38,9 +38,9 @@ class CrawlCove_Change_Log {
 	const MAX_BYTES = 3145728;
 
 	/**
-	 * Option row that exists only while one request writes the log, and how
-	 * long, in seconds, a waiting request leaves it in place: a request that
-	 * died while holding it can never remove it.
+	 * Option row that names the request now writing the log, '' when none is,
+	 * and how long, in seconds, a waiting request respects one name: a request
+	 * that died while holding the lock can never give it up.
 	 */
 	const LOCK_OPTION = 'crawlcove_change_lock';
 	const LOCK_WAIT   = 10;
@@ -190,8 +190,9 @@ class CrawlCove_Change_Log {
 	 * each wrote back their own copy, the other's undo records were gone and
 	 * two changes could get the same id.
 	 *
-	 * The row is written the way core's WP_Upgrader::create_lock() does it:
-	 * INSERT IGNORE succeeds for one request only.
+	 * The row stays, and an UPDATE of a free row succeeds for one request only.
+	 * Adding and deleting it instead, as core's WP_Upgrader::create_lock()
+	 * does, made MySQL and MariaDB refuse parallel requests as deadlocks.
 	 *
 	 * An SEO plugin that keeps many targets in one option has the same
 	 * problem, so CrawlCove_Adapter takes this lock for those writes too.
@@ -202,25 +203,29 @@ class CrawlCove_Change_Log {
 	public static function lock( array $options = array( self::OPTION, self::SEQ_OPTION ) ) {
 		global $wpdb;
 		$mine  = uniqid( '', true );
-		$other = null;
+		$other = '';
 		$since = 0;
+		$tries = 0;
 		while ( true ) {
-			// phpcs:ignore WordPress.DB.DirectDatabaseQuery -- the options API cannot insert "only if absent", and a cached answer is the bug this prevents.
-			$got = $wpdb->query( $wpdb->prepare( "INSERT IGNORE INTO {$wpdb->options} (option_name, option_value, autoload) VALUES (%s, %s, 'no')", self::LOCK_OPTION, $mine ) );
-			if ( false === $got ) {
-				return '';
-			}
+			// phpcs:ignore WordPress.DB.DirectDatabaseQuery -- the options API cannot write "only if free", and a cached answer is the bug this prevents.
+			$got = $wpdb->query( $wpdb->prepare( "UPDATE {$wpdb->options} SET option_value = %s WHERE option_name = %s AND option_value = ''", $mine, self::LOCK_OPTION ) );
 			if ( $got ) {
 				break;
 			}
 			// phpcs:ignore WordPress.DB.DirectDatabaseQuery -- as above.
-			$holder = $wpdb->get_var( $wpdb->prepare( "SELECT option_value FROM {$wpdb->options} WHERE option_name = %s", self::LOCK_OPTION ) );
-			if ( $holder !== $other ) {
+			$holder = false === $got ? null : $wpdb->get_var( $wpdb->prepare( "SELECT option_value FROM {$wpdb->options} WHERE option_name = %s", self::LOCK_OPTION ) );
+			if ( null === $holder ) {
+				// The first change on this site, or the database said no.
+				if ( ++$tries > 5 ) {
+					return '';
+				}
+				// phpcs:ignore WordPress.DB.DirectDatabaseQuery -- as above.
+				$wpdb->query( $wpdb->prepare( "INSERT IGNORE INTO {$wpdb->options} (option_name, option_value, autoload) VALUES (%s, '', 'no')", self::LOCK_OPTION ) );
+			} elseif ( $holder !== $other ) {
 				$other = $holder;
 				$since = microtime( true );
-			} elseif ( null !== $holder && microtime( true ) - $since > self::LOCK_WAIT ) {
+			} elseif ( microtime( true ) - $since > self::LOCK_WAIT ) {
 				self::unlock( $holder );
-				continue;
 			}
 			usleep( 20000 );
 		}
@@ -240,7 +245,7 @@ class CrawlCove_Change_Log {
 		global $wpdb;
 		if ( '' !== $lock ) {
 			// phpcs:ignore WordPress.DB.DirectDatabaseQuery -- as in lock().
-			$wpdb->query( $wpdb->prepare( "DELETE FROM {$wpdb->options} WHERE option_name = %s AND option_value = %s", self::LOCK_OPTION, $lock ) );
+			$wpdb->query( $wpdb->prepare( "UPDATE {$wpdb->options} SET option_value = '' WHERE option_name = %s AND option_value = %s", self::LOCK_OPTION, $lock ) );
 		}
 	}
 

@@ -548,17 +548,23 @@ class ChangeLogTest extends TestCase {
 		$this->assertCount( 0, CrawlCove_Change_Log::all() );
 	}
 
-	public function test_the_lock_is_gone_after_every_kind_of_log_write() {
+	public function test_the_lock_is_free_after_every_kind_of_log_write() {
 		$entry = CrawlCove_Change_Log::record( 7, 'title', 'Old', 'New', 'bloo' );
-		$this->assertArrayNotHasKey( CrawlCove_Change_Log::LOCK_OPTION, $GLOBALS['cc_options'] );
+		$this->assertSame( '', $GLOBALS['cc_options'][ CrawlCove_Change_Log::LOCK_OPTION ] );
 		CrawlCove_Change_Log::amend( $entry['id'], array( 'after' => 'x' ) );
-		$this->assertArrayNotHasKey( CrawlCove_Change_Log::LOCK_OPTION, $GLOBALS['cc_options'] );
+		$this->assertSame( '', $GLOBALS['cc_options'][ CrawlCove_Change_Log::LOCK_OPTION ] );
 		$this->assertTrue( CrawlCove_Change_Log::revert( $entry['id'], $this->adapter, true ) );
 		$this->assertTrue( CrawlCove_Change_Log::find( $entry['id'] )['reverted'] );
-		$this->assertArrayNotHasKey( CrawlCove_Change_Log::LOCK_OPTION, $GLOBALS['cc_options'] );
+		$this->assertSame( '', $GLOBALS['cc_options'][ CrawlCove_Change_Log::LOCK_OPTION ] );
 		$GLOBALS['cc_refused_option'] = CrawlCove_Change_Log::OPTION;
 		$this->assertInstanceOf( WP_Error::class, CrawlCove_Change_Log::record( 7, 'title', 'Old', 'New', 'bloo' ) );
-		$this->assertArrayNotHasKey( CrawlCove_Change_Log::LOCK_OPTION, $GLOBALS['cc_options'] );
+		$this->assertSame( '', $GLOBALS['cc_options'][ CrawlCove_Change_Log::LOCK_OPTION ] );
+	}
+
+	public function test_a_deadlock_on_the_lock_is_tried_again() {
+		$GLOBALS['cc_deadlocks'] = 3;
+		$entry = CrawlCove_Change_Log::record( 7, 'title', 'Old', 'New', 'bloo' );
+		$this->assertSame( 1, $entry['id'] );
 	}
 
 	public function test_a_change_is_not_made_when_the_database_refuses_the_lock() {
