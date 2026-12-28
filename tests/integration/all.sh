@@ -13,6 +13,7 @@
 #
 # Usage: bash tests/integration/all.sh   (logs in /tmp)
 #        CCC_JOBS=1 bash tests/integration/all.sh   (one at a time)
+#        CCC_ONLY="run-yoast migrate" bash tests/integration/all.sh   (a rerun; not the gate)
 
 set -uo pipefail
 HERE="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
@@ -36,6 +37,7 @@ trap 'trap - INT TERM; kill $(jobs -p) 2>/dev/null; wait; exit 130' INT TERM
 
 run() {
   local name="$1"; shift
+  [[ -z "${CCC_ONLY:-}" || " $CCC_ONLY " == *" $name "* ]] || return 0
   local log="$LOGS/$name.log"
   NAMES+=("$name")
   while (( $(jobs -rp | wc -l) >= JOBS )); do wait -n; done
@@ -70,6 +72,7 @@ for name in "${NAMES[@]}"; do
 done
 
 echo
+[[ ${#NAMES[@]} -gt 0 ]] || { echo "== no suite is called: $CCC_ONLY =="; exit 1; }
 if [[ ${#FAILED[@]} -eq 0 ]]; then
   echo "== all ${#NAMES[@]} integration suites passed (logs: $LOGS) =="
 else

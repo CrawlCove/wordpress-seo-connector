@@ -19,6 +19,7 @@ defined( 'WP_UNINSTALL_PLUGIN' ) || exit;
 $crawlcove_options = array(
 	'crawlcove_change_log',
 	'crawlcove_change_seq',
+	'crawlcove_change_lock',
 	'crawlcove_last_connection',
 	'crawlcove_site_settings',
 	'crawlcove_indexnow_key',

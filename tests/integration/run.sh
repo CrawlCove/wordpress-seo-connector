@@ -234,6 +234,10 @@ log "running refused write checks (the database does not take a push or a revert
 bash "$HERE/refused-writes-checks.sh"
 REFUSED_STATUS=$?
 
+log "running concurrent push checks (every change keeps its own undo record)"
+bash "$HERE/concurrent-checks.sh"
+CONCURRENT_STATUS=$?
+
 AIOSEO_STATUS=0
 if [[ "$ADAPTER" == "aioseo" ]]; then
   log "running AIOSEO corruption regression check (patch-safety of Post::savePost)"
@@ -242,7 +246,7 @@ if [[ "$ADAPTER" == "aioseo" ]]; then
 fi
 
 STATUS=0
-[[ $CHECKS_STATUS -ne 0 || $SECURITY_STATUS -ne 0 || $HOMEPAGE_STATUS -ne 0 || $TAXONOMY_STATUS -ne 0 || $CONNECTION_STATUS -ne 0 || $RESTROOT_STATUS -ne 0 || $APPPW_STATUS -ne 0 || $INTEGRITY_STATUS -ne 0 || $EXTRA_STATUS -ne 0 || $REFUSED_STATUS -ne 0 || $AIOSEO_STATUS -ne 0 ]] && STATUS=1
+[[ $CHECKS_STATUS -ne 0 || $SECURITY_STATUS -ne 0 || $HOMEPAGE_STATUS -ne 0 || $TAXONOMY_STATUS -ne 0 || $CONNECTION_STATUS -ne 0 || $RESTROOT_STATUS -ne 0 || $APPPW_STATUS -ne 0 || $INTEGRITY_STATUS -ne 0 || $EXTRA_STATUS -ne 0 || $REFUSED_STATUS -ne 0 || $CONCURRENT_STATUS -ne 0 || $AIOSEO_STATUS -ne 0 ]] && STATUS=1
 
 if [[ $STATUS -eq 0 ]]; then
   log "ALL CHECKS PASSED (route checks + security pass)"

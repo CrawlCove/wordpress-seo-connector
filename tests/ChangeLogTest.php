@@ -523,6 +523,51 @@ class ChangeLogTest extends TestCase {
 		$this->assertSame( 'ccc_log_failed', $r['settings']['hide_generator']['error'] );
 		$this->assertFalse( CrawlCove_Site_Settings::get()['hide_generator'] );
 	}
+
+	public function test_a_second_request_waits_and_keeps_both_undo_records() {
+		// Another request holds the lock and saves its own entry before it lets go.
+		update_option( CrawlCove_Change_Log::LOCK_OPTION, 'theirs' );
+		$GLOBALS['cc_lock_holder_finishes'] = function () {
+			update_option( CrawlCove_Change_Log::SEQ_OPTION, 1 );
+			update_option( CrawlCove_Change_Log::OPTION, array( array( 'id' => 1, 'post_id' => 7, 'field' => 'title', 'from' => 'a', 'to' => 'b', 'source' => 'theirs', 'reverted' => false ) ) );
+		};
+		$mine = CrawlCove_Change_Log::record( 7, 'description', '', 'Desc', 'bloo' );
+		$this->assertSame( 2, $mine['id'] );
+		$this->assertSame( array( 2, 1 ), array_column( CrawlCove_Change_Log::all(), 'id' ) );
+	}
+
+	public function test_a_page_edited_while_a_link_change_waited_keeps_the_edit() {
+		$GLOBALS['cc_posts'][7]['content'] = '<a href="https://example.com/old/">x</a>';
+		update_option( CrawlCove_Change_Log::LOCK_OPTION, 'theirs' );
+		$GLOBALS['cc_lock_holder_finishes'] = function () {
+			$GLOBALS['cc_posts'][7]['content'] = 'Rewritten by its author.';
+		};
+		$r = CrawlCove_Url_Replacer::run( array( array( 'from' => 'https://example.com/old/', 'to' => 'https://example.com/new/', 'scope' => 'page', 'post_id' => 7 ) ), false, 'bloo' );
+		$this->assertSame( array( false, 'ccc_write_failed' ), array( $r[0]['ok'], $r[0]['error'] ) );
+		$this->assertSame( 'Rewritten by its author.', $GLOBALS['cc_posts'][7]['content'] );
+		$this->assertCount( 0, CrawlCove_Change_Log::all() );
+	}
+
+	public function test_the_lock_is_gone_after_every_kind_of_log_write() {
+		$entry = CrawlCove_Change_Log::record( 7, 'title', 'Old', 'New', 'bloo' );
+		$this->assertArrayNotHasKey( CrawlCove_Change_Log::LOCK_OPTION, $GLOBALS['cc_options'] );
+		CrawlCove_Change_Log::amend( $entry['id'], array( 'after' => 'x' ) );
+		$this->assertArrayNotHasKey( CrawlCove_Change_Log::LOCK_OPTION, $GLOBALS['cc_options'] );
+		$this->assertTrue( CrawlCove_Change_Log::revert( $entry['id'], $this->adapter, true ) );
+		$this->assertTrue( CrawlCove_Change_Log::find( $entry['id'] )['reverted'] );
+		$this->assertArrayNotHasKey( CrawlCove_Change_Log::LOCK_OPTION, $GLOBALS['cc_options'] );
+		$GLOBALS['cc_refused_option'] = CrawlCove_Change_Log::OPTION;
+		$this->assertInstanceOf( WP_Error::class, CrawlCove_Change_Log::record( 7, 'title', 'Old', 'New', 'bloo' ) );
+		$this->assertArrayNotHasKey( CrawlCove_Change_Log::LOCK_OPTION, $GLOBALS['cc_options'] );
+	}
+
+	public function test_a_change_is_not_made_when_the_database_refuses_the_lock() {
+		$GLOBALS['cc_refused_option'] = CrawlCove_Change_Log::LOCK_OPTION;
+		$before = $this->adapter->get_title( 7 );
+		$r      = CrawlCove_Service::apply( array( array( 'post_id' => 7, 'title' => 'Pushed' ) ), false, $this->adapter, 'bloo' );
+		$this->assertSame( 'ccc_log_failed', $r[0]['applied']['title']['error'] );
+		$this->assertSame( $before, $this->adapter->get_title( 7 ) );
+	}
 }
 
 /**

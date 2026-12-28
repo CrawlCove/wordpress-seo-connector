@@ -368,7 +368,7 @@ class CrawlCove_Image_Alt {
 			return self::refusal( $entry );
 		}
 		// The page first: if it cannot be saved, nothing is changed at all.
-		if ( $write_inline && ! CrawlCove_Url_Replacer::write( $op['post_id'], 'content', $inline['text'] ) ) {
+		if ( $write_inline && ! CrawlCove_Url_Replacer::write( $op['post_id'], 'content', $inline['text'], (string) $content ) ) {
 			CrawlCove_Change_Log::amend( $entry['id'], null );
 			return self::refusal( CrawlCove_Change_Log::write_failed() );
 		}
@@ -462,7 +462,7 @@ class CrawlCove_Image_Alt {
 		if ( $attachment && ! self::write_attachment( $attachment, $entry['from'] ) ) {
 			return CrawlCove_Change_Log::write_failed();
 		}
-		if ( null !== $content && ! CrawlCove_Url_Replacer::write( (int) $inline['post_id'], 'content', $content ) ) {
+		if ( null !== $content && ! CrawlCove_Url_Replacer::write( (int) $inline['post_id'], 'content', $content, $value ) ) {
 			if ( $attachment ) {
 				self::write_attachment( $attachment, $now ); // Both or neither, so the revert can be tried again.
 			}

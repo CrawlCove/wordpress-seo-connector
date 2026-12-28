@@ -2,6 +2,17 @@
 
 ## Unreleased
 
+- **Fix: a page saved during a link or image alt change keeps the edit.** A
+  site-wide link change reads every page before it writes the first one, so a
+  page somebody saved in between was put back to its older text. A page, menu
+  or Elementor layout is now written only if it still holds what was read;
+  otherwise it answers `ccc_write_failed` and can be sent again. Same for
+  reverts.
+- **Fix: two changes at the same moment both keep their Undo.** When two
+  people pushed at once, or someone used Tools → Crawl Cove during a push, the
+  requests overwrote each other's change log: some fixes went live with no undo
+  record, and two changes could get the same id. Each request now waits its
+  turn to write the log.
 - **Fix: sites on an accented domain.** WordPress may have `https://müller.de`
   saved as the site address while the app sends `https://xn--mller-kva.de`, as
   browsers do. Every page was then refused with `ccc_wrong_site`. Both spellings

@@ -23,7 +23,7 @@ function cc_reset_wp() {
 	$GLOBALS['cc_yoast_term_rebuilds'] = array(); // Yoast term watcher build_indexable() calls
 	$GLOBALS['cc_home']    = 'https://example.com';
 	$GLOBALS['is_apache']  = false;
-	unset( $GLOBALS['cc_refused_option'], $GLOBALS['cc_refused_meta'] );
+	unset( $GLOBALS['cc_refused_option'], $GLOBALS['cc_refused_meta'], $GLOBALS['cc_lock_holder_finishes'] );
 	$GLOBALS['cc_attachments'] = array(); // attachment_url_to_postid() stub: url => id
 	$GLOBALS['cc_aioseo']  = array(); // post_id => ['title' => ..., 'description' => ...]
 	$GLOBALS['cc_deny_manage_options'] = false;
@@ -174,12 +174,46 @@ function attachment_url_to_postid( $url ) {
 function esc_url_raw( $url ) { return preg_replace( '|[^a-z0-9-~+_.?#=!&;,/:%@$\|*\'()\[\]\x80-\xff]|i', '', $url ); }
 function wp_json_encode( $data, $flags = 0 ) { return json_encode( $data, $flags ); }
 function wp_list_pluck( $list, $field ) { return array_map( function ( $row ) use ( $field ) { return $row[ $field ]; }, $list ); }
-/** Stub $wpdb: only the post_content write CrawlCove_Url_Replacer makes. */
+function wp_cache_delete( $key, $group = '' ) { return true; } // The option stubs have no cache.
+/** Stub $wpdb: the post_content write CrawlCove_Url_Replacer makes, and the change log's lock row. */
 class CC_Test_Wpdb {
-	public $posts = 'wp_posts';
+	public $posts   = 'wp_posts';
+	public $options = 'wp_options';
+	public function prepare( $sql, ...$args ) { return array( $sql, $args ); }
+	public function query( $query ) {
+		list( $sql, $args ) = $query;
+		if ( isset( $GLOBALS['cc_refused_option'] ) && $GLOBALS['cc_refused_option'] === $args[0] ) {
+			return false;
+		}
+		$held = array_key_exists( $args[0], $GLOBALS['cc_options'] );
+		if ( 0 === strpos( $sql, 'INSERT IGNORE' ) ) {
+			if ( ! $held ) {
+				$GLOBALS['cc_options'][ $args[0] ] = $args[1];
+			}
+			return $held ? 0 : 1;
+		}
+		if ( $held && $GLOBALS['cc_options'][ $args[0] ] === $args[1] ) {
+			unset( $GLOBALS['cc_options'][ $args[0] ] );
+			return 1;
+		}
+		return 0;
+	}
+	/** Reads the lock's holder, who then finishes: set cc_lock_holder_finishes to what that request still writes. */
+	public function get_var( $query ) {
+		$name  = $query[1][0];
+		$value = $GLOBALS['cc_options'][ $name ] ?? null;
+		if ( ! empty( $GLOBALS['cc_lock_holder_finishes'] ) ) {
+			call_user_func( $GLOBALS['cc_lock_holder_finishes'] );
+			unset( $GLOBALS['cc_options'][ $name ], $GLOBALS['cc_lock_holder_finishes'] );
+		}
+		return $value;
+	}
 	public function update( $table, $data, $where ) {
 		if ( in_array( $where['ID'], $GLOBALS['cc_failed_writes'], true ) ) {
 			return false; // As core does when the database refuses the text.
+		}
+		if ( ( $GLOBALS['cc_posts'][ $where['ID'] ]['content'] ?? '' ) !== $where['post_content'] ) {
+			return 0; // Edited since it was read.
 		}
 		$GLOBALS['cc_posts'][ $where['ID'] ]['content'] = $data['post_content'];
 		$GLOBALS['cc_db_writes'][] = $where['ID'];

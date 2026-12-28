@@ -574,8 +574,14 @@ made: the item, field or setting carries `error: "ccc_log_failed"` and a
 `message`, and the site keeps its old value. A change is never left on the site
 without its undo record.
 
-If the database refuses the change itself, the item, field or setting answers
-`ccc_write_failed` with a `message`, and nothing is logged. An `/image-alt`
+Requests that arrive together take turns to write the log, so each change keeps
+its own entry and `id`. A request can wait up to about 10 seconds for one that
+died halfway.
+
+If the database refuses the change itself, or a link or image alt change finds
+the page was edited after it was read, the item, field or setting answers
+`ccc_write_failed` with a `message`, and nothing is logged. Send it again to
+work from the new text. An `/image-alt`
 item whose page was saved but whose media library image was not is `ok`, with
 the error in `attachment`; its `change_id` undoes the page only. When only some places of a
 `/replace-urls` change could be saved, the item is `ok` with `failed` (how many

@@ -756,6 +756,7 @@ class CrawlCove_Url_Replacer {
 					'post_id'   => $t['post_id'],
 					'where'     => $t['where'],
 					'count'     => $r['count'],
+					'was'       => $value,
 					'text'      => $r['text'],
 					'splices'   => $r['splices'],
 					// Links to the new URL already there before this change: a
@@ -830,7 +831,7 @@ class CrawlCove_Url_Replacer {
 				}
 				$failed = 0;
 				foreach ( $done as $k => $d ) {
-					if ( ! self::write( $d['post_id'], $d['where'], $d['text'] ) ) {
+					if ( ! self::write( $d['post_id'], $d['where'], $d['text'], $d['was'] ) ) {
 						unset( $done[ $k ], $stored[ $k ] );
 						++$failed;
 					}
@@ -1075,21 +1076,37 @@ class CrawlCove_Url_Replacer {
 	 * embeds (the 0.10.8 lesson), and the only bytes that change here are
 	 * validated URLs and removed anchor tags.
 	 *
+	 * Only while the location still holds the text the new value was made from.
+	 * A site-wide change reads up to 200 places before it writes the first, and
+	 * somebody saving one of those pages in between would lose their edit.
+	 *
 	 * @param int    $post_id Post id.
 	 * @param string $where   content|navigation|elementor|menu.
 	 * @param string $text    New value.
+	 * @param string $was     The value read() gave.
 	 * @return bool Whether the location holds the new value.
 	 */
-	public static function write( $post_id, $where, $text ) {
+	public static function write( $post_id, $where, $text, $was ) {
 		global $wpdb;
 		if ( 'content' === $where || 'navigation' === $where ) {
 			// phpcs:ignore WordPress.DB.DirectDatabaseQuery -- writes post_content only; wp_update_post() would also rewrite the modified date and fire save hooks.
-			$done = $wpdb->update( $wpdb->posts, array( 'post_content' => $text ), array( 'ID' => $post_id ) );
+			$done = $wpdb->update(
+				$wpdb->posts,
+				array( 'post_content' => $text ),
+				array(
+					'ID'           => $post_id,
+					'post_content' => $was,
+				)
+			);
 			clean_post_cache( $post_id );
-			return false !== $done;
+			// No row matched: either edited since, or it already reads this way.
+			return $done || ( 0 === $done && self::read( $post_id, $where ) === $text );
 		}
-		// False also means "already this value".
-		$done = update_post_meta( $post_id, 'menu' === $where ? self::MENU_KEY : self::ELEMENTOR_KEY, wp_slash( $text ) ) || self::read( $post_id, $where ) === $text;
+		$done = update_post_meta( $post_id, 'menu' === $where ? self::MENU_KEY : self::ELEMENTOR_KEY, wp_slash( $text ), $was );
+		if ( ! $done ) {
+			wp_cache_delete( $post_id, 'post_meta' );
+			$done = self::read( $post_id, $where ) === $text; // As above.
+		}
 		if ( 'elementor' === $where ) {
 			// Elementor renders from per-element and CSS caches; drop both so
 			// the next view rebuilds them from the new data.
@@ -1181,7 +1198,7 @@ class CrawlCove_Url_Replacer {
 		foreach ( $entry['targets'] as $t ) {
 			$value = self::read( (int) $t['post_id'], $t['where'] );
 			if ( null !== $value && md5( $value ) === $t['hash'] ) {
-				$plan[] = array( $t, self::unsplice( $value, $t['splices'] ) );
+				$plan[] = array( $t, self::unsplice( $value, $t['splices'] ), $value );
 				continue;
 			}
 			$drifted[] = (int) $t['post_id'];
@@ -1204,7 +1221,7 @@ class CrawlCove_Url_Replacer {
 					)
 				)
 			);
-			$plan[] = array( $t, $back['text'] );
+			$plan[] = array( $t, $back['text'], $value );
 		}
 		if ( $drifted && ! $force ) {
 			return new WP_Error(
@@ -1219,7 +1236,7 @@ class CrawlCove_Url_Replacer {
 		$written = array();
 		$failed  = array();
 		foreach ( $plan as $p ) {
-			if ( self::write( (int) $p[0]['post_id'], $p[0]['where'], $p[1] ) ) {
+			if ( self::write( (int) $p[0]['post_id'], $p[0]['where'], $p[1], $p[2] ) ) {
 				$written[] = $p[0];
 			} else {
 				$failed[] = $p[0];

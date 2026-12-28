@@ -38,6 +38,14 @@ class CrawlCove_Change_Log {
 	const MAX_BYTES = 3145728;
 
 	/**
+	 * Option row that exists only while one request writes the log, and how
+	 * long, in seconds, a waiting request leaves it in place: a request that
+	 * died while holding it can never remove it.
+	 */
+	const LOCK_OPTION = 'crawlcove_change_lock';
+	const LOCK_WAIT   = 10;
+
+	/**
 	 * All logged changes, newest first.
 	 *
 	 * @return array[]
@@ -106,25 +114,18 @@ class CrawlCove_Change_Log {
 	 * @return array|WP_Error The stored entry, including its id; see store().
 	 */
 	public static function record( $post_id, $field, $from, $to, $source, $lang = '', $after = null ) {
-		$id = (int) get_option( self::SEQ_OPTION, 0 ) + 1;
-		update_option( self::SEQ_OPTION, $id, false );
-
-		$entry = array(
-			'id'       => $id,
-			'post_id'  => (int) $post_id,
-			'lang'     => $lang,
-			'field'    => $field,
-			'from'     => $from,
-			'to'       => $to,
-			'source'   => $source,
-			'time'     => time(),
-			'reverted' => false,
+		$fields = array(
+			'post_id' => (int) $post_id,
+			'lang'    => $lang,
+			'field'   => $field,
+			'from'    => $from,
+			'to'      => $to,
 		);
 		if ( null !== $after && (string) $after !== (string) $to ) {
-			$entry['after'] = (string) $after;
+			$fields['after'] = (string) $after;
 		}
 
-		return self::store( $entry );
+		return self::record_entry( $fields, $source );
 	}
 
 	/**
@@ -136,6 +137,10 @@ class CrawlCove_Change_Log {
 	 * @return array|WP_Error The stored entry, including its id; see store().
 	 */
 	public static function record_entry( array $fields, $source ) {
+		$lock = self::lock();
+		if ( ! $lock ) {
+			return self::log_failed();
+		}
 		$id = (int) get_option( self::SEQ_OPTION, 0 ) + 1;
 		update_option( self::SEQ_OPTION, $id, false );
 
@@ -149,7 +154,9 @@ class CrawlCove_Change_Log {
 			)
 		);
 
-		return self::store( $entry );
+		$stored = self::store( $entry );
+		self::unlock( $lock );
+		return $stored;
 	}
 
 	/**
@@ -160,7 +167,8 @@ class CrawlCove_Change_Log {
 	 * @param array|null $fields    Fields to set, or null to drop the entry of a change that was not made.
 	 */
 	public static function amend( $change_id, $fields ) {
-		$log = self::all();
+		$lock = self::lock();
+		$log  = self::all();
 		foreach ( $log as $i => $e ) {
 			if ( (int) $e['id'] === (int) $change_id ) {
 				if ( null === $fields ) {
@@ -169,9 +177,75 @@ class CrawlCove_Change_Log {
 					$log[ $i ] = array_merge( $e, $fields );
 				}
 				update_option( self::OPTION, array_values( $log ), false );
-				return;
+				break;
 			}
 		}
+		self::unlock( $lock );
+	}
+
+	/**
+	 * Wait for the right to write the log, then forget the copy this request
+	 * holds. The log is one option, read once per request: without this, two
+	 * pushes at the same time (two people, or the app and the Tools page)
+	 * each wrote back their own copy, the other's undo records were gone and
+	 * two changes could get the same id.
+	 *
+	 * The row is written the way core's WP_Upgrader::create_lock() does it:
+	 * INSERT IGNORE succeeds for one request only.
+	 *
+	 * @return string The lock's value, for unlock(); '' if the database refused it.
+	 */
+	private static function lock() {
+		global $wpdb;
+		$mine  = uniqid( '', true );
+		$other = null;
+		$since = 0;
+		while ( true ) {
+			// phpcs:ignore WordPress.DB.DirectDatabaseQuery -- the options API cannot insert "only if absent", and a cached answer is the bug this prevents.
+			$got = $wpdb->query( $wpdb->prepare( "INSERT IGNORE INTO {$wpdb->options} (option_name, option_value, autoload) VALUES (%s, %s, 'no')", self::LOCK_OPTION, $mine ) );
+			if ( false === $got ) {
+				return '';
+			}
+			if ( $got ) {
+				break;
+			}
+			// phpcs:ignore WordPress.DB.DirectDatabaseQuery -- as above.
+			$holder = $wpdb->get_var( $wpdb->prepare( "SELECT option_value FROM {$wpdb->options} WHERE option_name = %s", self::LOCK_OPTION ) );
+			if ( $holder !== $other ) {
+				$other = $holder;
+				$since = microtime( true );
+			} elseif ( null !== $holder && microtime( true ) - $since > self::LOCK_WAIT ) {
+				self::unlock( $holder );
+				continue;
+			}
+			usleep( 20000 );
+		}
+		wp_cache_delete( self::OPTION, 'options' );
+		wp_cache_delete( self::SEQ_OPTION, 'options' );
+		wp_cache_delete( 'notoptions', 'options' );
+		return $mine;
+	}
+
+	/**
+	 * Give up a lock, only if it is still the one named.
+	 *
+	 * @param string $lock Value from lock().
+	 */
+	private static function unlock( $lock ) {
+		global $wpdb;
+		if ( '' !== $lock ) {
+			// phpcs:ignore WordPress.DB.DirectDatabaseQuery -- as in lock().
+			$wpdb->query( $wpdb->prepare( "DELETE FROM {$wpdb->options} WHERE option_name = %s AND option_value = %s", self::LOCK_OPTION, $lock ) );
+		}
+	}
+
+	/**
+	 * The error for a change whose undo record cannot be saved.
+	 *
+	 * @return WP_Error
+	 */
+	private static function log_failed() {
+		return new WP_Error( 'ccc_log_failed', __( 'WordPress could not save the undo record for this change, so the change was not made.', 'crawl-cove-connector' ), array( 'status' => 500 ) );
 	}
 
 	/**
@@ -196,7 +270,7 @@ class CrawlCove_Change_Log {
 		array_unshift( $log, $entry );
 		// One entry over the size cap would push out everybody's history.
 		if ( strlen( maybe_serialize( $entry ) ) > self::MAX_BYTES || ! update_option( self::OPTION, self::evict( $log ), false ) ) {
-			return new WP_Error( 'ccc_log_failed', __( 'WordPress could not save the undo record for this change, so the change was not made.', 'crawl-cove-connector' ), array( 'status' => 500 ) );
+			return self::log_failed();
 		}
 		return $entry;
 	}
@@ -391,13 +465,7 @@ class CrawlCove_Change_Log {
 	 * @param int $change_id Change id.
 	 */
 	private static function mark_reverted( $change_id ) {
-		$log = self::all();
-		foreach ( $log as $i => $e ) {
-			if ( (int) $e['id'] === (int) $change_id ) {
-				$log[ $i ]['reverted'] = true;
-			}
-		}
-		update_option( self::OPTION, $log, false );
+		self::amend( $change_id, array( 'reverted' => true ) );
 	}
 
 	/**
