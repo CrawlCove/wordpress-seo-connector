@@ -40,7 +40,7 @@ refused with a reason. The Tools page says the same.
 | WordPress | What ran | Result |
 |---|---|---|
 | 7.2 (current) | everything above | pass |
-| 6.2 (`Requires at least`), on PHP 7.4 | `site-settings`, `indexnow`, `migrate` (current SEO plugins no longer install on 6.2) | pass (108 checks) |
+| 6.2 (`Requires at least`), on PHP 7.4 | `shared-places`, `site-settings`, `indexnow`, `migrate` (current SEO plugins no longer install on 6.2) | pass (148 checks) |
 
 ## PHP
 
