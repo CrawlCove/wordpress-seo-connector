@@ -1,5 +1,11 @@
 # Changelog
 
+## Unreleased
+
+- **A site-wide link change on a very large site uses far less memory.** With
+  the same link in 18,000 posts, checking who may edit each one kept them all
+  in memory (about 190 MB), more than many hosts allow.
+
 ## 1.0.6 (2026-12-29)
 
 - **A site-wide link change reaches the footer.** `/replace-urls` with

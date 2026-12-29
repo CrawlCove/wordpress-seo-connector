@@ -8,7 +8,7 @@ msgstr ""
 "Last-Translator: FULL NAME <EMAIL@ADDRESS>\n"
 "MIME-Version: 1.0\n"
 "PO-Revision-Date: YEAR-MO-DA HO:MI+ZONE\n"
-"POT-Creation-Date: 2026-12-29T14:11:27+00:00\n"
+"POT-Creation-Date: 2026-12-29T14:32:47+00:00\n"
 "Project-Id-Version: Crawl Cove Connector: Bulk Meta Description and SEO Title Fixes 1.0.6\n"
 "Report-Msgid-Bugs-To: https://wordpress.org/support/plugin/crawl-cove-connector\n"
 "X-Domain: crawl-cove-connector\n"
@@ -75,7 +75,7 @@ msgid "That change was made for a language this site no longer serves through a 
 msgstr ""
 
 #: admin/class-ccc-admin.php:165
-#: includes/class-ccc-image-alt.php:450
+#: includes/class-ccc-image-alt.php:452
 msgid "The page has been edited since this change, so the old alt text cannot be put back into it safely. Nothing was written."
 msgstr ""
 
@@ -440,8 +440,8 @@ msgid "No supported SEO plugin is active (Yoast SEO, Rank Math, SEOPress or AIOS
 msgstr ""
 
 #: includes/class-ccc-change-log.php:449
-#: includes/class-ccc-image-alt.php:454
-#: includes/class-ccc-image-alt.php:468
+#: includes/class-ccc-image-alt.php:456
+#: includes/class-ccc-image-alt.php:470
 #: includes/class-ccc-site-settings.php:296
 msgid "The value has changed since this change was made, so reverting it would overwrite the newer value. Nothing was written."
 msgstr ""
@@ -472,14 +472,14 @@ msgstr ""
 
 #: includes/class-ccc-image-alt.php:274
 #: includes/class-ccc-service.php:589
-#: includes/class-ccc-url-replacer.php:737
+#: includes/class-ccc-url-replacer.php:733
 msgid "changes must be a non-empty array."
 msgstr ""
 
 #. translators: %d: maximum number of changes allowed per request
 #: includes/class-ccc-image-alt.php:278
 #: includes/class-ccc-service.php:595
-#: includes/class-ccc-url-replacer.php:741
+#: includes/class-ccc-url-replacer.php:737
 #, php-format
 msgid "At most %d changes per request."
 msgstr ""
@@ -488,22 +488,22 @@ msgstr ""
 msgid "This user may not edit that media library image."
 msgstr ""
 
-#: includes/class-ccc-image-alt.php:321
+#: includes/class-ccc-image-alt.php:322
 #: includes/class-ccc-rest.php:416
 #: includes/class-ccc-service.php:652
 #: includes/class-ccc-url-replacer.php:137
 msgid "This user may not edit that target."
 msgstr ""
 
-#: includes/class-ccc-image-alt.php:333
+#: includes/class-ccc-image-alt.php:335
 msgid "That image is in a synced pattern this page shows, not in the page itself. Edit the pattern in WordPress to set its alt text."
 msgstr ""
 
-#: includes/class-ccc-image-alt.php:336
+#: includes/class-ccc-image-alt.php:338
 msgid "That image is neither in the media library nor in this page's content, so there is nothing to set."
 msgstr ""
 
-#: includes/class-ccc-image-alt.php:339
+#: includes/class-ccc-image-alt.php:341
 msgid "That image appears in this page only inside a shortcode, an attribute, a script or a comment, where the plugin cannot safely set its alt. Edit it in WordPress."
 msgstr ""
 
@@ -705,20 +705,20 @@ msgid "A page-scope change needs the url (or post_id) of the page that holds the
 msgstr ""
 
 #. translators: 1: number of places the link was found, 2: the limit
-#: includes/class-ccc-url-replacer.php:802
-#: includes/class-ccc-url-replacer.php:1077
+#: includes/class-ccc-url-replacer.php:798
+#: includes/class-ccc-url-replacer.php:1061
 #, php-format
 msgid "The link is in %1$d places, more than the %2$d one change may edit. Fix it page by page instead."
 msgstr ""
 
-#: includes/class-ccc-url-replacer.php:1485
+#: includes/class-ccc-url-replacer.php:1519
 msgid "The content has been edited since this change, and a removed link or nofollow cannot be put back safely. Nothing was written."
 msgstr ""
 
-#: includes/class-ccc-url-replacer.php:1488
+#: includes/class-ccc-url-replacer.php:1522
 msgid "The content has been edited since this change, and it already linked to the new URL before it, so those links cannot be told apart from the changed ones. Nothing was written."
 msgstr ""
 
-#: includes/class-ccc-url-replacer.php:1505
+#: includes/class-ccc-url-replacer.php:1539
 msgid "The content has changed since this change was made, so reverting it would overwrite the newer edits. Nothing was written."
 msgstr ""

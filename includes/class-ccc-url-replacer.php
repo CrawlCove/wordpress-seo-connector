@@ -1055,8 +1055,18 @@ class CrawlCove_Url_Replacer {
 		foreach ( $out as $t ) {
 			if ( self::can_edit( $t ) ) {
 				$keep[] = $t;
+				// The LIKE pre-filter is coarse; stop before reading thousands of rows.
+				if ( count( $keep ) > self::MAX_SITE_TARGETS * 5 ) {
+					/* translators: 1: number of places the link was found, 2: the limit */
+					return self::error( 'ccc_too_many_targets', sprintf( __( 'The link is in %1$d places, more than the %2$d one change may edit. Fix it page by page instead.', 'crawl-cove-connector' ), count( $out ), self::MAX_SITE_TARGETS ) );
+				}
 			} else {
 				$denied[] = $t;
+				if ( $t['post_id'] > 0 ) {
+					// The rights check loaded the whole post. An Author on a large
+					// site is refused thousands of them in one request.
+					wp_cache_delete( $t['post_id'], 'posts' );
+				}
 			}
 		}
 		// Menus, footers and widgets first, as those are on every page. The
@@ -1065,11 +1075,6 @@ class CrawlCove_Url_Replacer {
 			if ( self::is_public( $t ) ) {
 				$left[] = array( $t['where'], self::found( (string) self::read( $t ), $t, $op ), 'not_allowed' );
 			}
-		}
-		// The LIKE pre-filter is coarse; stop before reading thousands of rows.
-		if ( count( $keep ) > self::MAX_SITE_TARGETS * 5 ) {
-			/* translators: 1: number of places the link was found, 2: the limit */
-			return self::error( 'ccc_too_many_targets', sprintf( __( 'The link is in %1$d places, more than the %2$d one change may edit. Fix it page by page instead.', 'crawl-cove-connector' ), count( $keep ), self::MAX_SITE_TARGETS ) );
 		}
 		return $keep;
 	}
