@@ -4,7 +4,7 @@ Tags: seo, meta description, bulk edit, yoast, rank math
 Requires at least: 6.2
 Tested up to: 7.2
 Requires PHP: 7.4
-Stable tag: 1.0.5
+Stable tag: 1.0.6
 License: GPLv2 or later
 License URI: https://www.gnu.org/licenses/gpl-2.0.html
 
@@ -20,7 +20,7 @@ The plugin is free. The Crawl Cove desktop app it works with has a Free plan tha
 
 * **Titles and meta descriptions** for posts, pages, WooCommerce products, the homepage and category and tag archives (homepage and archive support varies by SEO plugin). They are written to your SEO plugin's own fields, so nothing is duplicated or overridden when the page renders.
 * **Canonical URLs, index or noindex, and Open Graph and Twitter tags**, through the same SEO plugin.
-* **Links that point at a redirect**, repointed to the final URL or unlinked, across posts, Elementor layouts and menus.
+* **Links that point at a redirect**, repointed to the final URL or unlinked, across posts, Elementor layouts, menus, footers, widgets and category descriptions.
 * **Image alt text**, on the image and in the page that shows it.
 * **Four hardening switches** for administrators: XML-RPC off, WordPress version hidden, security headers, no upload folder listing.
 * **Faster recrawls through IndexNow.** With Crawl Cove desktop v1.3.16 or newer, an administrator can switch on IndexNow for the site. The plugin serves the key file, and the app tells Bing and other IndexNow search engines when a fix is verified. The plugin itself contacts no one.
@@ -59,7 +59,7 @@ Yes. Product and product category titles and descriptions go into your SEO plugi
 
 = Can it fix internal links that point to a redirect? =
 
-Yes. A link fix repoints the link to the final URL, or removes the link, in posts, Elementor layouts and menus. Only the matching link changes, and each change can be reverted.
+Yes. A link fix repoints the link to the final URL, or removes the link, in posts, Elementor layouts, menus, footers, widgets and category descriptions. Changing menus, footers and widgets needs an administrator's connection. Only the matching link changes, and each change can be reverted.
 
 = How do I fix missing image alt text? =
 
@@ -100,25 +100,23 @@ Deleting the plugin (Plugins → Delete) removes everything it stored, including
 
 == Changelog ==
 
+= 1.0.6 =
+* Feature: a link fix for the whole site also reaches footers, widgets, synced patterns and category descriptions.
+* Fix: changes made at the same moment are all kept, each with its own undo.
+* Fix: sites on an accented domain (müller.de) can connect.
+
 = 1.0.5 =
-* Fix: alt text changes between similar letters ("Tür" to "Tör") can be reverted.
 * Fix: a change is only made when it can be undone.
 * Fix: link and image fixes find addresses with accents, Cyrillic, Japanese and other scripts.
 
 = 1.0.0 to 1.0.4 =
 * GitHub copies update from WordPress.org.
-* Feature: a Settings link on the Plugins screen.
 * Fix: the Revert and Remove key buttons on Tools → Crawl Cove work again.
 
-= 0.11.1 to 0.11.4 =
-* Security: an image alt push only edits real image tags, and one user can no longer flood other users' changes out of the log.
-* Feature: an administrator's app connection can set an IndexNow key, served at /<key>.txt. The plugin contacts no one.
-* Fix: the change log names each field in words, and a refused revert explains itself.
-
-= 0.11.0 =
-* Feature: fix links on one page or across the site (repoint, unlink or drop nofollow), set image alt text, set canonical, robots and social fields, and switch on four site hardening settings. Every change is logged and revertable.
+= 0.11.0 to 0.11.4 =
+* Security: an image alt push only edits real image tags.
+* Feature: fix links, set image alt text, canonical, robots and social fields, switch on four site hardening settings, and set an IndexNow key.
 * Fix: on Yoast SEO, a pushed category or tag title now shows on the archive page.
-* Fix: deleting the plugin removes its data from every site of a network, and the uploads .htaccess block it added.
 
 = 0.1.0 to 0.10.8 =
 * GitHub only: adapters for Yoast SEO, Rank Math, SEOPress and AIOSEO; homepage and category/tag archive titles; Polylang, TranslatePress and WooCommerce support; a revert that never overwrites a newer value. The full history is in [CHANGELOG.md](https://github.com/CrawlCove/wordpress-seo-connector/blob/main/CHANGELOG.md).

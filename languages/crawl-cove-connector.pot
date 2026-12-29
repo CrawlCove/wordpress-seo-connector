@@ -8,8 +8,8 @@ msgstr ""
 "Last-Translator: FULL NAME <EMAIL@ADDRESS>\n"
 "MIME-Version: 1.0\n"
 "PO-Revision-Date: YEAR-MO-DA HO:MI+ZONE\n"
-"POT-Creation-Date: 2026-12-26T14:38:32+00:00\n"
-"Project-Id-Version: Crawl Cove Connector: Bulk Meta Description and SEO Title Fixes 1.0.5\n"
+"POT-Creation-Date: 2026-12-29T14:07:22+00:00\n"
+"Project-Id-Version: Crawl Cove Connector: Bulk Meta Description and SEO Title Fixes 1.0.6\n"
 "Report-Msgid-Bugs-To: https://wordpress.org/support/plugin/crawl-cove-connector\n"
 "X-Domain: crawl-cove-connector\n"
 "X-Generator: WP-CLI 3.0.1\n"
@@ -45,346 +45,371 @@ msgid "Settings"
 msgstr ""
 
 #: admin/class-ccc-admin.php:102
-#: admin/class-ccc-admin.php:321
+#: admin/class-ccc-admin.php:347
 msgid "Crawl Cove Connector"
 msgstr ""
 
 #: admin/class-ccc-admin.php:115
-#: admin/class-ccc-admin.php:151
+#: admin/class-ccc-admin.php:176
 msgid "Not allowed."
 msgstr ""
 
-#: admin/class-ccc-admin.php:192
+#: admin/class-ccc-admin.php:157
+#: includes/class-ccc-change-log.php:399
+msgid "That change has already been reverted."
+msgstr ""
+
+#: admin/class-ccc-admin.php:159
+#: includes/class-ccc-change-log.php:426
+msgid "The post this change belongs to no longer exists."
+msgstr ""
+
+#: admin/class-ccc-admin.php:161
+#: includes/class-ccc-change-log.php:423
+msgid "The term this change belongs to no longer exists."
+msgstr ""
+
+#: admin/class-ccc-admin.php:163
+#: includes/class-ccc-change-log.php:441
+msgid "That change was made for a language this site no longer serves through a supported SEO plugin, so it cannot be reverted from here."
+msgstr ""
+
+#: admin/class-ccc-admin.php:165
+#: includes/class-ccc-image-alt.php:435
+msgid "The page has been edited since this change, so the old alt text cannot be put back into it safely. Nothing was written."
+msgstr ""
+
+#: admin/class-ccc-admin.php:217
 msgid "Title"
 msgstr ""
 
-#: admin/class-ccc-admin.php:193
+#: admin/class-ccc-admin.php:218
 msgid "Meta description"
 msgstr ""
 
-#: admin/class-ccc-admin.php:194
+#: admin/class-ccc-admin.php:219
 msgid "Canonical URL"
 msgstr ""
 
-#: admin/class-ccc-admin.php:195
+#: admin/class-ccc-admin.php:220
 msgid "Index or noindex"
 msgstr ""
 
-#: admin/class-ccc-admin.php:196
+#: admin/class-ccc-admin.php:221
 msgid "Open Graph title"
 msgstr ""
 
-#: admin/class-ccc-admin.php:197
+#: admin/class-ccc-admin.php:222
 msgid "Open Graph description"
 msgstr ""
 
-#: admin/class-ccc-admin.php:198
+#: admin/class-ccc-admin.php:223
 msgid "Open Graph image"
 msgstr ""
 
-#: admin/class-ccc-admin.php:199
+#: admin/class-ccc-admin.php:224
 msgid "Twitter title"
 msgstr ""
 
-#: admin/class-ccc-admin.php:200
+#: admin/class-ccc-admin.php:225
 msgid "Twitter description"
 msgstr ""
 
-#: admin/class-ccc-admin.php:201
+#: admin/class-ccc-admin.php:226
 msgid "Link"
 msgstr ""
 
-#: admin/class-ccc-admin.php:202
+#: admin/class-ccc-admin.php:227
 msgid "Image alt text"
 msgstr ""
 
-#: admin/class-ccc-admin.php:203
+#: admin/class-ccc-admin.php:228
 msgid "XML-RPC off"
 msgstr ""
 
-#: admin/class-ccc-admin.php:204
+#: admin/class-ccc-admin.php:229
 msgid "WordPress version hidden"
 msgstr ""
 
-#: admin/class-ccc-admin.php:205
+#: admin/class-ccc-admin.php:230
 msgid "Security headers"
 msgstr ""
 
-#: admin/class-ccc-admin.php:206
+#: admin/class-ccc-admin.php:231
 msgid "No upload folder listing"
 msgstr ""
 
-#: admin/class-ccc-admin.php:220
+#: admin/class-ccc-admin.php:245
 msgid "(link removed)"
 msgstr ""
 
-#: admin/class-ccc-admin.php:225
+#: admin/class-ccc-admin.php:250
 msgid "(nofollow removed)"
 msgstr ""
 
 #. translators: %s: the URL the links now point to
-#: admin/class-ccc-admin.php:228
+#: admin/class-ccc-admin.php:253
 #, php-format
 msgid "%s (nofollow removed)"
 msgstr ""
 
-#: admin/class-ccc-admin.php:242
+#: admin/class-ccc-admin.php:267
 msgid "Revert anyway (leaves it empty)"
 msgstr ""
 
 #. translators: %s: the value the revert would restore
-#: admin/class-ccc-admin.php:245
+#: admin/class-ccc-admin.php:270
 #, php-format
 msgid "Revert anyway to \"%s\""
 msgstr ""
 
-#: admin/class-ccc-admin.php:260
+#: admin/class-ccc-admin.php:285
 msgid "Not reverted: this title has been emptied since that push. Reverting would fill it in again."
 msgstr ""
 
-#: admin/class-ccc-admin.php:263
+#: admin/class-ccc-admin.php:288
 msgid "Not reverted: this description has been emptied since that push. Reverting would fill it in again."
 msgstr ""
 
-#: admin/class-ccc-admin.php:266
+#: admin/class-ccc-admin.php:291
 msgid "Not reverted: this image's alt text has been emptied since that push. Reverting would fill it in again."
 msgstr ""
 
 #. translators: %s: field name, such as "Open Graph title"
-#: admin/class-ccc-admin.php:269
+#: admin/class-ccc-admin.php:294
 #, php-format
 msgid "Not reverted: this %s has been emptied since that push. Reverting would fill it in again."
 msgstr ""
 
 #. translators: %s: the title currently stored in the SEO plugin
-#: admin/class-ccc-admin.php:273
+#: admin/class-ccc-admin.php:298
 #, php-format
 msgid "Not reverted: this title has changed since that push and now reads \"%s\". Reverting would overwrite it."
 msgstr ""
 
 #. translators: %s: the description currently stored in the SEO plugin
-#: admin/class-ccc-admin.php:277
+#: admin/class-ccc-admin.php:302
 #, php-format
 msgid "Not reverted: this description has changed since that push and now reads \"%s\". Reverting would overwrite it."
 msgstr ""
 
 #. translators: %s: the image's alt text as it is now
-#: admin/class-ccc-admin.php:281
+#: admin/class-ccc-admin.php:306
 #, php-format
 msgid "Not reverted: this image's alt text has changed since that push and now reads \"%s\". Reverting would overwrite it."
 msgstr ""
 
 #. translators: 1: field name, such as "Open Graph title"; 2: the value currently stored in the SEO plugin
-#: admin/class-ccc-admin.php:284
+#: admin/class-ccc-admin.php:309
 #, php-format
 msgid "Not reverted: this %1$s has changed since that push and now reads \"%2$s\". Reverting would overwrite it."
 msgstr ""
 
-#: admin/class-ccc-admin.php:324
+#: admin/class-ccc-admin.php:350
 msgid "IndexNow key removed. The key file is no longer served."
 msgstr ""
 
-#: admin/class-ccc-admin.php:326
+#: admin/class-ccc-admin.php:352
 msgid "Change reverted."
 msgstr ""
 
-#: admin/class-ccc-admin.php:329
+#: admin/class-ccc-admin.php:355
 msgid "Not reverted: the content holding these links has been edited since that change, and a removed link or nofollow, or a link that already pointed at the new URL, cannot be put back safely. Nothing was written."
 msgstr ""
 
-#: admin/class-ccc-admin.php:333
+#: admin/class-ccc-admin.php:359
 msgid "Not reverted: the content holding these links has been edited since that change. Reverting anyway changes the new URL back to the old one wherever it now appears."
 msgstr ""
 
-#: admin/class-ccc-admin.php:340
+#: admin/class-ccc-admin.php:366
 msgid "Revert anyway"
 msgstr ""
 
-#: admin/class-ccc-admin.php:345
+#: admin/class-ccc-admin.php:371
 msgid "Not reverted: the page showing this image has been edited since that push, so its old alt text cannot be put back into it safely. Nothing was written."
 msgstr ""
 
-#: admin/class-ccc-admin.php:381
+#: admin/class-ccc-admin.php:407
 msgid "Could not revert that change."
 msgstr ""
 
-#: admin/class-ccc-admin.php:384
+#: admin/class-ccc-admin.php:410
 msgid "Status"
 msgstr ""
 
-#: admin/class-ccc-admin.php:388
+#: admin/class-ccc-admin.php:414
 msgid "SEO plugin detected"
 msgstr ""
 
-#: admin/class-ccc-admin.php:394
+#: admin/class-ccc-admin.php:420
 msgid "None"
 msgstr ""
 
-#: admin/class-ccc-admin.php:395
+#: admin/class-ccc-admin.php:421
 msgid "(titles, descriptions, canonical, index and social fields need Yoast SEO, Rank Math, SEOPress or AIOSEO; link, image alt text and site hardening fixes work without one)"
 msgstr ""
 
-#: admin/class-ccc-admin.php:400
+#: admin/class-ccc-admin.php:426
 msgid "Application Passwords"
 msgstr ""
 
-#: admin/class-ccc-admin.php:403
+#: admin/class-ccc-admin.php:429
 msgid "On"
 msgstr ""
 
-#: admin/class-ccc-admin.php:405
+#: admin/class-ccc-admin.php:431
 msgid "Off"
 msgstr ""
 
-#: admin/class-ccc-admin.php:407
+#: admin/class-ccc-admin.php:433
 msgid "The desktop app cannot log in until they are on. WordPress itself allows them on this site, so a plugin or theme has switched them off."
 msgstr ""
 
-#: admin/class-ccc-admin.php:409
+#: admin/class-ccc-admin.php:435
 msgid "Wordfence does this by default: untick Firewall, All Firewall Options, Disable WordPress application passwords, then save. On another security plugin, look for a setting with a similar name."
 msgstr ""
 
-#: admin/class-ccc-admin.php:411
+#: admin/class-ccc-admin.php:437
 msgid "The desktop app cannot log in until they are on. WordPress only enables Application Passwords when the site is served over HTTPS (is_ssl()) or WP_ENVIRONMENT_TYPE is local."
 msgstr ""
 
-#: admin/class-ccc-admin.php:413
+#: admin/class-ccc-admin.php:439
 msgid "If a proxy or load balancer terminates HTTPS in front of WordPress, tell it so in wp-config.php:"
 msgstr ""
 
-#: admin/class-ccc-admin.php:416
+#: admin/class-ccc-admin.php:442
 msgid "Last resort for a trusted local or staging site:"
 msgstr ""
 
-#: admin/class-ccc-admin.php:423
+#: admin/class-ccc-admin.php:449
 msgid "REST endpoint"
 msgstr ""
 
-#: admin/class-ccc-admin.php:427
+#: admin/class-ccc-admin.php:453
 msgid "Desktop app"
 msgstr ""
 
 #. translators: 1: date and time, 2: WordPress username
-#: admin/class-ccc-admin.php:433
+#: admin/class-ccc-admin.php:459
 #, php-format
 msgid "Last connected %1$s by %2$s"
 msgstr ""
 
-#: admin/class-ccc-admin.php:439
+#: admin/class-ccc-admin.php:465
 msgid "Not connected yet."
 msgstr ""
 
-#: admin/class-ccc-admin.php:440
+#: admin/class-ccc-admin.php:466
 msgid "Nothing has called the REST API. Follow the steps below."
 msgstr ""
 
-#: admin/class-ccc-admin.php:446
+#: admin/class-ccc-admin.php:472
 msgid "IndexNow key"
 msgstr ""
 
 #. translators: %s: URL of the IndexNow key file
-#: admin/class-ccc-admin.php:451
+#: admin/class-ccc-admin.php:477
 #, php-format
 msgid "Served at %s, so the desktop app can ask Bing and other IndexNow search engines to recrawl a page once its fix is verified. This plugin contacts no one itself."
 msgstr ""
 
-#: admin/class-ccc-admin.php:458
+#: admin/class-ccc-admin.php:484
 msgid "Remove the key"
 msgstr ""
 
-#: admin/class-ccc-admin.php:466
+#: admin/class-ccc-admin.php:492
 msgid "Connect the Crawl Cove desktop app"
 msgstr ""
 
 #. translators: %s: link to the Crawl Cove download page
-#: admin/class-ccc-admin.php:472
+#: admin/class-ccc-admin.php:498
 #, php-format
 msgid "Install the <a href=\"%s\">Crawl Cove desktop app</a> on your computer, if you have not already. It is the crawler that finds the problems (titles and descriptions, links, image alt text, canonical, indexing and social tags); this plugin only applies the fixes you approve there. The app has a Free plan for crawling. Pushing fixes to WordPress needs a paid Crawl Cove plan or the free trial."
 msgstr ""
 
 #. translators: %s: link to the current user's profile page
-#: admin/class-ccc-admin.php:481
+#: admin/class-ccc-admin.php:507
 #, php-format
 msgid "Create an <a href=\"%s\">Application Password</a> for your user (Users → Profile → Application Passwords). Name it \"Crawl Cove\"."
 msgstr ""
 
-#: admin/class-ccc-admin.php:486
+#: admin/class-ccc-admin.php:512
 msgid "In Crawl Cove, open the project for this site (a client on Studio and Agency), then Connections, and fill in the WordPress card: site URL, username and application password."
 msgstr ""
 
-#: admin/class-ccc-admin.php:487
+#: admin/class-ccc-admin.php:513
 msgid "Crawl, review the suggested fixes, and push the approved ones. Every push lands in the log below and can be reverted."
 msgstr ""
 
-#: admin/class-ccc-admin.php:490
+#: admin/class-ccc-admin.php:516
 msgid "Change log"
 msgstr ""
 
 #. translators: %s: number of entries the change log keeps
-#: admin/class-ccc-admin.php:496
+#: admin/class-ccc-admin.php:522
 #, php-format
 msgid "The log keeps the most recent %s changes. It is full, so each new push drops the oldest entries (already-reverted ones first); dropped entries can no longer be reverted from here."
 msgstr ""
 
-#: admin/class-ccc-admin.php:503
+#: admin/class-ccc-admin.php:529
 msgid "No changes pushed yet."
 msgstr ""
 
 #. translators: 1: first row number shown, 2: last row number shown, 3: total number of logged changes
-#: admin/class-ccc-admin.php:510
+#: admin/class-ccc-admin.php:536
 #, php-format
 msgid "Showing changes %1$s to %2$s of %3$s."
 msgstr ""
 
-#: admin/class-ccc-admin.php:536
+#: admin/class-ccc-admin.php:562
 msgid "When"
 msgstr ""
 
-#: admin/class-ccc-admin.php:537
+#: admin/class-ccc-admin.php:563
 msgid "Post"
 msgstr ""
 
-#: admin/class-ccc-admin.php:538
+#: admin/class-ccc-admin.php:564
 msgid "Field"
 msgstr ""
 
-#: admin/class-ccc-admin.php:539
+#: admin/class-ccc-admin.php:565
 msgid "Before"
 msgstr ""
 
-#: admin/class-ccc-admin.php:540
+#: admin/class-ccc-admin.php:566
 msgid "After"
 msgstr ""
 
-#: admin/class-ccc-admin.php:541
+#: admin/class-ccc-admin.php:567
 msgid "By"
 msgstr ""
 
-#: admin/class-ccc-admin.php:552
+#: admin/class-ccc-admin.php:578
 msgid "Site setting"
 msgstr ""
 
 #. translators: %d: number of posts, Elementor layouts and menu items the change edited
-#: admin/class-ccc-admin.php:564
+#: admin/class-ccc-admin.php:590
 #, php-format
 msgid "Links in %d place"
 msgid_plural "Links in %d places"
 msgstr[0] ""
 msgstr[1] ""
 
-#: admin/class-ccc-admin.php:567
+#: admin/class-ccc-admin.php:593
 msgid "Homepage"
 msgstr ""
 
-#: admin/class-ccc-admin.php:590
+#: admin/class-ccc-admin.php:616
 msgid "replaced by a later change"
 msgstr ""
 
-#: admin/class-ccc-admin.php:597
+#: admin/class-ccc-admin.php:623
 msgid "Revert"
 msgstr ""
 
-#: admin/class-ccc-admin.php:600
+#: admin/class-ccc-admin.php:626
 msgid "reverted"
 msgstr ""
 
@@ -396,50 +421,34 @@ msgstr ""
 msgid "Application Passwords are switched off on this WordPress site, so it cannot accept the desktop app login. WordPress only enables them over HTTPS or when WP_ENVIRONMENT_TYPE is local. Open Tools, then Crawl Cove, on the site for the fix."
 msgstr ""
 
-#: includes/class-ccc-change-log.php:183
-msgid "WordPress could not save this to the database, so it was not changed."
-msgstr ""
-
-#: includes/class-ccc-change-log.php:199
+#: includes/class-ccc-change-log.php:258
 msgid "WordPress could not save the undo record for this change, so the change was not made."
 msgstr ""
 
-#: includes/class-ccc-change-log.php:312
-#: includes/class-ccc-site-settings.php:284
+#: includes/class-ccc-change-log.php:267
+msgid "WordPress could not save this to the database, so it was not changed."
+msgstr ""
+
+#: includes/class-ccc-change-log.php:396
+#: includes/class-ccc-site-settings.php:290
 msgid "No change with that id."
 msgstr ""
 
-#: includes/class-ccc-change-log.php:315
-msgid "That change has already been reverted."
-msgstr ""
-
-#: includes/class-ccc-change-log.php:331
+#: includes/class-ccc-change-log.php:415
 #: includes/class-ccc-rest.php:438
 msgid "No supported SEO plugin is active (Yoast SEO, Rank Math, SEOPress or AIOSEO), so there is nothing to write to."
 msgstr ""
 
-#: includes/class-ccc-change-log.php:339
-msgid "The term this change belongs to no longer exists."
-msgstr ""
-
-#: includes/class-ccc-change-log.php:342
-msgid "The post this change belongs to no longer exists."
-msgstr ""
-
-#: includes/class-ccc-change-log.php:357
-msgid "That change was made for a language this site no longer serves through a supported SEO plugin, so it cannot be reverted from here."
-msgstr ""
-
-#: includes/class-ccc-change-log.php:365
-#: includes/class-ccc-image-alt.php:427
-#: includes/class-ccc-image-alt.php:441
-#: includes/class-ccc-site-settings.php:290
+#: includes/class-ccc-change-log.php:449
+#: includes/class-ccc-image-alt.php:439
+#: includes/class-ccc-image-alt.php:453
+#: includes/class-ccc-site-settings.php:296
 msgid "The value has changed since this change was made, so reverting it would overwrite the newer value. Nothing was written."
 msgstr ""
 
 #: includes/class-ccc-image-alt.php:36
-#: includes/class-ccc-service.php:377
-#: includes/class-ccc-url-replacer.php:56
+#: includes/class-ccc-service.php:378
+#: includes/class-ccc-url-replacer.php:80
 msgid "Each change must be an object."
 msgstr ""
 
@@ -462,15 +471,15 @@ msgid "A change needs the url of the page that shows the image."
 msgstr ""
 
 #: includes/class-ccc-image-alt.php:274
-#: includes/class-ccc-service.php:588
-#: includes/class-ccc-url-replacer.php:674
+#: includes/class-ccc-service.php:589
+#: includes/class-ccc-url-replacer.php:737
 msgid "changes must be a non-empty array."
 msgstr ""
 
 #. translators: %d: maximum number of changes allowed per request
 #: includes/class-ccc-image-alt.php:278
-#: includes/class-ccc-service.php:594
-#: includes/class-ccc-url-replacer.php:678
+#: includes/class-ccc-service.php:595
+#: includes/class-ccc-url-replacer.php:741
 #, php-format
 msgid "At most %d changes per request."
 msgstr ""
@@ -481,8 +490,8 @@ msgstr ""
 
 #: includes/class-ccc-image-alt.php:320
 #: includes/class-ccc-rest.php:416
-#: includes/class-ccc-service.php:651
-#: includes/class-ccc-url-replacer.php:113
+#: includes/class-ccc-service.php:652
+#: includes/class-ccc-url-replacer.php:137
 msgid "This user may not edit that target."
 msgstr ""
 
@@ -494,10 +503,6 @@ msgstr ""
 msgid "That image appears in this page only inside a shortcode, an attribute, a script or a comment, where the plugin cannot safely set its alt. Edit it in WordPress."
 msgstr ""
 
-#: includes/class-ccc-image-alt.php:423
-msgid "The page has been edited since this change, so the old alt text cannot be put back into it safely. Nothing was written."
-msgstr ""
-
 #: includes/class-ccc-indexnow.php:119
 msgid "No IndexNow key is set on this site."
 msgstr ""
@@ -506,7 +511,7 @@ msgstr ""
 msgid "The key must be 8 to 128 characters of letters, digits and hyphens."
 msgstr ""
 
-#: includes/class-ccc-indexnow.php:162
+#: includes/class-ccc-indexnow.php:168
 msgid "Only an administrator can change the IndexNow key."
 msgstr ""
 
@@ -528,106 +533,106 @@ msgstr ""
 msgid "URL is not on this site (%s). Check the site URL in Crawl Cove."
 msgstr ""
 
-#: includes/class-ccc-service.php:145
+#: includes/class-ccc-service.php:146
 msgid "URL does not map to a post, page or taxonomy archive."
 msgstr ""
 
-#: includes/class-ccc-service.php:325
+#: includes/class-ccc-service.php:326
 #, php-format
 msgid "Homepage (latest posts, %s)"
 msgstr ""
 
-#: includes/class-ccc-service.php:326
+#: includes/class-ccc-service.php:327
 msgid "Homepage (latest posts)"
 msgstr ""
 
-#: includes/class-ccc-service.php:389
+#: includes/class-ccc-service.php:390
 msgid "This site has a static front page. Pass that page's own post_id instead of 0."
 msgstr ""
 
-#: includes/class-ccc-service.php:394
-#: includes/class-ccc-service.php:407
+#: includes/class-ccc-service.php:395
+#: includes/class-ccc-service.php:408
 msgid "No term with that id."
 msgstr ""
 
-#: includes/class-ccc-service.php:414
-#: includes/class-ccc-url-replacer.php:99
+#: includes/class-ccc-service.php:415
+#: includes/class-ccc-url-replacer.php:123
 msgid "No post with that id."
 msgstr ""
 
-#: includes/class-ccc-service.php:422
+#: includes/class-ccc-service.php:423
 msgid "A change needs a url or a post_id."
 msgstr ""
 
-#: includes/class-ccc-service.php:427
+#: includes/class-ccc-service.php:428
 msgid "lang must be a string."
 msgstr ""
 
-#: includes/class-ccc-service.php:434
+#: includes/class-ccc-service.php:435
 msgid "lang is only meaningful for the homepage (post_id 0)."
 msgstr ""
 
-#: includes/class-ccc-service.php:442
+#: includes/class-ccc-service.php:443
 msgid "This site has no supported multilingual plugin active."
 msgstr ""
 
-#: includes/class-ccc-service.php:445
+#: includes/class-ccc-service.php:446
 msgid "No active language with that code."
 msgstr ""
 
 #. translators: %s: field name, either "title" or "description"
 #. translators: %s: field name
-#: includes/class-ccc-service.php:468
-#: includes/class-ccc-service.php:529
+#: includes/class-ccc-service.php:469
+#: includes/class-ccc-service.php:530
 #, php-format
 msgid "%s must be a string."
 msgstr ""
 
 #. translators: 1: field name, either "title" or "description"; 2: max length allowed
 #. translators: 1: field name; 2: max length allowed
-#: includes/class-ccc-service.php:475
-#: includes/class-ccc-service.php:545
+#: includes/class-ccc-service.php:476
+#: includes/class-ccc-service.php:546
 #, php-format
 msgid "%1$s is longer than %2$d characters."
 msgstr ""
 
-#: includes/class-ccc-service.php:487
+#: includes/class-ccc-service.php:488
 msgid "Only the title and description can be set on the homepage or an archive page."
 msgstr ""
 
-#: includes/class-ccc-service.php:492
+#: includes/class-ccc-service.php:493
 msgid "A change needs at least one field to set (title, description, canonical, robots_index or a social field)."
 msgstr ""
 
-#: includes/class-ccc-service.php:522
+#: includes/class-ccc-service.php:523
 msgid "robots_index must be true, false or null."
 msgstr ""
 
 #. translators: %s: field name
-#: includes/class-ccc-service.php:536
+#: includes/class-ccc-service.php:537
 #, php-format
 msgid "%s must be an absolute http or https URL, or empty to clear it."
 msgstr ""
 
 #. translators: %s: active SEO plugin's display name
-#: includes/class-ccc-service.php:622
+#: includes/class-ccc-service.php:623
 #, php-format
 msgid "%s does not support homepage title/description changes yet."
 msgstr ""
 
 #. translators: %s: active SEO plugin's display name
-#: includes/class-ccc-service.php:632
+#: includes/class-ccc-service.php:633
 #, php-format
 msgid "%s does not support per-language homepage title/description changes yet."
 msgstr ""
 
 #. translators: %s: active SEO plugin's display name
-#: includes/class-ccc-service.php:642
+#: includes/class-ccc-service.php:643
 #, php-format
 msgid "%s does not support taxonomy term title/description changes yet."
 msgstr ""
 
-#: includes/class-ccc-service.php:669
+#: includes/class-ccc-service.php:670
 msgid "This SEO plugin's homepage title has no automatic fallback, so clearing it would leave a blank browser-tab title. Set a new title instead, or clear it from the SEO plugin's own settings directly."
 msgstr ""
 
@@ -643,73 +648,73 @@ msgstr ""
 msgid "This server is not Apache or LiteSpeed, so an .htaccess file would do nothing. Turn off directory listing in the server configuration instead (for nginx: autoindex off)."
 msgstr ""
 
-#: includes/class-ccc-site-settings.php:174
+#: includes/class-ccc-site-settings.php:180
 msgid "The uploads folder could not be found."
 msgstr ""
 
-#: includes/class-ccc-site-settings.php:184
+#: includes/class-ccc-site-settings.php:190
 msgid "The uploads folder's .htaccess file could not be written."
 msgstr ""
 
-#: includes/class-ccc-site-settings.php:199
+#: includes/class-ccc-site-settings.php:205
 msgid "Only an administrator can change site settings."
 msgstr ""
 
-#: includes/class-ccc-site-settings.php:202
+#: includes/class-ccc-site-settings.php:208
 msgid "settings must be a non-empty object."
 msgstr ""
 
-#: includes/class-ccc-site-settings.php:209
+#: includes/class-ccc-site-settings.php:215
 msgid "Unknown setting."
 msgstr ""
 
-#: includes/class-ccc-site-settings.php:213
+#: includes/class-ccc-site-settings.php:219
 msgid "Each setting must be true or false."
 msgstr ""
 
-#: includes/class-ccc-url-replacer.php:63
+#: includes/class-ccc-url-replacer.php:87
 msgid "from must be an absolute http or https URL."
 msgstr ""
 
-#: includes/class-ccc-url-replacer.php:74
+#: includes/class-ccc-url-replacer.php:98
 msgid "to must be an absolute http or https URL (or send unlink: true)."
 msgstr ""
 
-#: includes/class-ccc-url-replacer.php:81
+#: includes/class-ccc-url-replacer.php:105
 msgid "rel_strip can only be \"nofollow\"."
 msgstr ""
 
-#: includes/class-ccc-url-replacer.php:86
+#: includes/class-ccc-url-replacer.php:110
 msgid "from and to are the same URL, so there is nothing to change."
 msgstr ""
 
-#: includes/class-ccc-url-replacer.php:91
+#: includes/class-ccc-url-replacer.php:115
 msgid "scope must be \"page\" or \"site\"."
 msgstr ""
 
-#: includes/class-ccc-url-replacer.php:107
+#: includes/class-ccc-url-replacer.php:131
 msgid "That URL is a homepage or archive listing, which has no content of its own to edit. Use scope \"site\" to change the link everywhere."
 msgstr ""
 
-#: includes/class-ccc-url-replacer.php:110
+#: includes/class-ccc-url-replacer.php:134
 msgid "A page-scope change needs the url (or post_id) of the page that holds the link."
 msgstr ""
 
 #. translators: 1: number of places the link was found, 2: the limit
-#: includes/class-ccc-url-replacer.php:733
-#: includes/class-ccc-url-replacer.php:971
+#: includes/class-ccc-url-replacer.php:802
+#: includes/class-ccc-url-replacer.php:1105
 #, php-format
 msgid "The link is in %1$d places, more than the %2$d one change may edit. Fix it page by page instead."
 msgstr ""
 
-#: includes/class-ccc-url-replacer.php:1153
+#: includes/class-ccc-url-replacer.php:1421
 msgid "The content has been edited since this change, and a removed link or nofollow cannot be put back safely. Nothing was written."
 msgstr ""
 
-#: includes/class-ccc-url-replacer.php:1156
+#: includes/class-ccc-url-replacer.php:1424
 msgid "The content has been edited since this change, and it already linked to the new URL before it, so those links cannot be told apart from the changed ones. Nothing was written."
 msgstr ""
 
-#: includes/class-ccc-url-replacer.php:1173
+#: includes/class-ccc-url-replacer.php:1441
 msgid "The content has changed since this change was made, so reverting it would overwrite the newer edits. Nothing was written."
 msgstr ""

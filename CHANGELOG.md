@@ -1,6 +1,6 @@
 # Changelog
 
-## Unreleased
+## 1.0.6 (2026-12-29)
 
 - **A site-wide link change reaches the footer.** `/replace-urls` with
   `scope: "site"` now also changes links in synced patterns, in headers,
