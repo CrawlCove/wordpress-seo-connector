@@ -24,6 +24,11 @@
   or Elementor layout is now written only if it still holds what was read;
   otherwise it answers `ccc_write_failed` and can be sent again. Same for
   reverts.
+- **Fix: a deleted page no longer blocks the Undo of the rest.** If one place of
+  a site-wide link change was deleted later, the app's Undo answered
+  `ccc_forbidden`, for administrators too.
+- **Fix: a CSS `url()` in a link whose `nofollow` is removed in the same change
+  is repointed too.**
 - **Fix: two changes at the same moment both keep their Undo.** When two
   people pushed at once, or someone used Tools → Crawl Cove during a push, the
   requests overwrote each other's change log: some fixes went live with no undo

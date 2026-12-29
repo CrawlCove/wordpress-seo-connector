@@ -210,4 +210,29 @@ check "page: a link in the page itself is changed, nothing else is named" 200 "$
 "${WP[@]}" eval "wp_update_post( array( 'ID' => $(id pattern), 'post_content' => '<!-- wp:html --><img src=\"$URL/wp-content/uploads/a.png\" alt=\"\"><!-- /wp:html -->' ) );"
 req POST /image-alt "$EDITOR" "{\"changes\":[{\"url\":\"$URL/?page_id=$(id page)\",\"src\":\"$URL/wp-content/uploads/a.png\",\"alt\":\"A door\"}]}"
 check "image alt: an image in a synced pattern is refused with the reason" 200 "$RESP_HTTP" '.[0].error' 'ccc_image_not_editable' "$RESP_BODY"
+
+echo "-- review of 1.0.6 --"
+CASE="$("${WP[@]}" eval "
+\$t = array( 'post_id' => $(id post), 'where' => 'content' );
+\$c = array( 'post_id' => -$(id term), 'where' => 'term' );
+global \$wpdb;
+\$wpdb->update( \$wpdb->posts, array( 'post_content' => 'Café' ), array( 'ID' => $(id post) ) );
+\$wpdb->update( \$wpdb->term_taxonomy, array( 'description' => 'Café' ), array( 'term_id' => $(id term) ) );
+echo wp_json_encode( array( CrawlCove_Url_Replacer::write( \$t, 'new', 'cafe' ), CrawlCove_Url_Replacer::write( \$c, 'new', 'cafe' ), 'Café' === CrawlCove_Url_Replacer::read( \$t ), 'Café' === CrawlCove_Url_Replacer::read( \$c ), CrawlCove_Url_Replacer::write( \$t, 'new', 'Café' ) ) );")"
+same "an edit MySQL calls equal is kept" '[false,false,true,true,true]' "$CASE"
+"${WP[@]}" eval "
+wp_update_post( array( 'ID' => $(id item), 'post_status' => 'draft' ) );
+\$u = wp_insert_post( array( 'post_type' => 'wp_block', 'post_title' => 'Starter', 'post_status' => 'publish', 'post_author' => 1, 'post_content' => '<a href=\"$OLD\">x</a>' ) );
+update_post_meta( \$u, 'wp_pattern_sync_status', 'unsynced' );"
+replace "$AUTHOR" true "$TO"
+check "author: a draft menu item and an unsynced pattern are not counted" 200 "$RESP_HTTP" '[.[0].left[].where] | sort' '["navigation","template","widget"]' "$RESP_BODY"
+"${WP[@]}" eval "wp_update_term( $(id term), 'category', array( 'description' => 'x' ) ); global \$wpdb; \$wpdb->update( \$wpdb->term_taxonomy, array( 'description' => '<a href=\"$OLD\">x</a>' ), array( 'term_id' => $(id term) ) );"
+replace "$ADMIN" false "$TO"
+C3="$(echo "$RESP_BODY" | jq -r '.[0].change_id')"
+"${WP[@]}" term delete category "$(id term)" --quiet
+req POST /revert "$ADMIN" "{\"change_id\":$C3}"
+check "a deleted category: the undo asks first" 409 "$RESP_HTTP" '.code' 'ccc_value_changed' "$RESP_BODY"
+req POST /revert "$ADMIN" "{\"change_id\":$C3,\"force\":true}"
+check "a deleted category: the rest can still be undone" 200 "$RESP_HTTP" '.ok' 'true' "$RESP_BODY"
+has "a deleted category: the footer is back" "$("${WP[@]}" post get "$(id footer)" --field=post_content)" "$OLD"
 summary

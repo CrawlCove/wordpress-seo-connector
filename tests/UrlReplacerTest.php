@@ -486,4 +486,34 @@ class UrlReplacerTest extends TestCase {
 		$GLOBALS['cc_posts'][21]['content'] = '<!-- wp:block {"ref":20} /-->';
 		$this->assertSame( array( 20, 21 ), CrawlCove_Url_Replacer::patterns_in( 7 ) );
 	}
+
+	public function test_an_edit_the_database_calls_equal_is_not_overwritten() {
+		cc_add_post( 7, 'https://example.com/hello/' );
+		$GLOBALS['cc_posts'][7]['content'] = 'CAFE';
+		$t = array( 'post_id' => 7, 'where' => 'content' );
+		$this->assertFalse( CrawlCove_Url_Replacer::write( $t, 'new', 'cafe' ) );
+		$this->assertSame( 'CAFE', $GLOBALS['cc_posts'][7]['content'] );
+	}
+
+	public function test_a_deleted_place_does_not_block_the_undo_of_the_others() {
+		cc_add_post( 7, 'https://example.com/a/' );
+		$entry = array( 'targets' => array( array( 'post_id' => 7, 'where' => 'content' ), array( 'post_id' => 8, 'where' => 'content' ) ) );
+		$GLOBALS['cc_deny'] = array( 8 ); // Core refuses edit_post on a post that is gone.
+		$this->assertTrue( CrawlCove_Url_Replacer::can_edit_entry( $entry ) );
+		$GLOBALS['cc_deny'] = array( 7, 8 );
+		$this->assertFalse( CrawlCove_Url_Replacer::can_edit_entry( $entry ) );
+		$this->assertFalse( CrawlCove_Url_Replacer::can_edit_entry( array( 'targets' => array( $entry['targets'][1] ) ) ), 'nothing is left to revert' );
+	}
+
+	public function test_a_css_url_in_a_tag_whose_rel_changes_is_repointed_too() {
+		$op = $this->op( array( 'rel_strip' => 'nofollow' ) );
+		$r  = $this->roundtrip( '<a href="/old-page/" style="background:url(/old-page/)" rel="nofollow">x</a>', 'content', $op );
+		$this->assertSame( '<a href="' . self::NEW . '" style="background:url(' . self::NEW . ')">x</a>', $r['text'] );
+		$this->assertSame( 2, $r['count'] );
+	}
+
+	public function test_a_widget_stored_as_an_object_is_skipped() {
+		update_option( 'widget_block', array( 3 => (object) array( 'content' => 'x' ) ) );
+		$this->assertNull( CrawlCove_Url_Replacer::read( array( 'post_id' => 0, 'where' => 'widget', 'widget' => 'block-3' ) ) );
+	}
 }

@@ -498,17 +498,13 @@ class CrawlCove_Url_Replacer {
 			if ( ! $repl ) {
 				continue;
 			}
-			usort(
-				$repl,
-				function ( $a, $b ) {
-					return $b[0] - $a[0];
-				}
-			);
-			$new = $old;
+			// One edit per attribute, not one for the tag: a url() in its style
+			// is an edit of its own and must not overlap.
+			$counts = $replaced ? $replaced : ( $rel_changed ? 1 : 0 );
 			foreach ( $repl as $r ) {
-				$new = substr_replace( $new, $r[2], $r[0], $r[1] );
+				$edits[] = array( $offset + $r[0], $r[1], $r[2], $counts );
+				$counts  = 0;
 			}
-			$edits[] = array( $offset, strlen( $old ), $new, $replaced ? $replaced : ( $rel_changed ? 1 : 0 ) );
 		}
 	}
 
@@ -1008,11 +1004,11 @@ class CrawlCove_Url_Replacer {
 					return $out;
 				}
 			}
-			// The page shows the link but does not hold it. Say where it is
-			// rather than change every other page that shows it too.
+			// The page does not hold the link. Name the shared places that do
+			// rather than change every other page that shows them.
 			$patterns = self::patterns_in( $op['post_id'] );
 			foreach ( self::shared( self::likes( $op['from'] ) ) as $t ) {
-				if ( 'term' !== $t['where'] && ( 'pattern' !== $t['where'] || in_array( $t['post_id'], $patterns, true ) ) ) {
+				if ( 'term' !== $t['where'] && self::is_public( $t ) && ( 'pattern' !== $t['where'] || in_array( $t['post_id'], $patterns, true ) ) ) {
 					$left[] = array( $t['where'], self::found( (string) self::read( $t ), $t, $op ), 'shared' );
 				}
 			}
@@ -1055,19 +1051,18 @@ class CrawlCove_Url_Replacer {
 		$out = array_merge( $out, self::shared( $likes ) );
 
 		$keep   = array();
-		$denied = 0;
+		$denied = array();
 		foreach ( $out as $t ) {
 			if ( self::can_edit( $t ) ) {
 				$keep[] = $t;
-				continue;
+			} else {
+				$denied[] = $t;
 			}
-			// Only what a visitor can see is reported: the count must not tell an
-			// Author what somebody else's draft links to. Reading stops at the
-			// number of places one change may edit.
-			if ( in_array( $t['where'], array( 'content', 'elementor' ), true ) && ( 'publish' !== get_post_status( $t['post_id'] ) || '' !== get_post( $t['post_id'] )->post_password ) ) {
-				continue;
-			}
-			if ( ++$denied <= self::MAX_SITE_TARGETS ) {
+		}
+		// Menus, footers and widgets first, as those are on every page. The
+		// search is coarse, so stop before reading thousands of rows.
+		foreach ( array_slice( array_reverse( $denied ), 0, self::MAX_SITE_TARGETS * 5 ) as $t ) {
+			if ( self::is_public( $t ) ) {
 				$left[] = array( $t['where'], self::found( (string) self::read( $t ), $t, $op ), 'not_allowed' );
 			}
 		}
@@ -1183,11 +1178,11 @@ class CrawlCove_Url_Replacer {
 			if ( ! is_registered_sidebar( $sidebar ) || ! is_array( $ids ) ) {
 				continue;
 			}
-			foreach ( $ids as $id ) {
+			foreach ( array_filter( $ids, 'is_string' ) as $id ) {
 				$t = array(
 					'post_id' => 0,
 					'where'   => 'widget',
-					'widget'  => (string) $id,
+					'widget'  => $id,
 				);
 				if ( null !== self::read( $t ) ) {
 					$out[] = $t;
@@ -1215,6 +1210,25 @@ class CrawlCove_Url_Replacer {
 	 */
 	private static function format( array $target ) {
 		return isset( $target['widget'] ) && 0 === strpos( $target['widget'], 'media_image-' ) ? 'menu' : $target['where'];
+	}
+
+	/**
+	 * Whether visitors can see a location, so that its links may be counted for
+	 * a user who cannot edit it. The count must not tell an Author what
+	 * somebody else's draft links to.
+	 *
+	 * @param array $target Location.
+	 * @return bool
+	 */
+	private static function is_public( array $target ) {
+		$id = (int) $target['post_id'];
+		if ( $id <= 0 ) {
+			return true; // Terms and widgets have no draft state.
+		}
+		if ( 'pattern' === $target['where'] && 'unsynced' === get_post_meta( $id, 'wp_pattern_sync_status', true ) ) {
+			return false; // Copied into a page when used, never shown itself.
+		}
+		return 'publish' === get_post_status( $id ) && empty( get_post( $id )->post_password );
 	}
 
 	/**
@@ -1281,8 +1295,11 @@ class CrawlCove_Url_Replacer {
 		if ( 'widget' === $target['where'] ) {
 			$parts = self::widget_parts( $target['widget'] );
 			$all   = $parts ? get_option( 'widget_' . $parts[0] ) : null;
-			$value = is_array( $all ) && isset( $all[ $parts[1] ][ self::WIDGETS[ $parts[0] ] ] ) ? $all[ $parts[1] ][ self::WIDGETS[ $parts[0] ] ] : null;
-			return is_string( $value ) ? $value : null;
+			if ( ! is_array( $all ) || ! isset( $all[ $parts[1] ] ) || ! is_array( $all[ $parts[1] ] ) ) {
+				return null;
+			}
+			$key = self::WIDGETS[ $parts[0] ];
+			return isset( $all[ $parts[1] ][ $key ] ) && is_string( $all[ $parts[1] ][ $key ] ) ? $all[ $parts[1] ][ $key ] : null;
 		}
 		if ( 'term' === $target['where'] ) {
 			$term = get_term( -$id );
@@ -1321,6 +1338,14 @@ class CrawlCove_Url_Replacer {
 		$where   = $target['where'];
 		if ( 'widget' === $where ) {
 			return self::write_widget( $target, $text, $was );
+		}
+		// The WHERE below compares as the column does, where MySQL takes "Cafe"
+		// for "Café". Compare the stored bytes first, read past the caches.
+		wp_cache_delete( abs( $post_id ), 'term' === $where ? 'terms' : 'posts' );
+		wp_cache_delete( $post_id, 'post_meta' );
+		$now = self::read( $target );
+		if ( $now !== $was ) {
+			return $now === $text;
 		}
 		if ( 'term' === $where ) {
 			$term = get_term( -$post_id );
@@ -1425,12 +1450,16 @@ class CrawlCove_Url_Replacer {
 	 */
 	public static function can_edit_entry( array $entry ) {
 		$targets = isset( $entry['targets'] ) && is_array( $entry['targets'] ) ? $entry['targets'] : array();
+		$any     = false;
 		foreach ( $targets as $t ) {
-			if ( ! self::can_edit( $t ) ) {
+			if ( self::can_edit( $t ) ) {
+				$any = true;
+			} elseif ( null !== self::read( $t ) ) {
 				return false;
 			}
+			// A place that is gone must not block the Undo of the others.
 		}
-		return (bool) $targets;
+		return $any;
 	}
 
 	/**

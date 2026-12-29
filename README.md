@@ -423,9 +423,10 @@ Reply, one item per change, in order:
 per place and `reason`: `not_allowed` (this user may not edit it; an
 administrator can), `cannot_unlink` (see `unlink` above) or `shared` (page
 scope only: the page itself does not hold the link, but a synced pattern it
-shows, or a menu, template or widget, does; use `scope: "site"` to change it).
+shows, or a menu, template or widget on the site, does; use `scope: "site"` to change it).
 It is empty when nothing was left. For `not_allowed` it counts only what visitors can see, never
-somebody else's draft, and looks in at most 200 places. `count`
+somebody else's draft, and reads at most 1,000 candidate places, menus and
+footers first. `count`
 is how many URLs changed; `count: 0` with `changed: false` is a valid answer
 (the link was not found) and logs nothing. `post_id` is present for page
 scope only. A refused item is `{"index", "ok": false, "error", "message"}`.
@@ -444,7 +445,9 @@ holds exactly what the change left there. If any was edited since, nothing is
 written and it answers 409 `ccc_value_changed` with `data.post_ids` (the
 edited posts; minus the id for a term, 0 for a widget). With `force` the edited locations get the new URL rewritten
 back to the old one (spelled as `from` was sent) and the rest are restored
-exactly; a place that no longer exists is skipped. A forced revert answers 409 `ccc_content_changed`
+exactly; a place that no longer exists is skipped.
+WordPress may give a new widget the number of a deleted one, so a forced revert
+can reach a new widget that links to the new URL. A forced revert answers 409 `ccc_content_changed`
 (show its message, nothing was written) when it could not be exact: an
 unlink or nofollow strip, or an edited place that already linked to the new
 URL before the change (those links cannot be told apart from the changed
@@ -578,7 +581,7 @@ they do not know. A `/replace-urls` entry also has `kind: "replace_urls"`,
 `post_id`, `where`, `count`, plus revert data); its `to` is empty for an
 unlink, and its `post_id` is the page for page scope and 0 for site scope.
 Entries without `kind` are title or description changes. A user sees a
-replace entry only if they may edit every place it touched. The log is a single non-autoloaded
+replace entry only if they may edit every place it touched that still exists. The log is a single non-autoloaded
 option capped at **1,000 entries** and 3 MB (one site-wide link change can take
 50 KB). When a new entry would take it past either
 cap, already-reverted entries are dropped first (oldest first) and only then

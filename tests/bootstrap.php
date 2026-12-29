@@ -222,7 +222,8 @@ class CC_Test_Wpdb {
 		if ( in_array( $where['ID'], $GLOBALS['cc_failed_writes'], true ) ) {
 			return false; // As core does when the database refuses the text.
 		}
-		if ( ( $GLOBALS['cc_posts'][ $where['ID'] ]['content'] ?? '' ) !== $where['post_content'] ) {
+		// MySQL's usual collations ignore case.
+		if ( strtolower( $GLOBALS['cc_posts'][ $where['ID'] ]['content'] ?? '' ) !== strtolower( $where['post_content'] ) ) {
 			return 0; // Edited since it was read.
 		}
 		$GLOBALS['cc_posts'][ $where['ID'] ]['content'] = $data['post_content'];

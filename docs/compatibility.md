@@ -17,7 +17,7 @@ MariaDB 11.4 (`tests/integration/mysql-dropin.sh`, run by the compat workflow).
 | Rank Math | 1.0.285 | `run.sh --adapter=rankmath` | 305 | pass |
 | SEOPress | 10.5.2 | `run.sh --adapter=seopress` | 304 | pass |
 | All in One SEO (AIOSEO) | 5.0.7 | `run.sh --adapter=aioseo` | 276 | pass |
-| No SEO plugin | | `replace-urls`, `shared-places`, `image-alt`, `site-settings`, `indexnow` | 253 | pass |
+| No SEO plugin | | `replace-urls`, `shared-places`, `image-alt`, `site-settings`, `indexnow` | 258 | pass |
 
 With no SEO plugin, `/status` lists only the fix kinds that still work (links,
 image alt text, site settings, IndexNow), and title or description pushes are
@@ -46,11 +46,11 @@ refused with a reason. The Tools page says the same.
 
 | PHP | How | Result |
 |---|---|---|
-| 7.4 (`Requires PHP`) | the full suite in CI | pass (1,542 checks) |
-| 8.0, 8.1, 8.2 | the full suite in CI | pass (1,542 checks each) |
-| 8.3 | the full suite, locally and in CI | pass (1,542 checks) |
-| 8.4 | the full suite in CI | pass (1,542 checks) |
-| 8.5 | the full suite, locally and in CI | pass (1,542 checks) |
+| 7.4 (`Requires PHP`) | the full suite in CI | pass (1,547 checks) |
+| 8.0, 8.1, 8.2 | the full suite in CI | pass (1,547 checks each) |
+| 8.3 | the full suite, locally and in CI | pass (1,547 checks) |
+| 8.4 | the full suite in CI | pass (1,547 checks) |
+| 8.5 | the full suite, locally and in CI | pass (1,547 checks) |
 
 The CI matrix is `.github/workflows/compat.yml`: it runs on every code push
 and every Monday, so a new WordPress or SEO plugin release is tested within a
