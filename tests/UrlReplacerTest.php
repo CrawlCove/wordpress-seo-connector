@@ -429,4 +429,35 @@ class UrlReplacerTest extends TestCase {
 			}
 		}
 	}
+
+	public function test_an_unlink_reports_the_links_it_cannot_remove() {
+		cc_add_post( 7, 'https://example.com/hello/' );
+		$GLOBALS['cc_posts'][7]['content'] = '<p><a href="https://example.com/old-page/">x</a></p>';
+		update_post_meta( 7, '_elementor_data', wp_slash( '[{"settings":{"link":{"url":"https:\/\/example.com\/old-page\/"}}}]' ) );
+		$item = array( 'from' => self::OLD, 'unlink' => true, 'scope' => 'page', 'post_id' => 7 );
+		$res  = CrawlCove_Url_Replacer::run( array( $item ), true, 'bloo' );
+		$this->assertSame( 1, $res[0]['count'] );
+		$this->assertSame( array( array( 'where' => 'elementor', 'count' => 1, 'reason' => 'cannot_unlink' ) ), $res[0]['left'] );
+
+		$res = CrawlCove_Url_Replacer::run( array( array( 'from' => self::OLD, 'to' => self::NEW, 'scope' => 'page', 'post_id' => 7 ) ), true, 'bloo' );
+		$this->assertSame( array(), $res[0]['left'] );
+	}
+
+	public function test_a_skipped_button_is_not_also_reported_as_left() {
+		cc_add_post( 7, 'https://example.com/hello/' );
+		$GLOBALS['cc_posts'][7]['content'] = '<a class="wp-block-button__link" href="https://example.com/old-page/">Buy</a>';
+		$res = CrawlCove_Url_Replacer::run( array( array( 'from' => self::OLD, 'unlink' => true, 'scope' => 'page', 'post_id' => 7 ) ), true, 'bloo' );
+		$this->assertSame( array( 0, 1, array() ), array( $res[0]['count'], $res[0]['skipped'], $res[0]['left'] ) );
+	}
+
+	public function test_a_widget_write_keeps_what_another_request_saved_meanwhile() {
+		$t = array( 'post_id' => 0, 'where' => 'widget', 'widget' => 'block-3' );
+		update_option( 'widget_block', array( 3 => array( 'content' => 'old' ), 4 => array( 'content' => 'a' ) ) );
+		$this->assertSame( 'old', CrawlCove_Url_Replacer::read( $t ) );
+		update_option( 'widget_block', array( 3 => array( 'content' => 'old' ), 4 => array( 'content' => 'b' ) ) );
+		$this->assertTrue( CrawlCove_Url_Replacer::write( $t, 'new', 'old' ) );
+		$this->assertSame( array( 3 => array( 'content' => 'new' ), 4 => array( 'content' => 'b' ) ), get_option( 'widget_block' ) );
+		$this->assertFalse( CrawlCove_Url_Replacer::write( $t, 'newer', 'old' ), 'edited since it was read' );
+		$this->assertNull( CrawlCove_Url_Replacer::read( array( 'post_id' => 0, 'where' => 'widget', 'widget' => 'rss-3' ) ) );
+	}
 }

@@ -385,12 +385,19 @@ elsewhere, or unlink it) or a nofollowed internal link. Request:
   Elementor data. A homepage or archive URL answers `ccc_no_content_target`.
 - `scope: "site"` searches every public post type (drafts, pending,
   scheduled and private posts included), Elementor data, classic menu custom
-  links and block theme `wp_navigation` menus, but only where this user may
-  edit: `edit_post` per post, `edit_theme_options` for menus. More than 200
-  places answers `ccc_too_many_targets`.
+  links and block theme `wp_navigation` menus, synced patterns, templates and
+  template parts (headers, footers) saved in the Site Editor for the current
+  theme, descriptions of categories, tags and other public taxonomies, and
+  WordPress's own block, text, HTML and image widgets in the theme's sidebars.
+  It changes only what this user may edit: `edit_post` per post or pattern,
+  `edit_term` per term, `edit_theme_options` (administrators) for menus,
+  templates and widgets. The rest is reported in `left`. More than 200
+  places answers `ccc_too_many_targets`. Links written in a theme's or
+  plugin's own files are not found.
 - `unlink: true` removes the `<a>` tags and keeps their text. Gutenberg
   buttons are left alone (a button without a link is an invalid block) and
-  counted in `skipped`. Menus are not unlinked.
+  counted in `skipped`. Menu items and other links that are not `<a>` tags keep
+  the address and are counted in `left`.
 - `rel_strip: "nofollow"` removes `nofollow` from the matching anchors' `rel`
   (dropping `rel` if it ends up empty). With `to` equal to `from`, that is
   all it does.
@@ -405,11 +412,18 @@ Reply, one item per change, in order:
   "locations": [{"where": "content", "count": 2}, {"where": "elementor", "count": 1}],
   "posts": [{"post_id": 12, "locations": [{"where": "content", "count": 2},
                                           {"where": "elementor", "count": 1}]}],
+  "left": [{"where": "template", "count": 1, "reason": "not_allowed"}],
   "change_id": 41}]
 ```
 
 `where` is `content`, `elementor`, `menu` (a classic menu item; its
-`post_id` is the menu item's) or `navigation` (a block theme menu). `count`
+`post_id` is the menu item's), `navigation` (a block theme menu), `pattern`,
+`template`, `term` (its `post_id` is minus the term id) or `widget` (its
+`post_id` is 0). `left` (since 1.0.6) lists links that were found and stay,
+per place and `reason`: `not_allowed` (this user may not edit it; an
+administrator can) or `cannot_unlink` (see `unlink` above). It is empty when
+nothing was left. For `not_allowed` it counts only what visitors can see, never
+somebody else's draft, and looks in at most 200 places. `count`
 is how many URLs changed; `count: 0` with `changed: false` is a valid answer
 (the link was not found) and logs nothing. `post_id` is present for page
 scope only. A refused item is `{"index", "ok": false, "error", "message"}`.
@@ -418,14 +432,15 @@ entry, so one `/revert` undoes all of it.
 
 Content is written straight to the row, never re-saved through
 `wp_update_post()`, so kses never touches an admin's embeds and the modified
-date is unchanged. Changed posts get the per-post cache purge; a menu change
-gets the full purge (menus are on every page). Elementor's element and CSS
+date is unchanged. Changed posts get the per-post cache purge; a change to
+anything shared by many pages (menus, patterns, templates, terms, widgets)
+gets the full purge. Elementor's element and CSS
 caches for the post are dropped so it re-renders.
 
 Revert puts back the exact original bytes as long as every location still
 holds exactly what the change left there. If any was edited since, nothing is
 written and it answers 409 `ccc_value_changed` with `data.post_ids` (the
-edited posts). With `force` the edited locations get the new URL rewritten
+edited posts; minus the id for a term, 0 for a widget). With `force` the edited locations get the new URL rewritten
 back to the old one (spelled as `from` was sent) and the rest are restored
 exactly; a place that no longer exists is skipped. A forced revert answers 409 `ccc_content_changed`
 (show its message, nothing was written) when it could not be exact: an

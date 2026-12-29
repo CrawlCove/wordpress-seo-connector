@@ -60,7 +60,7 @@ for adapter in yoast rankmath seopress aioseo; do
     bash "$HERE/run.sh" --adapter="$adapter"
   port=$((port + 1))
 done
-for script in replace-urls image-alt woocommerce site-settings indexnow multisite translatepress polylang-yoast-home polylang migrate caching; do
+for script in replace-urls shared-places image-alt woocommerce site-settings indexnow multisite translatepress polylang-yoast-home polylang migrate caching; do
   run "$script" bash "$HERE/$script-checks.sh"
 done
 wait

@@ -2,6 +2,14 @@
 
 ## Unreleased
 
+- **A site-wide link change reaches the footer.** `/replace-urls` with
+  `scope: "site"` now also changes links in synced patterns, in headers,
+  footers and templates saved in the Site Editor, in category and tag
+  descriptions, and in block, text, HTML and image widgets. Before, these were
+  skipped without a word. One Undo still covers the whole change.
+- **`/replace-urls` says which links it left.** The reply has a `left` list:
+  links this user may not edit (an Editor cannot change menus, footers or
+  widgets) and links that cannot be unlinked, such as menu items.
 - **Fix: category and homepage titles pushed at the same moment are all kept.**
   Yoast stores every category in one option, and Yoast, Rank Math and SEOPress
   store the homepage title among their other title settings. Two requests at

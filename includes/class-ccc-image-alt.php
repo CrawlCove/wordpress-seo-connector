@@ -319,7 +319,7 @@ class CrawlCove_Image_Alt {
 			if ( ! current_user_can( 'edit_post', $op['post_id'] ) ) {
 				return self::refusal( self::error( 'ccc_forbidden', __( 'This user may not edit that target.', 'crawl-cove-connector' ), 403 ) );
 			}
-			$content = CrawlCove_Url_Replacer::read( $op['post_id'], 'content' );
+			$content = CrawlCove_Url_Replacer::read( self::content_of( $op['post_id'] ) );
 			$inline  = self::rewrite( (string) $content, $op['forms'], $op['alt'] );
 		}
 
@@ -368,7 +368,7 @@ class CrawlCove_Image_Alt {
 			return self::refusal( $entry );
 		}
 		// The page first: if it cannot be saved, nothing is changed at all.
-		if ( $write_inline && ! CrawlCove_Url_Replacer::write( $op['post_id'], 'content', $inline['text'], (string) $content ) ) {
+		if ( $write_inline && ! CrawlCove_Url_Replacer::write( self::content_of( $op['post_id'] ), $inline['text'], (string) $content ) ) {
 			CrawlCove_Change_Log::amend( $entry['id'], null );
 			return self::refusal( CrawlCove_Change_Log::write_failed() );
 		}
@@ -429,7 +429,7 @@ class CrawlCove_Image_Alt {
 		$inline     = $entry['inline'];
 		$content    = null;
 		if ( $inline ) {
-			$value = CrawlCove_Url_Replacer::read( (int) $inline['post_id'], 'content' );
+			$value = CrawlCove_Url_Replacer::read( self::content_of( $inline['post_id'] ) );
 			if ( null === $value || md5( $value ) !== $inline['hash'] ) {
 				if ( $force ) {
 					return self::error( 'ccc_content_changed', __( 'The page has been edited since this change, so the old alt text cannot be put back into it safely. Nothing was written.', 'crawl-cove-connector' ), 409 );
@@ -462,7 +462,7 @@ class CrawlCove_Image_Alt {
 		if ( $attachment && ! self::write_attachment( $attachment, $entry['from'] ) ) {
 			return CrawlCove_Change_Log::write_failed();
 		}
-		if ( null !== $content && ! CrawlCove_Url_Replacer::write( (int) $inline['post_id'], 'content', $content, $value ) ) {
+		if ( null !== $content && ! CrawlCove_Url_Replacer::write( self::content_of( $inline['post_id'] ), $content, $value ) ) {
 			if ( $attachment ) {
 				self::write_attachment( $attachment, $now ); // Both or neither, so the revert can be tried again.
 			}
@@ -486,7 +486,7 @@ class CrawlCove_Image_Alt {
 	public static function conflict( array $entry ) {
 		$inline = isset( $entry['inline'] ) ? $entry['inline'] : null;
 		if ( $inline ) {
-			$value = CrawlCove_Url_Replacer::read( (int) $inline['post_id'], 'content' );
+			$value = CrawlCove_Url_Replacer::read( self::content_of( $inline['post_id'] ) );
 			if ( null === $value || md5( $value ) !== $inline['hash'] ) {
 				return 'page';
 			}
@@ -553,5 +553,18 @@ class CrawlCove_Image_Alt {
 	 */
 	private static function error( $code, $message, $status = 400 ) {
 		return new WP_Error( $code, $message, array( 'status' => $status ) );
+	}
+
+	/**
+	 * A post's content, as CrawlCove_Url_Replacer names a location.
+	 *
+	 * @param int $post_id Post id.
+	 * @return array
+	 */
+	private static function content_of( $post_id ) {
+		return array(
+			'post_id' => (int) $post_id,
+			'where'   => 'content',
+		);
 	}
 }

@@ -25,7 +25,9 @@ tests/integration/.server-ms.log
 tests/integration/.server-cache.log
 build/
 tests/integration/.site-replace/
+tests/integration/.site-shared/
 tests/integration/.server-replace.log
+tests/integration/.server-shared.log
 tests/integration/.site-settings/
 tests/integration/.server-settings.log
 tests/integration/.site-image-alt/

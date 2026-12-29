@@ -542,8 +542,12 @@ Threat model and what pins each answer:
   `srcset`. Unlink only deletes `<a>` and `</a>` tags. Unit tests pin each
   refusal; replace-urls-checks.sh pins the Author's iframe surviving.
 - **Reach.** Page scope needs `edit_post` on the page. Site scope filters
-  every candidate by `edit_post` (menus: `edit_theme_options`), so an Author
-  reaches only their own posts and the reply names no other post (pinned).
+  every candidate by `edit_post` (terms: `edit_term`; menus, templates and
+  widgets: `edit_theme_options`), so an Author reaches only their own posts
+  and the reply names no other post (pinned). Since 1.0.6 `left` counts links
+  in places the user may not edit, as a number per kind of place. It covers
+  only what visitors can see: another user's draft, private or
+  password-protected post is never counted (pinned with a draft).
   A replace entry is listed by `/changes` and revertable only for a user who
   may edit every place it touched (pinned: Author cannot see an admin's
   site-wide change, Editor without menu rights cannot revert it).

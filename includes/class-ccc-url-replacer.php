@@ -2,7 +2,8 @@
 /**
  * POST /replace-urls: repoint links from one URL to another (a redirect's
  * final URL), unlink them, or strip rel="nofollow" from them, in post content,
- * Elementor data and nav menu custom links.
+ * Elementor data, nav menu custom links, synced patterns, Site Editor
+ * templates, category descriptions and widgets.
  *
  * Only exact URL matches in URL contexts are touched: href/src/srcset/poster
  * attribute values, CSS url(), whole JSON string values (Gutenberg block
@@ -41,6 +42,29 @@ class CrawlCove_Url_Replacer {
 
 	const ELEMENTOR_KEY = '_elementor_data';
 	const MENU_KEY      = '_menu_item_url';
+
+	/**
+	 * Post types that hold blocks but no page of their own, and the name their
+	 * location has in replies. Classic menus convert to wp_navigation on a
+	 * block theme's first render, so the header can still link to the old URL
+	 * after every _menu_item_url is fixed.
+	 */
+	const PARTS = array(
+		'wp_navigation'    => 'navigation',
+		'wp_block'         => 'pattern',
+		'wp_template_part' => 'template',
+		'wp_template'      => 'template',
+	);
+
+	/**
+	 * Core's widgets that can hold a link, and the setting that holds it.
+	 */
+	const WIDGETS = array(
+		'block'       => 'content',
+		'text'        => 'text',
+		'custom_html' => 'content',
+		'media_image' => 'link_url',
+	);
 
 	/**
 	 * Validate one /replace-urls item.
@@ -283,7 +307,7 @@ class CrawlCove_Url_Replacer {
 	 * Rewrite one stored string.
 	 *
 	 * @param string $text  Stored value.
-	 * @param string $where 'content' or 'navigation' (post_content of a post or a block theme's wp_navigation menu), 'elementor' (_elementor_data JSON) or 'menu' (a classic menu item URL).
+	 * @param string $where 'menu' (the whole value is one URL), 'elementor' (_elementor_data JSON), or any other location, which holds HTML.
 	 * @param array  $op    Validated item: forms, to, unlink, rel_strip.
 	 * @return array { text, count, skipped, splices: list of [ offset in new text, inserted length, original text ] }
 	 */
@@ -729,7 +753,8 @@ class CrawlCove_Url_Replacer {
 				);
 				continue;
 			}
-			$targets = self::targets( $op );
+			$left    = array();
+			$targets = self::targets( $op, $left );
 			if ( is_wp_error( $targets ) ) {
 				$results[] = array(
 					'index'   => $i,
@@ -743,25 +768,29 @@ class CrawlCove_Url_Replacer {
 			$done    = array();
 			$skipped = 0;
 			foreach ( $targets as $t ) {
-				$value = self::read( $t['post_id'], $t['where'] );
+				$value = self::read( $t );
 				if ( null === $value ) {
 					continue;
 				}
-				$r        = self::rewrite( $value, $t['where'], $op );
+				$r        = self::rewrite( $value, self::format( $t ), $op );
 				$skipped += $r['skipped'];
+				if ( $op['unlink'] ) {
+					// Only an <a> tag can be unlinked. A menu item, an image or a
+					// page builder's button setting keeps the address.
+					$still  = self::found( $r['text'], $t, $op ) - $r['skipped'];
+					$left[] = array( $t['where'], $still, 'cannot_unlink' );
+				}
 				if ( ! $r['count'] ) {
 					continue;
 				}
-				$done[] = array(
-					'post_id'   => $t['post_id'],
-					'where'     => $t['where'],
+				$done[] = $t + array(
 					'count'     => $r['count'],
 					'was'       => $value,
 					'text'      => $r['text'],
 					'splices'   => $r['splices'],
 					// Links to the new URL already there before this change: a
 					// forced revert could not tell them from ours.
-					'to_before' => '' === $op['to'] ? 0 : self::rewrite( $value, $t['where'], self::reverse( $op ) )['count'],
+					'to_before' => '' === $op['to'] ? 0 : self::rewrite( $value, self::format( $t ), self::reverse( $op ) )['count'],
 				);
 			}
 			if ( 'site' === $op['scope'] && count( $done ) > self::MAX_SITE_TARGETS ) {
@@ -788,6 +817,7 @@ class CrawlCove_Url_Replacer {
 				'skipped'   => $skipped,
 				'locations' => self::locations( $done ),
 				'posts'     => self::posts( $done ),
+				'left'      => self::left( $left ),
 			);
 			if ( 'page' === $op['scope'] ) {
 				$result['post_id'] = $op['post_id'];
@@ -796,7 +826,7 @@ class CrawlCove_Url_Replacer {
 			if ( ! $dry_run && $done ) {
 				$stored = array();
 				foreach ( $done as $d ) {
-					$stored[] = array(
+					$row = array(
 						'post_id'   => $d['post_id'],
 						'where'     => $d['where'],
 						'count'     => $d['count'],
@@ -804,6 +834,10 @@ class CrawlCove_Url_Replacer {
 						'splices'   => $d['splices'],
 						'to_before' => $d['to_before'],
 					);
+					if ( isset( $d['widget'] ) ) {
+						$row['widget'] = $d['widget'];
+					}
+					$stored[] = $row;
 				}
 				// Logged before anything is written: no undo record, no change.
 				$entry = CrawlCove_Change_Log::record_entry(
@@ -831,7 +865,7 @@ class CrawlCove_Url_Replacer {
 				}
 				$failed = 0;
 				foreach ( $done as $k => $d ) {
-					if ( ! self::write( $d['post_id'], $d['where'], $d['text'], $d['was'] ) ) {
+					if ( ! self::write( $d, $d['text'], $d['was'] ) ) {
 						unset( $done[ $k ], $stored[ $k ] );
 						++$failed;
 					}
@@ -884,6 +918,46 @@ class CrawlCove_Url_Replacer {
 	}
 
 	/**
+	 * Links that were found and stay, added up per location and reason.
+	 *
+	 * @param array[] $left Rows of [ where, count, reason ].
+	 * @return array[] [ { where, count, reason } ]
+	 */
+	private static function left( array $left ) {
+		$by = array();
+		foreach ( $left as $l ) {
+			if ( $l[1] <= 0 ) {
+				continue;
+			}
+			$key        = $l[0] . '|' . $l[2];
+			$by[ $key ] = array(
+				'where'  => $l[0],
+				'count'  => $l[1] + ( isset( $by[ $key ] ) ? $by[ $key ]['count'] : 0 ),
+				'reason' => $l[2],
+			);
+		}
+		return array_values( $by );
+	}
+
+	/**
+	 * How many links to the old URL a value holds, whether or not this change
+	 * could edit them.
+	 *
+	 * @param string $value  Stored value.
+	 * @param array  $target Location.
+	 * @param array  $op     Validated item.
+	 * @return int
+	 */
+	private static function found( $value, array $target, array $op ) {
+		if ( $op['unlink'] ) {
+			$op['unlink'] = false;
+			$op['to']     = 'about:blank'; // Never written; only matches are counted.
+		}
+		$r = self::rewrite( $value, self::format( $target ), $op );
+		return $r['count'] + $r['skipped'];
+	}
+
+	/**
 	 * Per-post breakdown for a reply.
 	 *
 	 * @param array $done Rewritten targets.
@@ -908,24 +982,26 @@ class CrawlCove_Url_Replacer {
 	}
 
 	/**
-	 * Every (post, location) this change may edit.
+	 * Every location this change may edit.
 	 *
-	 * @param array $op Validated item.
-	 * @return array[]|WP_Error [ { post_id, where } ]
+	 * @param array   $op   Validated item.
+	 * @param array[] $left Filled with what was found where this user may not edit: [ where, count, reason ].
+	 * @return array[]|WP_Error [ { post_id (minus the term id for a term, 0 for a widget), where, widget? } ]
 	 */
-	private static function targets( array $op ) {
+	private static function targets( array $op, array &$left ) {
 		if ( 'page' === $op['scope'] ) {
-			$out = array(
+			$out       = array(
 				array(
 					'post_id' => $op['post_id'],
 					'where'   => 'content',
 				),
 			);
-			if ( null !== self::read( $op['post_id'], 'elementor' ) ) {
-				$out[] = array(
-					'post_id' => $op['post_id'],
-					'where'   => 'elementor',
-				);
+			$elementor = array(
+				'post_id' => $op['post_id'],
+				'where'   => 'elementor',
+			);
+			if ( null !== self::read( $elementor ) ) {
+				$out[] = $elementor;
 			}
 			return $out;
 		}
@@ -947,6 +1023,7 @@ class CrawlCove_Url_Replacer {
 			$likes[] = '%' . $wpdb->esc_like( $needle ) . '%';
 		}
 		$in_post  = implode( ' OR ', array_fill( 0, count( $likes ), 'post_content LIKE %s' ) );
+		$in_term  = implode( ' OR ', array_fill( 0, count( $likes ), 'description LIKE %s' ) );
 		$in_meta  = implode( ' OR ', array_fill( 0, count( $likes ), 'm.meta_value LIKE %s' ) );
 		$type_in  = implode( ',', array_fill( 0, count( $types ), '%s' ) );
 		$state_in = implode( ',', array_fill( 0, count( self::STATUSES ), '%s' ) );
@@ -971,38 +1048,55 @@ class CrawlCove_Url_Replacer {
 				);
 			}
 		}
-		// Block themes keep their menus as wp_navigation posts (navigation-link
-		// blocks, URL in the block comment), often converted from the classic
-		// menu on first render, so the header can still link to the old URL
-		// after every _menu_item_url is fixed.
-		// No core API searches post_content with LIKE. Only %s placeholder lists are interpolated.
+		// No core API searches these with LIKE. Only %s placeholder lists are interpolated.
 		// phpcs:disable WordPress.DB.PreparedSQLPlaceholders.UnfinishedPrepare, WordPress.DB.PreparedSQLPlaceholders.ReplacementsWrongNumber, WordPress.DB.PreparedSQL.InterpolatedNotPrepared, WordPress.DB.DirectDatabaseQuery
-		$ids = $wpdb->get_col( $wpdb->prepare( "SELECT ID FROM {$wpdb->posts} WHERE post_type = 'wp_navigation' AND post_status = 'publish' AND ($in_post) ORDER BY ID", $likes ) );
+		$parts = array_keys( self::PARTS );
+		$in    = implode( ',', array_fill( 0, count( $parts ), '%s' ) );
+		$rows  = $wpdb->get_results( $wpdb->prepare( "SELECT ID, post_type FROM {$wpdb->posts} WHERE post_type IN ($in) AND post_status = 'publish' AND ($in_post) ORDER BY ID", array_merge( $parts, $likes ) ) );
+		$menus = $wpdb->get_col( $wpdb->prepare( "SELECT p.ID FROM {$wpdb->posts} p JOIN {$wpdb->postmeta} m ON m.post_id = p.ID WHERE p.post_type = 'nav_menu_item' AND m.meta_key = %s AND ($in_meta) ORDER BY p.ID", array_merge( array( self::MENU_KEY ), $likes ) ) );
+		$taxes = array_values( get_taxonomies( array( 'public' => true ) ) );
+		$in    = implode( ',', array_fill( 0, count( $taxes ), '%s' ) );
+		$terms = $taxes ? $wpdb->get_col( $wpdb->prepare( "SELECT term_id FROM {$wpdb->term_taxonomy} WHERE taxonomy IN ($in) AND ($in_term) ORDER BY term_id", array_merge( $taxes, $likes ) ) ) : array();
 		// phpcs:enable
-		foreach ( $ids as $id ) {
+		foreach ( $rows as $row ) {
+			// A template saved for another theme is not on the site.
+			if ( 'template' === self::PARTS[ $row->post_type ] && ! has_term( get_stylesheet(), 'wp_theme', (int) $row->ID ) ) {
+				continue;
+			}
 			$out[] = array(
-				'post_id' => (int) $id,
-				'where'   => 'navigation',
+				'post_id' => (int) $row->ID,
+				'where'   => self::PARTS[ $row->post_type ],
 			);
 		}
-		$keep = array();
-		foreach ( $out as $t ) {
-			if ( current_user_can( 'edit_post', $t['post_id'] ) ) {
-				$keep[] = $t;
-			}
+		foreach ( $menus as $id ) {
+			$out[] = array(
+				'post_id' => (int) $id,
+				'where'   => 'menu',
+			);
 		}
-		if ( current_user_can( 'edit_theme_options' ) && ! $op['unlink'] ) {
-			// Only %s placeholder lists are interpolated; every value goes through prepare().
-			// phpcs:disable WordPress.DB.PreparedSQLPlaceholders.UnfinishedPrepare, WordPress.DB.PreparedSQLPlaceholders.ReplacementsWrongNumber, WordPress.DB.PreparedSQL.InterpolatedNotPrepared, WordPress.DB.DirectDatabaseQuery
-			$ids = $wpdb->get_col( $wpdb->prepare( "SELECT p.ID FROM {$wpdb->posts} p JOIN {$wpdb->postmeta} m ON m.post_id = p.ID WHERE p.post_type = 'nav_menu_item' AND m.meta_key = %s AND ($in_meta) ORDER BY p.ID", array_merge( array( self::MENU_KEY ), $likes ) ) );
-			// phpcs:enable
-			foreach ( $ids as $id ) {
-				if ( self::is_form( (string) self::read( (int) $id, 'menu' ), $op['forms'] ) ) {
-					$keep[] = array(
-						'post_id' => (int) $id,
-						'where'   => 'menu',
-					);
-				}
+		foreach ( $terms as $id ) {
+			$out[] = array(
+				'post_id' => - (int) $id,
+				'where'   => 'term',
+			);
+		}
+		$out = array_merge( $out, self::widgets() );
+
+		$keep   = array();
+		$denied = 0;
+		foreach ( $out as $t ) {
+			if ( self::can_edit( $t ) ) {
+				$keep[] = $t;
+				continue;
+			}
+			// Only what a visitor can see is reported: the count must not tell an
+			// Author what somebody else's draft links to. Reading stops at the
+			// number of places one change may edit.
+			if ( in_array( $t['where'], array( 'content', 'elementor' ), true ) && ( 'publish' !== get_post_status( $t['post_id'] ) || '' !== get_post( $t['post_id'] )->post_password ) ) {
+				continue;
+			}
+			if ( ++$denied <= self::MAX_SITE_TARGETS ) {
+				$left[] = array( $t['where'], self::found( (string) self::read( $t ), $t, $op ), 'not_allowed' );
 			}
 		}
 		// The LIKE pre-filter is coarse; stop before reading thousands of rows.
@@ -1011,6 +1105,68 @@ class CrawlCove_Url_Replacer {
 			return self::error( 'ccc_too_many_targets', sprintf( __( 'The link is in %1$d places, more than the %2$d one change may edit. Fix it page by page instead.', 'crawl-cove-connector' ), count( $keep ), self::MAX_SITE_TARGETS ) );
 		}
 		return $keep;
+	}
+
+	/**
+	 * Every core widget in the theme's sidebars that can hold a link. Widgets sit in one
+	 * option per type, so they are read rather than searched for.
+	 *
+	 * @return array[] [ { post_id: 0, where, widget } ], widget being its id, such as "block-3".
+	 */
+	private static function widgets() {
+		$out = array();
+		foreach ( (array) get_option( 'sidebars_widgets', array() ) as $sidebar => $ids ) {
+			if ( ! is_registered_sidebar( $sidebar ) || ! is_array( $ids ) ) {
+				continue;
+			}
+			foreach ( $ids as $id ) {
+				$t = array(
+					'post_id' => 0,
+					'where'   => 'widget',
+					'widget'  => (string) $id,
+				);
+				if ( null !== self::read( $t ) ) {
+					$out[] = $t;
+				}
+			}
+		}
+		return $out;
+	}
+
+	/**
+	 * A widget id as its type and number.
+	 *
+	 * @param string $id Such as "block-3".
+	 * @return array|null [ type, number ], or null when it is not one of WIDGETS.
+	 */
+	private static function widget_parts( $id ) {
+		return preg_match( '/^(.+)-(\d+)$/', $id, $m ) && isset( self::WIDGETS[ $m[1] ] ) ? array( $m[1], (int) $m[2] ) : null;
+	}
+
+	/**
+	 * How a location stores its links, for rewrite().
+	 *
+	 * @param array $target Location.
+	 * @return string 'menu' when the whole value is one URL, else its where.
+	 */
+	private static function format( array $target ) {
+		return isset( $target['widget'] ) && 0 === strpos( $target['widget'], 'media_image-' ) ? 'menu' : $target['where'];
+	}
+
+	/**
+	 * Whether the current user may edit a location.
+	 *
+	 * @param array $target Location.
+	 * @return bool
+	 */
+	private static function can_edit( array $target ) {
+		if ( 'menu' === $target['where'] || 'widget' === $target['where'] ) {
+			return current_user_can( 'edit_theme_options' );
+		}
+		if ( 'term' === $target['where'] ) {
+			return current_user_can( 'edit_term', - (int) $target['post_id'] );
+		}
+		return current_user_can( 'edit_post', (int) $target['post_id'] );
 	}
 
 	/**
@@ -1053,20 +1209,30 @@ class CrawlCove_Url_Replacer {
 	/**
 	 * Read one stored location raw; null when it does not exist.
 	 *
-	 * @param int    $post_id Post id.
-	 * @param string $where   content|navigation|elementor|menu.
+	 * @param array $target Location: post_id, where and, for a widget, widget.
 	 * @return string|null
 	 */
-	public static function read( $post_id, $where ) {
-		if ( 'content' === $where || 'navigation' === $where ) {
-			$post = get_post( $post_id );
+	public static function read( array $target ) {
+		$id = (int) $target['post_id'];
+		if ( 'widget' === $target['where'] ) {
+			$parts = self::widget_parts( $target['widget'] );
+			$all   = $parts ? get_option( 'widget_' . $parts[0] ) : null;
+			$value = is_array( $all ) && isset( $all[ $parts[1] ][ self::WIDGETS[ $parts[0] ] ] ) ? $all[ $parts[1] ][ self::WIDGETS[ $parts[0] ] ] : null;
+			return is_string( $value ) ? $value : null;
+		}
+		if ( 'term' === $target['where'] ) {
+			$term = get_term( -$id );
+			return $term && ! is_wp_error( $term ) ? (string) $term->description : null;
+		}
+		if ( 'menu' !== $target['where'] && 'elementor' !== $target['where'] ) {
+			$post = get_post( $id );
 			return $post ? (string) $post->post_content : null;
 		}
-		$key = 'menu' === $where ? self::MENU_KEY : self::ELEMENTOR_KEY;
-		if ( ! metadata_exists( 'post', $post_id, $key ) ) {
+		$key = 'menu' === $target['where'] ? self::MENU_KEY : self::ELEMENTOR_KEY;
+		if ( ! metadata_exists( 'post', $id, $key ) ) {
 			return null;
 		}
-		$value = get_post_meta( $post_id, $key, true );
+		$value = get_post_meta( $id, $key, true );
 		return is_string( $value ) ? $value : null;
 	}
 
@@ -1074,21 +1240,42 @@ class CrawlCove_Url_Replacer {
 	 * Write one location. post_content goes straight to the row: wp_update_post()
 	 * would run the whole body through kses as this user and strip an admin's
 	 * embeds (the 0.10.8 lesson), and the only bytes that change here are
-	 * validated URLs and removed anchor tags.
+	 * validated URLs and removed anchor tags. A term's description likewise.
 	 *
 	 * Only while the location still holds the text the new value was made from.
 	 * A site-wide change reads up to 200 places before it writes the first, and
 	 * somebody saving one of those pages in between would lose their edit.
 	 *
-	 * @param int    $post_id Post id.
-	 * @param string $where   content|navigation|elementor|menu.
-	 * @param string $text    New value.
-	 * @param string $was     The value read() gave.
+	 * @param array  $target Location, as for read().
+	 * @param string $text   New value.
+	 * @param string $was    The value read() gave.
 	 * @return bool Whether the location holds the new value.
 	 */
-	public static function write( $post_id, $where, $text, $was ) {
+	public static function write( array $target, $text, $was ) {
 		global $wpdb;
-		if ( 'content' === $where || 'navigation' === $where ) {
+		$post_id = (int) $target['post_id'];
+		$where   = $target['where'];
+		if ( 'widget' === $where ) {
+			return self::write_widget( $target, $text, $was );
+		}
+		if ( 'term' === $where ) {
+			$term = get_term( -$post_id );
+			if ( ! $term || is_wp_error( $term ) ) {
+				return false;
+			}
+			// phpcs:ignore WordPress.DB.DirectDatabaseQuery -- writes the description only; wp_update_term() would run it through kses.
+			$done = $wpdb->update(
+				$wpdb->term_taxonomy,
+				array( 'description' => $text ),
+				array(
+					'term_taxonomy_id' => $term->term_taxonomy_id,
+					'description'      => $was,
+				)
+			);
+			clean_term_cache( $term->term_id, $term->taxonomy );
+			return $done || ( 0 === $done && self::read( $target ) === $text );
+		}
+		if ( 'menu' !== $where && 'elementor' !== $where ) {
 			// phpcs:ignore WordPress.DB.DirectDatabaseQuery -- writes post_content only; wp_update_post() would also rewrite the modified date and fire save hooks.
 			$done = $wpdb->update(
 				$wpdb->posts,
@@ -1100,12 +1287,12 @@ class CrawlCove_Url_Replacer {
 			);
 			clean_post_cache( $post_id );
 			// No row matched: either edited since, or it already reads this way.
-			return $done || ( 0 === $done && self::read( $post_id, $where ) === $text );
+			return $done || ( 0 === $done && self::read( $target ) === $text );
 		}
 		$done = update_post_meta( $post_id, 'menu' === $where ? self::MENU_KEY : self::ELEMENTOR_KEY, wp_slash( $text ), $was );
 		if ( ! $done ) {
 			wp_cache_delete( $post_id, 'post_meta' );
-			$done = self::read( $post_id, $where ) === $text; // As above.
+			$done = self::read( $target ) === $text; // As above.
 		}
 		if ( 'elementor' === $where ) {
 			// Elementor renders from per-element and CSS caches; drop both so
@@ -1117,8 +1304,34 @@ class CrawlCove_Url_Replacer {
 	}
 
 	/**
+	 * Write one widget. All widgets of a type share one option, so it is read
+	 * afresh under the change log's lock and only this widget's setting is
+	 * replaced in it.
+	 *
+	 * @param array  $target Location, as for read().
+	 * @param string $text   New value.
+	 * @param string $was    The value read() gave.
+	 * @return bool Whether the widget holds the new value.
+	 */
+	private static function write_widget( array $target, $text, $was ) {
+		$parts = self::widget_parts( $target['widget'] );
+		if ( ! $parts ) {
+			return false;
+		}
+		$option = 'widget_' . $parts[0];
+		$lock   = CrawlCove_Change_Log::lock( array( $option ) );
+		if ( self::read( $target ) === $was ) {
+			$all = get_option( $option );
+			$all[ $parts[1] ][ self::WIDGETS[ $parts[0] ] ] = $text;
+			update_option( $option, $all );
+		}
+		CrawlCove_Change_Log::unlock( $lock );
+		return self::read( $target ) === $text;
+	}
+
+	/**
 	 * Purge page caches for what was written: each post, and the whole site
-	 * when a menu (on every page) changed.
+	 * when something shown on many pages (a menu, a footer) changed.
 	 *
 	 * @param array $targets Written targets.
 	 */
@@ -1126,7 +1339,7 @@ class CrawlCove_Url_Replacer {
 		$full = false;
 		$seen = array();
 		foreach ( $targets as $t ) {
-			if ( 'menu' === $t['where'] || 'navigation' === $t['where'] ) {
+			if ( 'content' !== $t['where'] && 'elementor' !== $t['where'] ) {
 				$full = true;
 				continue;
 			}
@@ -1149,8 +1362,7 @@ class CrawlCove_Url_Replacer {
 	public static function can_edit_entry( array $entry ) {
 		$targets = isset( $entry['targets'] ) && is_array( $entry['targets'] ) ? $entry['targets'] : array();
 		foreach ( $targets as $t ) {
-			$ok = 'menu' === $t['where'] ? current_user_can( 'edit_theme_options' ) : current_user_can( 'edit_post', (int) $t['post_id'] );
-			if ( ! $ok ) {
+			if ( ! self::can_edit( $t ) ) {
 				return false;
 			}
 		}
@@ -1169,7 +1381,7 @@ class CrawlCove_Url_Replacer {
 	public static function can_force( array $entry ) {
 		$targets = isset( $entry['targets'] ) && is_array( $entry['targets'] ) ? $entry['targets'] : array();
 		foreach ( $targets as $t ) {
-			$value = self::read( (int) $t['post_id'], $t['where'] );
+			$value = self::read( $t );
 			if ( null === $value || md5( $value ) === $t['hash'] ) {
 				continue;
 			}
@@ -1196,7 +1408,7 @@ class CrawlCove_Url_Replacer {
 		$plan    = array();
 		$drifted = array();
 		foreach ( $entry['targets'] as $t ) {
-			$value = self::read( (int) $t['post_id'], $t['where'] );
+			$value = self::read( $t );
 			if ( null !== $value && md5( $value ) === $t['hash'] ) {
 				$plan[] = array( $t, self::unsplice( $value, $t['splices'] ), $value );
 				continue;
@@ -1213,7 +1425,7 @@ class CrawlCove_Url_Replacer {
 			}
 			$back   = self::rewrite(
 				$value,
-				$t['where'],
+				self::format( $t ),
 				self::reverse(
 					array(
 						'from' => $entry['from'],
@@ -1236,7 +1448,7 @@ class CrawlCove_Url_Replacer {
 		$written = array();
 		$failed  = array();
 		foreach ( $plan as $p ) {
-			if ( self::write( (int) $p[0]['post_id'], $p[0]['where'], $p[1], $p[2] ) ) {
+			if ( self::write( $p[0], $p[1], $p[2] ) ) {
 				$written[] = $p[0];
 			} else {
 				$failed[] = $p[0];
