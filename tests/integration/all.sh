@@ -46,7 +46,9 @@ run() {
     if "$@" >"$log" 2>&1; then
       echo "  ok   $name ($(grep -c '^  ok' "$log") checks, $((SECONDS - start))s)"
       touch "$LOGS/$name.passed"
-      rm -rf "$HERE/.site-run-${name#run-}" # 225 MB each; kept after a failure
+      # 150 to 250 MB each; kept after a failure. The scenario scripts name theirs in SITE.
+      site="$(sed -n 's/^SITE="$HERE\/\(\.site-[a-z-]*\)"$/\1/p' "$HERE/$name-checks.sh" 2>/dev/null)"
+      rm -rf "$HERE/${site:-.site-run-${name#run-}}"
     else
       echo "  FAIL $name (see $log)"
     fi
