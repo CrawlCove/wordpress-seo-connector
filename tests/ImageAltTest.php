@@ -189,4 +189,21 @@ class ImageAltTest extends TestCase {
 		$this->assertSame( 40, CrawlCove_Image_Alt::attachment_for( 'https://xn--mller-kva.de/a.jpg' ) );
 		$this->assertSame( 0, CrawlCove_Image_Alt::attachment_for( 'https://cdn.example.org/a.jpg' ) );
 	}
+
+	public function test_an_image_in_a_synced_pattern_is_reported_not_called_done() {
+		cc_add_post( 7, 'https://example.com/hello/' );
+		cc_add_post( 20, '', 'P', 'wp_block' );
+		$GLOBALS['cc_posts'][7]['content']  = '<!-- wp:block {"ref":20} /-->';
+		$GLOBALS['cc_posts'][20]['content'] = '<img src="https://example.com/a.jpg" alt="">';
+		$item = array( 'url' => 'https://example.com/hello/', 'src' => 'https://example.com/a.jpg', 'alt' => 'A door' );
+		$res  = CrawlCove_Image_Alt::run( array( $item ), false, 'bloo' );
+		$this->assertSame( 'ccc_image_not_editable', $res[0]['error'] );
+
+		$GLOBALS['cc_attachments']['https://example.com/a.jpg'] = 40;
+		cc_add_post( 40, '', 'a', 'attachment' );
+		$res = CrawlCove_Image_Alt::run( array( $item ), false, 'bloo' );
+		$this->assertTrue( $res[0]['ok'] );
+		$this->assertSame( array( array( 'where' => 'pattern', 'count' => 1, 'reason' => 'shared' ) ), $res[0]['left'] );
+		$this->assertStringContainsString( 'alt=""', $GLOBALS['cc_posts'][20]['content'], 'other pages show it too' );
+	}
 }

@@ -9,7 +9,10 @@
   skipped without a word. One Undo still covers the whole change.
 - **`/replace-urls` says which links it left.** The reply has a `left` list:
   links this user may not edit (an Editor cannot change menus, footers or
-  widgets) and links that cannot be unlinked, such as menu items.
+  widgets), links that cannot be unlinked, such as menu items, and, for a
+  change to one page, a link that page only shows through a synced pattern,
+  menu, footer or widget. `/image-alt` reports an image in a synced pattern the
+  same way instead of answering as if it were done.
 - **Fix: category and homepage titles pushed at the same moment are all kept.**
   Yoast stores every category in one option, and Yoast, Rank Math and SEOPress
   store the homepage title among their other title settings. Two requests at

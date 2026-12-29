@@ -1003,6 +1003,19 @@ class CrawlCove_Url_Replacer {
 			if ( null !== self::read( $elementor ) ) {
 				$out[] = $elementor;
 			}
+			foreach ( $out as $t ) {
+				if ( self::found( (string) self::read( $t ), $t, $op ) ) {
+					return $out;
+				}
+			}
+			// The page shows the link but does not hold it. Say where it is
+			// rather than change every other page that shows it too.
+			$patterns = self::patterns_in( $op['post_id'] );
+			foreach ( self::shared( self::likes( $op['from'] ) ) as $t ) {
+				if ( 'term' !== $t['where'] && ( 'pattern' !== $t['where'] || in_array( $t['post_id'], $patterns, true ) ) ) {
+					$left[] = array( $t['where'], self::found( (string) self::read( $t ), $t, $op ), 'shared' );
+				}
+			}
 			return $out;
 		}
 
@@ -1013,17 +1026,8 @@ class CrawlCove_Url_Replacer {
 				$types[] = $type;
 			}
 		}
-		$likes = array();
-		foreach ( self::needles( $op['from'] ) as $needle ) {
-			// Tables from before WordPress 4.2 cannot hold an emoji, and wpdb
-			// refuses a whole query that looks for one.
-			if ( preg_match( '/[\xF0-\xF4]/', $needle ) && $needle !== $wpdb->strip_invalid_text_for_column( $wpdb->posts, 'post_content', $needle ) ) {
-				continue;
-			}
-			$likes[] = '%' . $wpdb->esc_like( $needle ) . '%';
-		}
+		$likes    = self::likes( $op['from'] );
 		$in_post  = implode( ' OR ', array_fill( 0, count( $likes ), 'post_content LIKE %s' ) );
-		$in_term  = implode( ' OR ', array_fill( 0, count( $likes ), 'description LIKE %s' ) );
 		$in_meta  = implode( ' OR ', array_fill( 0, count( $likes ), 'm.meta_value LIKE %s' ) );
 		$type_in  = implode( ',', array_fill( 0, count( $types ), '%s' ) );
 		$state_in = implode( ',', array_fill( 0, count( self::STATUSES ), '%s' ) );
@@ -1048,6 +1052,66 @@ class CrawlCove_Url_Replacer {
 				);
 			}
 		}
+		$out = array_merge( $out, self::shared( $likes ) );
+
+		$keep   = array();
+		$denied = 0;
+		foreach ( $out as $t ) {
+			if ( self::can_edit( $t ) ) {
+				$keep[] = $t;
+				continue;
+			}
+			// Only what a visitor can see is reported: the count must not tell an
+			// Author what somebody else's draft links to. Reading stops at the
+			// number of places one change may edit.
+			if ( in_array( $t['where'], array( 'content', 'elementor' ), true ) && ( 'publish' !== get_post_status( $t['post_id'] ) || '' !== get_post( $t['post_id'] )->post_password ) ) {
+				continue;
+			}
+			if ( ++$denied <= self::MAX_SITE_TARGETS ) {
+				$left[] = array( $t['where'], self::found( (string) self::read( $t ), $t, $op ), 'not_allowed' );
+			}
+		}
+		// The LIKE pre-filter is coarse; stop before reading thousands of rows.
+		if ( count( $keep ) > self::MAX_SITE_TARGETS * 5 ) {
+			/* translators: 1: number of places the link was found, 2: the limit */
+			return self::error( 'ccc_too_many_targets', sprintf( __( 'The link is in %1$d places, more than the %2$d one change may edit. Fix it page by page instead.', 'crawl-cove-connector' ), count( $keep ), self::MAX_SITE_TARGETS ) );
+		}
+		return $keep;
+	}
+
+	/**
+	 * The LIKE patterns that find every stored spelling of a URL.
+	 *
+	 * @param string $from Absolute URL.
+	 * @return string[]
+	 */
+	private static function likes( $from ) {
+		global $wpdb;
+		$likes = array();
+		foreach ( self::needles( $from ) as $needle ) {
+			// Tables from before WordPress 4.2 cannot hold an emoji, and wpdb
+			// refuses a whole query that looks for one.
+			if ( preg_match( '/[\xF0-\xF4]/', $needle ) && $needle !== $wpdb->strip_invalid_text_for_column( $wpdb->posts, 'post_content', $needle ) ) {
+				continue;
+			}
+			$likes[] = '%' . $wpdb->esc_like( $needle ) . '%';
+		}
+		return $likes;
+	}
+
+	/**
+	 * Every place that many pages show and that may hold the URL: patterns,
+	 * templates, menus, term descriptions and widgets.
+	 *
+	 * @param string[] $likes From likes().
+	 * @return array[] As targets().
+	 */
+	private static function shared( array $likes ) {
+		global $wpdb;
+		$out     = array();
+		$in_post = implode( ' OR ', array_fill( 0, count( $likes ), 'post_content LIKE %s' ) );
+		$in_term = implode( ' OR ', array_fill( 0, count( $likes ), 'description LIKE %s' ) );
+		$in_meta = implode( ' OR ', array_fill( 0, count( $likes ), 'm.meta_value LIKE %s' ) );
 		// No core API searches these with LIKE. Only %s placeholder lists are interpolated.
 		// phpcs:disable WordPress.DB.PreparedSQLPlaceholders.UnfinishedPrepare, WordPress.DB.PreparedSQLPlaceholders.ReplacementsWrongNumber, WordPress.DB.PreparedSQL.InterpolatedNotPrepared, WordPress.DB.DirectDatabaseQuery
 		$parts = array_keys( self::PARTS );
@@ -1080,36 +1144,36 @@ class CrawlCove_Url_Replacer {
 				'where'   => 'term',
 			);
 		}
-		$out = array_merge( $out, self::widgets() );
-
-		$keep   = array();
-		$denied = 0;
-		foreach ( $out as $t ) {
-			if ( self::can_edit( $t ) ) {
-				$keep[] = $t;
-				continue;
-			}
-			// Only what a visitor can see is reported: the count must not tell an
-			// Author what somebody else's draft links to. Reading stops at the
-			// number of places one change may edit.
-			if ( in_array( $t['where'], array( 'content', 'elementor' ), true ) && ( 'publish' !== get_post_status( $t['post_id'] ) || '' !== get_post( $t['post_id'] )->post_password ) ) {
-				continue;
-			}
-			if ( ++$denied <= self::MAX_SITE_TARGETS ) {
-				$left[] = array( $t['where'], self::found( (string) self::read( $t ), $t, $op ), 'not_allowed' );
-			}
-		}
-		// The LIKE pre-filter is coarse; stop before reading thousands of rows.
-		if ( count( $keep ) > self::MAX_SITE_TARGETS * 5 ) {
-			/* translators: 1: number of places the link was found, 2: the limit */
-			return self::error( 'ccc_too_many_targets', sprintf( __( 'The link is in %1$d places, more than the %2$d one change may edit. Fix it page by page instead.', 'crawl-cove-connector' ), count( $keep ), self::MAX_SITE_TARGETS ) );
-		}
-		return $keep;
+		return array_merge( $out, self::widgets() );
 	}
 
 	/**
-	 * Every core widget in the theme's sidebars that can hold a link. Widgets sit in one
-	 * option per type, so they are read rather than searched for.
+	 * The synced patterns a post shows, patterns inside patterns included.
+	 *
+	 * @param int $post_id Post id.
+	 * @return int[]
+	 */
+	public static function patterns_in( $post_id ) {
+		$found = array();
+		$queue = array( (int) $post_id );
+		while ( $queue ) {
+			$post = get_post( array_shift( $queue ) );
+			if ( ! $post || ! preg_match_all( '/<!--\s+wp:block\s+\{[^>]*?"ref":\s*(\d+)/', (string) $post->post_content, $m ) ) {
+				continue;
+			}
+			foreach ( array_map( 'intval', $m[1] ) as $id ) {
+				if ( ! in_array( $id, $found, true ) && 'wp_block' === get_post_type( $id ) && 'publish' === get_post_status( $id ) ) {
+					$found[] = $id;
+					$queue[] = $id;
+				}
+			}
+		}
+		return $found;
+	}
+
+	/**
+	 * Every core widget in the theme's sidebars that can hold a link. Widgets
+	 * sit in one option per type, so they are read rather than searched for.
 	 *
 	 * @return array[] [ { post_id: 0, where, widget } ], widget being its id, such as "block-3".
 	 */

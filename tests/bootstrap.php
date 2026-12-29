@@ -179,6 +179,11 @@ function wp_cache_delete( $key, $group = '' ) { return true; } // The option stu
 class CC_Test_Wpdb {
 	public $posts   = 'wp_posts';
 	public $options = 'wp_options';
+	public $postmeta = 'wp_postmeta';
+	public function esc_like( $text ) { return addcslashes( $text, '_%\\' ); }
+	/** Searches find nothing here; shared-places-checks.sh runs them for real. */
+	public function get_col( $query ) { return array(); }
+	public function get_results( $query ) { return array(); }
 	public function prepare( $sql, ...$args ) { return array( $sql, $args ); }
 	public function query( $query ) {
 		list( $sql, $args ) = $query;
@@ -238,6 +243,9 @@ function get_post_type( $post_id ) {
 function is_post_type_viewable( $post_type ) {
 	return ! in_array( $post_type, array( 'user_request', 'wp_block', 'revision' ), true );
 }
+function get_post_status( $post_id ) { return isset( $GLOBALS['cc_posts'][ $post_id ] ) ? 'publish' : false; }
+function get_taxonomies( $args = array() ) { return array(); }
+function is_registered_sidebar( $id ) { return true; }
 function get_the_title( $post_id ) {
 	return isset( $GLOBALS['cc_posts'][ $post_id ]['title'] ) ? $GLOBALS['cc_posts'][ $post_id ]['title'] : '';
 }

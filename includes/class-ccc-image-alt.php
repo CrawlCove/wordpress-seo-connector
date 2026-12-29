@@ -314,16 +314,24 @@ class CrawlCove_Image_Alt {
 			}
 		}
 
-		$inline = null;
+		$inline  = null;
+		$pattern = 0; // Images in synced patterns, which other pages show too.
 		if ( $op['post_id'] ) {
 			if ( ! current_user_can( 'edit_post', $op['post_id'] ) ) {
 				return self::refusal( self::error( 'ccc_forbidden', __( 'This user may not edit that target.', 'crawl-cove-connector' ), 403 ) );
 			}
 			$content = CrawlCove_Url_Replacer::read( self::content_of( $op['post_id'] ) );
 			$inline  = self::rewrite( (string) $content, $op['forms'], $op['alt'] );
+			foreach ( CrawlCove_Url_Replacer::patterns_in( $op['post_id'] ) as $id ) {
+				$in       = self::rewrite( (string) CrawlCove_Url_Replacer::read( self::content_of( $id ) ), $op['forms'], $op['alt'] );
+				$pattern += $in['count'] + $in['held'];
+			}
 		}
 
 		$found_inline = $inline && $inline['found'] > 0;
+		if ( ! $attachment_id && ! $found_inline && $pattern ) {
+			return self::refusal( self::error( 'ccc_image_not_editable', __( 'That image is in a synced pattern this page shows, not in the page itself. Edit the pattern in WordPress to set its alt text.', 'crawl-cove-connector' ), 409 ) );
+		}
 		if ( ! $attachment_id && ! $found_inline ) {
 			return self::refusal( self::error( 'ccc_image_not_found', __( 'That image is neither in the media library nor in this page\'s content, so there is nothing to set.', 'crawl-cove-connector' ), 404 ) );
 		}
@@ -337,6 +345,13 @@ class CrawlCove_Image_Alt {
 			'post_id'    => $op['post_id'],
 			'attachment' => $attachment,
 			'inline'     => $inline ? $inline['count'] : 0,
+			'left'       => ! $pattern ? array() : array(
+				array(
+					'where'  => 'pattern',
+					'count'  => $pattern,
+					'reason' => 'shared',
+				),
+			),
 		);
 		$write_attachment = $attachment && isset( $attachment['changed'] ) && $attachment['changed'];
 		$write_inline     = $inline && $inline['count'] > 0;

@@ -198,4 +198,16 @@ has "drift: nothing was written" "$("${WP[@]}" post get "$(id footer)" --field=p
 req POST /revert "$ADMIN" "{\"change_id\":$C2,\"force\":true}"
 check "drift: force reverts" 200 "$RESP_HTTP" '.ok' 'true' "$RESP_BODY"
 same "drift: the edit survives with the old link back" "<p>Block widget <a href=\"$OLD\">old</a></p><p>Edited.</p>" "$(widget block 21 content)"
+
+echo "-- one page: a link it shows but does not hold --"
+page_replace() { req POST /replace-urls "$1" "{\"dry_run\":true,\"changes\":[{\"post_id\":$2,\"from\":\"$OLD\",$TO,\"scope\":\"page\"}]}"; }
+page_replace "$EDITOR" "$(id page)"
+check "page: the pattern and the site-wide places are named" 200 "$RESP_HTTP" "$LEFT" '["menu=1 shared","navigation=1 shared","pattern=1 shared","template=1 shared","widget=4 shared"]' "$RESP_BODY"
+page_replace "$EDITOR" "$(id post)"
+check "page: a pattern this page does not show is not named" 200 "$RESP_HTTP" '[.[0].left[].where] | index("pattern")' 'null' "$RESP_BODY"
+page_replace "$EDITOR" "$(id draft)"
+check "page: a link in the page itself is changed, nothing else is named" 200 "$RESP_HTTP" '.[0] | [.count, .left]' '[1,[]]' "$RESP_BODY"
+"${WP[@]}" eval "wp_update_post( array( 'ID' => $(id pattern), 'post_content' => '<!-- wp:html --><img src=\"$URL/wp-content/uploads/a.png\" alt=\"\"><!-- /wp:html -->' ) );"
+req POST /image-alt "$EDITOR" "{\"changes\":[{\"url\":\"$URL/?page_id=$(id page)\",\"src\":\"$URL/wp-content/uploads/a.png\",\"alt\":\"A door\"}]}"
+check "image alt: an image in a synced pattern is refused with the reason" 200 "$RESP_HTTP" '.[0].error' 'ccc_image_not_editable' "$RESP_BODY"
 summary

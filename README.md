@@ -421,8 +421,10 @@ Reply, one item per change, in order:
 `template`, `term` (its `post_id` is minus the term id) or `widget` (its
 `post_id` is 0). `left` (since 1.0.6) lists links that were found and stay,
 per place and `reason`: `not_allowed` (this user may not edit it; an
-administrator can) or `cannot_unlink` (see `unlink` above). It is empty when
-nothing was left. For `not_allowed` it counts only what visitors can see, never
+administrator can), `cannot_unlink` (see `unlink` above) or `shared` (page
+scope only: the page itself does not hold the link, but a synced pattern it
+shows, or a menu, template or widget, does; use `scope: "site"` to change it).
+It is empty when nothing was left. For `not_allowed` it counts only what visitors can see, never
 somebody else's draft, and looks in at most 200 places. `count`
 is how many URLs changed; `count: 0` with `changed: false` is a valid answer
 (the link was not found) and logs nothing. `post_id` is present for page
@@ -474,12 +476,17 @@ Reply per item:
 ```json
 [{"index": 0, "ok": true, "dry_run": false, "post_id": 12,
   "attachment": {"id": 40, "from": "", "to": "A red front door", "changed": true},
-  "inline": 1, "change_id": 61}]
+  "inline": 1, "left": [], "change_id": 61}]
 ```
 
 `attachment` is `null` when `src` is not a media library image, or
 `{"error": "ccc_forbidden", "message"}` when the user may not edit it (the
-page is still patched). `inline` is the number of `<img>` tags changed;
+page is still patched). `inline` is the number of `<img>` tags changed.
+`left` (since 1.0.6) is `[{"where": "pattern", "count": 1, "reason": "shared"}]`
+when the page also shows the image through a synced pattern: that copy keeps
+its alt, because other pages show it too, and is edited in WordPress. When a
+pattern is the only place and the image is not in the media library, the item
+answers `ccc_image_not_editable`.
 `post_id` is 0 when `url` is a homepage or archive (attachment only). An
 image found in neither place answers `ok: false`, `ccc_image_not_found`.
 One that is not in the media library and appears in the page only where it

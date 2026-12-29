@@ -460,4 +460,30 @@ class UrlReplacerTest extends TestCase {
 		$this->assertFalse( CrawlCove_Url_Replacer::write( $t, 'newer', 'old' ), 'edited since it was read' );
 		$this->assertNull( CrawlCove_Url_Replacer::read( array( 'post_id' => 0, 'where' => 'widget', 'widget' => 'rss-3' ) ) );
 	}
+
+	public function test_a_link_the_page_shows_but_does_not_hold_is_reported() {
+		cc_add_post( 7, 'https://example.com/hello/' );
+		$GLOBALS['cc_posts'][7]['content'] = '<p>x</p>';
+		update_option( 'sidebars_widgets', array( 'footer' => array( 'block-3' ) ) );
+		update_option( 'widget_block', array( 3 => array( 'content' => '<a href="/old-page/">x</a>' ) ) );
+		$item = array( 'from' => self::OLD, 'to' => self::NEW, 'scope' => 'page', 'post_id' => 7 );
+		$res  = CrawlCove_Url_Replacer::run( array( $item ), false, 'bloo' );
+		$this->assertSame( array( 0, array( array( 'where' => 'widget', 'count' => 1, 'reason' => 'shared' ) ) ), array( $res[0]['count'], $res[0]['left'] ) );
+
+		$GLOBALS['cc_posts'][7]['content'] = '<a href="/old-page/">x</a>';
+		$res = CrawlCove_Url_Replacer::run( array( $item ), true, 'bloo' );
+		$this->assertSame( array( 1, array() ), array( $res[0]['count'], $res[0]['left'] ) );
+	}
+
+	public function test_patterns_in_follows_nesting_and_survives_a_loop() {
+		cc_add_post( 7, 'https://example.com/hello/' );
+		foreach ( array( 20, 21 ) as $id ) {
+			cc_add_post( $id, '', 'P', 'wp_block' );
+		}
+		cc_add_post( 22, 'https://example.com/x/' );
+		$GLOBALS['cc_posts'][7]['content']  = '<!-- wp:block {"ref":20} /--><!-- wp:block {"ref":22} /-->';
+		$GLOBALS['cc_posts'][20]['content'] = '<!-- wp:block {"className":"a","ref":21} /-->';
+		$GLOBALS['cc_posts'][21]['content'] = '<!-- wp:block {"ref":20} /-->';
+		$this->assertSame( array( 20, 21 ), CrawlCove_Url_Replacer::patterns_in( 7 ) );
+	}
 }
