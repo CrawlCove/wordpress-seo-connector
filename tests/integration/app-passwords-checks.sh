@@ -31,16 +31,12 @@ echo "-- Application Passwords on (harness default) --"
 if page | grep -q 'Application Passwords On'; then PASS=$((PASS+1)); echo "  ok   Tools page says Application Passwords On"; else FAIL=$((FAIL+1)); echo "  FAIL Tools page missing 'Application Passwords On'"; fi
 req GET /status "$EDITOR"
 check_http "editor GET /status is 200" 200 "$RESP_HTTP" "$RESP_BODY"
-# A wrong password while passwords are ON must never get our code. Core
-# answers incorrect_password when nothing determined the current user before
-# its priority-90 reporter ran, and a bare rest_forbidden when something did
-# (on this harness a plugin calls wp_get_current_user() at init, before
-# REST_REQUEST exists, so the failure is recorded too late to be reported).
-# Either way it is core's 401, which the app already reads as bad credentials.
+# Core finds the reason too late to report it itself on a stock site.
 req GET /status "ccc_editor:not-the-real-password"
-check "wrong password: core's own reason" 401 "$RESP_HTTP" '.code' "incorrect_password" "$RESP_BODY"
+check "wrong password: named" 401 "$RESP_HTTP" '.code' "ccc_bad_credentials" "$RESP_BODY"
+WRONG_PW="$RESP_BODY"
 req GET /status "nobody_here:abcd" ""
-check "unknown username: core's own reason" 401 "$RESP_HTTP" '.code' "invalid_username" "$RESP_BODY"
+if [[ "$RESP_BODY" == "$WRONG_PW" ]]; then PASS=$((PASS+1)); echo "  ok   unknown username: the same answer, so usernames stay private"; else FAIL=$((FAIL+1)); echo "  FAIL unknown username answers differently: $RESP_BODY"; fi
 req GET /status "" ""
 check "no login reached WordPress: said so" 401 "$RESP_HTTP" '.code' "ccc_no_credentials" "$RESP_BODY"
 

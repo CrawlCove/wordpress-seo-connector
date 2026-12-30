@@ -7,10 +7,29 @@ class ServiceTest extends TestCase {
 	private CrawlCove_Adapter $adapter;
 
 	protected function setUp(): void {
+		CrawlCove_Page_Cache::flush(); // What another test queued.
 		cc_reset_wp();
 		$this->adapter = new CrawlCove_Adapter( 'yoast', '_yoast_wpseo_title', '_yoast_wpseo_metadesc' );
 		cc_add_post( 7, 'https://example.com/hello', 'Hello' );
 		cc_add_post( 8, 'https://example.com/world', 'World' );
+	}
+
+	public function test_many_changed_posts_purge_the_site_once() {
+		foreach ( range( 1, 50 ) as $id ) {
+			CrawlCove_Page_Cache::purge_post( $id );
+			CrawlCove_Page_Cache::purge_post( $id );
+		}
+		$this->assertSame( 'reply', CrawlCove_Page_Cache::flush( 'reply' ) );
+		$this->assertCount( 50, array_keys( $GLOBALS['cc_actions'], 'litespeed_purge_post', true ) );
+
+		$GLOBALS['cc_actions'] = array();
+		foreach ( range( 1, 51 ) as $id ) {
+			CrawlCove_Page_Cache::purge_post( $id );
+		}
+		CrawlCove_Page_Cache::flush();
+		CrawlCove_Page_Cache::flush();
+		$this->assertCount( 1, array_keys( $GLOBALS['cc_actions'], 'litespeed_purge_all', true ) );
+		$this->assertNotContains( 'litespeed_purge_post', $GLOBALS['cc_actions'] );
 	}
 
 	// ── resolve_url ────────────────────────────────────────────────
@@ -204,6 +223,7 @@ class ServiceTest extends TestCase {
 		// A re-save runs the content through kses as the pushing user and
 		// strips embeds an admin added (21 Oct 2026). Meta only, never the post.
 		$this->assertSame( array(), $GLOBALS['cc_resaved'] );
+		CrawlCove_Page_Cache::flush();
 		$this->assertContains( 'litespeed_purge_post', $GLOBALS['cc_actions'] );
 		$this->assertContains( 'wpfc_clear_post_cache_by_id', $GLOBALS['cc_actions'] );
 		$this->assertContains( 'crawlcove_after_post_write', $GLOBALS['cc_actions'] );
@@ -303,6 +323,7 @@ class ServiceTest extends TestCase {
 		// function (confirmed against WP Fastest Cache's real source) — pinned
 		// here so a future edit can't silently swap one back to a
 		// function_exists() guard that would always be false.
+		CrawlCove_Page_Cache::flush();
 		$this->assertContains( 'crawlcove_after_uncached_write', $GLOBALS['cc_actions'] );
 		$this->assertContains( 'wpfc_clear_all_cache', $GLOBALS['cc_actions'] );
 		$this->assertContains( 'litespeed_purge_all', $GLOBALS['cc_actions'] );
@@ -355,6 +376,7 @@ class ServiceTest extends TestCase {
 		$this->assertSame( 'Old home title', $this->adapter->get_title( 0 ) );
 		// A revert is a real write too — same cache-purge gap as apply() would
 		// have without CrawlCove_Service::invalidate_caches_for().
+		CrawlCove_Page_Cache::flush();
 		$this->assertContains( 'crawlcove_after_uncached_write', $GLOBALS['cc_actions'] );
 	}
 
@@ -641,6 +663,7 @@ class ServiceTest extends TestCase {
 		// => 0]) was for the homepage; a negative "ID" would be nonsense to
 		// core entirely).
 		$this->assertSame( array(), $GLOBALS['cc_purged'] );
+		CrawlCove_Page_Cache::flush();
 		$this->assertContains( 'crawlcove_after_uncached_write', $GLOBALS['cc_actions'] );
 	}
 
@@ -679,6 +702,7 @@ class ServiceTest extends TestCase {
 		$done                  = CrawlCove_Change_Log::revert( $res[0]['applied']['title']['change_id'], $rankmath );
 		$this->assertTrue( $done );
 		$this->assertSame( 'Old term title', $rankmath->get_title( -5 ) );
+		CrawlCove_Page_Cache::flush();
 		$this->assertContains( 'crawlcove_after_uncached_write', $GLOBALS['cc_actions'] );
 	}
 

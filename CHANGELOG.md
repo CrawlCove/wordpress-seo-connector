@@ -12,9 +12,9 @@
   Hummingbird and Nginx Helper are now told which page changed. They cleared a
   page only when it was saved in the editor, so visitors could get the old one
   for days.
-- **A refused login says why.** Every route passes on WordPress's own reason
-  (`invalid_username`, `incorrect_password`), and answers `ccc_no_credentials`
-  when no login reached WordPress at all.
+- **A refused login says why.** Every route answers `ccc_bad_credentials` for a
+  wrong username or application password, `ccc_no_credentials` when no login
+  reached WordPress at all, and WordPress's own reason for anything else.
 - **Fix: image alt text on Elementor pages.** For an image inside a Text Editor
   or HTML widget only the page's plain copy was changed, so visitors kept the
   old alt text while the app was told it was done. The widget is changed now,

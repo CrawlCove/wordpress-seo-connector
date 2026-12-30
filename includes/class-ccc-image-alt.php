@@ -162,7 +162,11 @@ class CrawlCove_Image_Alt {
 		$edits = array();
 		$held  = 0;
 		$found = 0;
-		if ( false !== stripos( $json, 'img' ) && preg_match_all( '/"((?:[^"\\\\]++|\\\\.)*+)"/s', $json, $strings, PREG_OFFSET_CAPTURE ) ) {
+		$read  = false === stripos( $json, 'img' ) ? 0 : preg_match_all( '/"((?:[^"\\\\]++|\\\\.)*+)"/s', $json, $strings, PREG_OFFSET_CAPTURE );
+		if ( false === $read ) { // A widget of several MB is more than PCRE reads.
+			$held  = 1;
+			$found = 1;
+		} elseif ( $read ) {
 			foreach ( $strings[1] as $s ) {
 				$html = false === stripos( $s[0], 'img' ) ? null : json_decode( '"' . $s[0] . '"' );
 				if ( ! is_string( $html ) || false === stripos( $html, '<img' ) ) {
@@ -192,7 +196,7 @@ class CrawlCove_Image_Alt {
 	 * @return string
 	 */
 	private static function encode_like( $text, $was, $raw ) {
-		foreach ( array( JSON_UNESCAPED_SLASHES, JSON_UNESCAPED_UNICODE, JSON_UNESCAPED_SLASHES | JSON_UNESCAPED_UNICODE ) as $flags ) {
+		foreach ( array( 0, JSON_UNESCAPED_SLASHES, JSON_UNESCAPED_UNICODE, JSON_UNESCAPED_SLASHES | JSON_UNESCAPED_UNICODE ) as $flags ) {
 			if ( wp_json_encode( $was, $flags ) === '"' . $raw . '"' ) {
 				return substr( wp_json_encode( $text, $flags ), 1, -1 );
 			}
@@ -370,7 +374,6 @@ class CrawlCove_Image_Alt {
 
 		$places  = array(); // Rewritten texts to save, the one visitors see first.
 		$inline  = null;
-		$builder = null;
 		$pattern = 0; // Images in synced patterns, which other pages show too.
 		$seen    = 0;
 		if ( $op['post_id'] ) {
@@ -379,24 +382,21 @@ class CrawlCove_Image_Alt {
 			}
 			$content = CrawlCove_Url_Replacer::read( self::content_of( $op['post_id'] ) );
 			$inline  = self::rewrite( (string) $content, $op['forms'], $op['alt'] );
-			$data    = CrawlCove_Url_Replacer::read( self::elementor_of( $op['post_id'] ) );
+			$data    = self::elementor_shown( $op['post_id'] );
 			if ( null !== $data ) {
-				$builder = self::rewrite_elementor( $data, $op['forms'], $op['alt'] );
-				if ( $builder['count'] ) {
-					$places['elementor'] = array( self::elementor_of( $op['post_id'] ), $data, $builder );
+				// What visitors get. post_content counts for nothing on its own.
+				$copy   = $inline;
+				$inline = self::rewrite_elementor( $data, $op['forms'], $op['alt'] );
+				if ( ! $inline['found'] && $copy['found'] && ! $attachment_id ) {
+					return self::refusal( self::error( 'ccc_image_not_editable', __( 'Elementor shows that image from a widget setting, where the plugin cannot set its alt text. Edit the widget in Elementor.', 'crawl-cove-connector' ), 409 ) );
 				}
-				if ( self::elementor_renders( $op['post_id'] ) ) {
-					if ( ! $builder['found'] && $inline['found'] && ! $attachment_id ) {
-						return self::refusal( self::error( 'ccc_image_not_editable', __( 'Elementor shows that image from a widget setting, where the plugin cannot set its alt text. Edit the widget in Elementor.', 'crawl-cove-connector' ), 409 ) );
+				if ( $inline['count'] ) {
+					$places['elementor'] = array( self::elementor_of( $op['post_id'] ), $data, $inline );
+					if ( $copy['count'] ) {
+						$places['inline'] = array( self::content_of( $op['post_id'] ), (string) $content, $copy );
 					}
-					if ( ! $builder['count'] ) {
-						$inline['count'] = 0; // Only the plain copy would change.
-					}
-					$inline['found'] = $builder['found'];
-					$inline['held']  = $builder['held'];
 				}
-			}
-			if ( $inline['count'] ) {
+			} elseif ( $inline['count'] ) {
 				$places['inline'] = array( self::content_of( $op['post_id'] ), (string) $content, $inline );
 			}
 			foreach ( CrawlCove_Url_Replacer::patterns_in( $op['post_id'] ) as $id ) {
@@ -422,8 +422,7 @@ class CrawlCove_Image_Alt {
 			'dry_run'    => (bool) $dry_run,
 			'post_id'    => $op['post_id'],
 			'attachment' => $attachment,
-			// The two hold the same images, so they are not added up.
-			'inline'     => max( $inline ? $inline['count'] : 0, $builder ? $builder['count'] : 0 ),
+			'inline'     => $inline ? $inline['count'] : 0,
 			'left'       => ! $pattern ? array() : array(
 				array(
 					'where'  => 'pattern',
@@ -705,12 +704,17 @@ class CrawlCove_Image_Alt {
 	}
 
 	/**
-	 * Whether visitors get the page from Elementor's data, not post_content.
+	 * Elementor's data when visitors get the page from it, else null. An empty
+	 * layout shows post_content (its apply_builder_in_content()).
 	 *
 	 * @param int $post_id Post id.
-	 * @return bool
+	 * @return string|null
 	 */
-	private static function elementor_renders( $post_id ) {
-		return defined( 'ELEMENTOR_VERSION' ) && 'builder' === get_post_meta( $post_id, '_elementor_edit_mode', true );
+	private static function elementor_shown( $post_id ) {
+		if ( ! defined( 'ELEMENTOR_VERSION' ) || 'builder' !== get_post_meta( $post_id, '_elementor_edit_mode', true ) ) {
+			return null;
+		}
+		$data = CrawlCove_Url_Replacer::read( self::elementor_of( $post_id ) );
+		return null === $data || in_array( trim( $data ), array( '', '[]' ), true ) ? null : $data;
 	}
 }

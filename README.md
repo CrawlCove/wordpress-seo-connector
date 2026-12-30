@@ -97,13 +97,14 @@ table shows the same state with the fix (proxy: set `HTTPS` from
 `HTTP_X_FORWARDED_PROTO` in `wp-config.php`; last resort: the
 `wp_is_application_passwords_available` filter; on an HTTPS site, the
 security plugin's setting instead). A genuine bad username or
-password on a site where they ARE enabled comes back as a 401 with core's own
-code: `invalid_username`, `invalid_email` or `incorrect_password`. Core can
-only report these itself when another plugin asked for the user early, so
-since 1.0.7 the plugin passes the reason on; before, stock WordPress answered
-a bare `rest_forbidden`. A request that reaches WordPress without any login
-answers 401 `ccc_no_credentials`: when the app did send one, the web server or
-a proxy dropped the `Authorization` header.
+password on a site where they ARE enabled answers 401 `ccc_bad_credentials`
+(since 1.0.7; before, a bare `rest_forbidden`). It does not say which of the
+two is wrong, so nobody can use it to find usernames. If another plugin asked
+for the user early, core answers first with its own `invalid_username`,
+`invalid_email` or `incorrect_password`. Any other refusal keeps WordPress's
+code and message. A request that reaches WordPress without any login answers
+401 `ccc_no_credentials`: when the app did send one, the web server or a proxy
+dropped the `Authorization` header.
 
 ### Finding the REST root (do not hard-code `/wp-json/`)
 
@@ -668,7 +669,8 @@ caching plugins) that the affected page is stale:
 
 - **An ordinary post or page**: core's `clean_post_cache()`, which WP Super
   Cache, WP Rocket and Pantheon's plugin purge on, then the per-post purge of
-  every cache in the table below. The post itself
+  every cache in the table below, once per page after the last change and before the reply (the
+  whole site when a site-wide link change touched more than 50 pages). The post itself
   is never re-saved: its content and modified date stay exactly as they
   were. (Before 0.10.8 it was re-saved with `wp_update_post()`, which ran the
   body through WordPress's HTML filter as the pushing user and could delete
@@ -686,7 +688,7 @@ caching plugins) that the affected page is stale:
 | SiteGround (Speed Optimizer) | `sg_cachepress_purge_cache()` | `sg_cachepress_purge_everything()` |
 | WP Engine | `WpeCommon::purge_varnish_cache()` | the same, without a post id |
 | Kinsta | its must-use plugin's `initiate_purge()` | `purge_complete_caches()` |
-| Cloudflare's plugin (with APO on) | once per request, for all posts changed in it | the whole zone |
+| Cloudflare's plugin (with APO on) | one purge for all posts changed in the request | the whole zone |
 | Breeze (Cloudways) | `purge_post_cache` | `breeze_clear_all_cache` |
 | WP-Optimize | `WPO_Page_Cache::delete_single_post_cache()` | `purge()` |
 | Cache Enabler | `cache_enabler_clear_page_cache_by_post` | `cache_enabler_clear_site_cache` |

@@ -21,13 +21,25 @@ class AppPasswordsTest extends TestCase {
 
 	public function test_a_refused_login_passes_on_the_reason_core_found() {
 		$GLOBALS['cc_logged_in']                        = false;
-		$GLOBALS['wp_rest_application_password_status'] = new WP_Error( 'incorrect_password', '<strong>Error:</strong> The provided password is an invalid application password.' );
+		$GLOBALS['wp_rest_application_password_status'] = new WP_Error( 'application_passwords_disabled_for_user', '<strong>Error:</strong> Application passwords are not available for your account.' );
 
 		$guard = CrawlCove_App_Passwords::guard();
 
-		$this->assertSame( 'incorrect_password', $guard->get_error_code() );
+		$this->assertSame( 'application_passwords_disabled_for_user', $guard->get_error_code() );
 		$this->assertStringNotContainsString( '<', $guard->get_error_message() );
 		$this->assertSame( array( 'status' => 401 ), $guard->get_error_data() );
+	}
+
+	public function test_a_wrong_login_does_not_reveal_whether_the_user_exists() {
+		$GLOBALS['cc_logged_in'] = false;
+		$answers                 = array();
+		foreach ( array( 'invalid_username', 'invalid_email', 'incorrect_password' ) as $code ) {
+			$GLOBALS['wp_rest_application_password_status'] = new WP_Error( $code, "Core says $code" );
+			$guard     = CrawlCove_App_Passwords::guard();
+			$answers[] = $guard->get_error_code() . $guard->get_error_message();
+		}
+		$this->assertCount( 1, array_unique( $answers ) );
+		$this->assertStringStartsWith( 'ccc_bad_credentials', $answers[0] );
 	}
 
 	public function test_a_request_without_a_login_is_told_apart_from_a_wrong_one() {

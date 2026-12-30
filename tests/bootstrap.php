@@ -340,6 +340,13 @@ function get_shortcode_regex( $tagnames = null ) {
 	return '\\[(\\[?)(' . $tagregexp . ')(?![\\w-])([^\\]\\/]*(?:\\/(?!\\])[^\\]\\/]*)*?)(?:(\\/)\\]|\\](?:([^\\[]*+(?:\\[(?!\\/\\2\\])[^\\[]*+)*+)\\[\\/\\2\\])?)(\\]?)';
 }
 function apply_filters( $tag, $value ) { return $value; }
+function is_multisite() { return false; }
+function delete_post_meta_by_key( $key ) {
+	foreach ( array_keys( $GLOBALS['cc_meta'] ) as $id ) {
+		unset( $GLOBALS['cc_meta'][ $id ][ $key ] );
+	}
+	return true;
+}
 function do_action( $tag ) { $GLOBALS['cc_actions'][] = $tag; }
 
 /** Test helper: register a post with a resolvable URL. */

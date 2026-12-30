@@ -248,6 +248,9 @@ POST_ID2="$("${WPCLI[@]}" post create --post_title="Second Post" --post_status=p
 reset_log
 req POST /apply "{\"changes\":[{\"post_id\":$POST_ID,\"title\":\"Batch 1\"},{\"post_id\":$POST_ID2,\"title\":\"Batch 2\"}]}"
 expect_contains "apply(two posts): one Cloudflare purge for both" "cloudflare:$POST_ID,$POST_ID2"
+reset_log
+req POST /apply "{\"changes\":[{\"post_id\":$POST_ID,\"title\":\"Batch 3\"},{\"post_id\":$POST_ID,\"title\":\"Batch 4\"}]}"
+if [[ "$(grep -c "^kinsta:$POST_ID$" "$LOG")" == 1 ]]; then PASS=$((PASS+1)); echo "  ok   one post changed twice in a request: purged once"; else FAIL=$((FAIL+1)); echo "  FAIL one post changed twice: $(grep -c kinsta "$LOG") purges"; fi
 
 echo "-- homepage (your latest posts, post_id 0): apply triggers a full-cache purge, never clean_post_cache --"
 reset_log

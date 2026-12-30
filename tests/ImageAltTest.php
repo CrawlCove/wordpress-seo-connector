@@ -231,8 +231,10 @@ class ImageAltTest extends TestCase {
 	}
 
 	public function test_an_elementor_page_is_changed_and_reverted_with_its_plain_copy() {
+		defined( 'ELEMENTOR_VERSION' ) || define( 'ELEMENTOR_VERSION', '4.4.6' );
 		$html = '<img src="' . self::IMG . '" alt="old">';
-		$GLOBALS['cc_posts'][7]['content']         = $html;
+		$GLOBALS['cc_posts'][7]['content']         = $html . $html; // The second from a widget's own setting.
+		$GLOBALS['cc_meta'][7]['_elementor_edit_mode'] = 'builder';
 		$GLOBALS['cc_meta'][7]['_elementor_data'] = $this->elementor( $html );
 		$before = $GLOBALS['cc_meta'][7]['_elementor_data'];
 
@@ -243,6 +245,23 @@ class ImageAltTest extends TestCase {
 		$this->assertStringContainsString( 'alt="new"', get_post( 7 )->post_content );
 		$this->assertTrue( CrawlCove_Change_Log::revert( $got[0]['change_id'], null ) );
 		$this->assertSame( $before, $GLOBALS['cc_meta'][7]['_elementor_data'] );
-		$this->assertSame( $html, get_post( 7 )->post_content );
+		$this->assertSame( $html . $html, get_post( 7 )->post_content );
+	}
+
+	public function test_elementor_data_a_page_no_longer_uses_is_left_alone() {
+		$html = '<img src="' . self::IMG . '" alt="old">';
+		$GLOBALS['cc_posts'][7]['content']         = $html;
+		$GLOBALS['cc_meta'][7]['_elementor_data'] = $this->elementor( $html );
+		$before = $GLOBALS['cc_meta'][7]['_elementor_data'];
+		$got    = CrawlCove_Image_Alt::run( array( $this->item( 'new' ) ), false, 'x' );
+		$this->assertSame( 1, $got[0]['inline'] );
+		$this->assertStringContainsString( 'alt="new"', get_post( 7 )->post_content );
+		$this->assertSame( $before, $GLOBALS['cc_meta'][7]['_elementor_data'] );
+	}
+
+	public function test_a_widget_too_large_to_read_is_not_reported_as_a_missing_image() {
+		$json = $this->elementor( str_repeat( 'x\\"', 3000000 ) . '<img src="' . self::IMG . '">' );
+		$r    = CrawlCove_Image_Alt::rewrite_elementor( $json, array( self::IMG ), 'new' );
+		$this->assertSame( array( 0, true ), array( $r['count'], $r['held'] > 0 ) );
 	}
 }
