@@ -8,7 +8,7 @@ msgstr ""
 "Last-Translator: FULL NAME <EMAIL@ADDRESS>\n"
 "MIME-Version: 1.0\n"
 "PO-Revision-Date: YEAR-MO-DA HO:MI+ZONE\n"
-"POT-Creation-Date: 2026-12-30T14:21:02+00:00\n"
+"POT-Creation-Date: 2026-12-30T14:32:28+00:00\n"
 "Project-Id-Version: Crawl Cove Connector: Bulk Meta Description and SEO Title Fixes 1.0.7\n"
 "Report-Msgid-Bugs-To: https://wordpress.org/support/plugin/crawl-cove-connector\n"
 "X-Domain: crawl-cove-connector\n"
@@ -327,89 +327,103 @@ msgstr ""
 msgid "Install the <a href=\"%s\">Crawl Cove desktop app</a> on your computer, if you have not already. It is the crawler that finds the problems (titles and descriptions, links, image alt text, canonical, indexing and social tags); this plugin only applies the fixes you approve there. The app has a Free plan for crawling. Pushing fixes to WordPress needs a paid Crawl Cove plan or the free trial."
 msgstr ""
 
-#. translators: %s: link to the current user's profile page
-#: admin/class-ccc-admin.php:512
-#, php-format
-msgid "Create an <a href=\"%s\">Application Password</a> for your user (Users → Profile → Application Passwords). Name it \"Crawl Cove\"."
+#: admin/class-ccc-admin.php:510
+msgid "Create an application password for the app. WordPress asks you to approve it, then shows the password once: copy it."
 msgstr ""
 
-#: admin/class-ccc-admin.php:517
-msgid "In Crawl Cove, open the project for this site (a client on Studio and Agency), then Connections, and fill in the WordPress card: site URL, username and application password."
+#: admin/class-ccc-admin.php:513
+msgid "Create the password (opens in a new tab)"
 msgstr ""
 
-#: admin/class-ccc-admin.php:518
-msgid "Crawl, review the suggested fixes, and push the approved ones. Every push lands in the log below and can be reverted."
+#: admin/class-ccc-admin.php:515
+msgid "Switch Application Passwords on first: see the table above. Then come back here to create one for the app."
+msgstr ""
+
+#: admin/class-ccc-admin.php:519
+msgid "In Crawl Cove, open the project for this site (a client on Studio and Agency), then Connections, and fill in the WordPress card with that password and:"
 msgstr ""
 
 #: admin/class-ccc-admin.php:521
+msgid "Site URL:"
+msgstr ""
+
+#: admin/class-ccc-admin.php:523
+msgid "Username:"
+msgstr ""
+
+#: admin/class-ccc-admin.php:525
+msgid "Crawl, review the suggested fixes, and push the approved ones. Every push lands in the log below and can be reverted."
+msgstr ""
+
+#: admin/class-ccc-admin.php:528
 msgid "Change log"
 msgstr ""
 
 #. translators: %s: number of entries the change log keeps
-#: admin/class-ccc-admin.php:527
+#: admin/class-ccc-admin.php:534
 #, php-format
 msgid "The log keeps the most recent %s changes. It is full, so each new push drops the oldest entries (already-reverted ones first); dropped entries can no longer be reverted from here."
 msgstr ""
 
-#: admin/class-ccc-admin.php:534
+#: admin/class-ccc-admin.php:541
 msgid "No changes pushed yet."
 msgstr ""
 
 #. translators: 1: first row number shown, 2: last row number shown, 3: total number of logged changes
-#: admin/class-ccc-admin.php:541
+#: admin/class-ccc-admin.php:548
 #, php-format
 msgid "Showing changes %1$s to %2$s of %3$s."
 msgstr ""
 
-#: admin/class-ccc-admin.php:567
+#: admin/class-ccc-admin.php:574
 msgid "When"
 msgstr ""
 
-#: admin/class-ccc-admin.php:568
+#: admin/class-ccc-admin.php:575
 msgid "Post"
 msgstr ""
 
-#: admin/class-ccc-admin.php:569
+#: admin/class-ccc-admin.php:576
 msgid "Field"
 msgstr ""
 
-#: admin/class-ccc-admin.php:570
+#: admin/class-ccc-admin.php:577
 msgid "Before"
 msgstr ""
 
-#: admin/class-ccc-admin.php:571
+#: admin/class-ccc-admin.php:578
 msgid "After"
 msgstr ""
 
-#: admin/class-ccc-admin.php:572
+#: admin/class-ccc-admin.php:579
 msgid "By"
 msgstr ""
 
-#: admin/class-ccc-admin.php:583
+#: admin/class-ccc-admin.php:590
 msgid "Site setting"
 msgstr ""
 
 #. translators: %d: number of posts, Elementor layouts and menu items the change edited
-#: admin/class-ccc-admin.php:595
+#: admin/class-ccc-admin.php:602
 #, php-format
 msgid "Links in %d place"
 msgid_plural "Links in %d places"
 msgstr[0] ""
 msgstr[1] ""
 
-#: admin/class-ccc-admin.php:598
+#: admin/class-ccc-admin.php:605
 msgid "Homepage"
 msgstr ""
 
-#: admin/class-ccc-admin.php:621
+#: admin/class-ccc-admin.php:628
 msgid "replaced by a later change"
 msgstr ""
 
-#: admin/class-ccc-admin.php:628
+#: admin/class-ccc-admin.php:635
 msgid "Revert"
 msgstr ""
 
-#: admin/class-ccc-admin.php:631
+#: admin/class-ccc-admin.php:638
 msgid "reverted"
 msgstr ""
 
@@ -418,7 +432,7 @@ msgid "Rank Math is active but not set up, so it adds nothing to your pages yet.
 msgstr ""
 
 #: includes/class-ccc-app-passwords.php:80
-msgid "WordPress does not accept this username with this application password. Use the Username shown under Users, Profile, and an application password made there, not the password you log in with."
+msgid "WordPress does not accept this username with this application password. Use the Username shown under Users, Profile, and an application password made there, not the password you log in with. If both are right, a security plugin may not allow application passwords for this user."
 msgstr ""
 
 #: includes/class-ccc-app-passwords.php:85

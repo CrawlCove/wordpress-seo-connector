@@ -900,6 +900,32 @@ class CrawlCove_Adapter {
 	}
 
 	/**
+	 * Make Yoast serve pushed post values now. It rebuilds the indexables of
+	 * posts whose meta changed after the request's last hook, so a visit just
+	 * after our cache purge would store the page with the old title again.
+	 *
+	 * @param int[] $post_ids Posts changed in this request.
+	 */
+	public static function finish_yoast_posts( array $post_ids ) {
+		$watcher_class = 'Yoast\\WP\\SEO\\Integrations\\Watchers\\Indexable_Post_Meta_Watcher';
+		if ( ! function_exists( 'YoastSEO' ) || ! class_exists( $watcher_class ) ) {
+			return;
+		}
+		try {
+			$watcher = YoastSEO()->classes->get( $watcher_class );
+			if ( ! is_callable( array( $watcher, 'update_indexables' ) ) || ! is_callable( array( $watcher, 'remove_post_id' ) ) ) {
+				return;
+			}
+			$watcher->update_indexables();
+			foreach ( $post_ids as $post_id ) {
+				$watcher->remove_post_id( $post_id ); // Done, so not once more at the end.
+			}
+		} catch ( \Throwable $e ) {
+			return; // The value is saved; Yoast rebuilds at the end as usual.
+		}
+	}
+
+	/**
 	 * A term's taxonomy, needed by Yoast's per-term storage (keyed
 	 * `[taxonomy][term_id]`, unlike Rank Math's plain term meta which needs
 	 * no taxonomy to read/write). '' if the term id does not resolve to a

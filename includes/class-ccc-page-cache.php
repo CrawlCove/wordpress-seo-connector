@@ -26,9 +26,9 @@ class CrawlCove_Page_Cache {
 
 	/**
 	 * A site-wide link change can touch more pages than this; the whole site
-	 * is purged then. No other request changes more than 50.
+	 * is purged then. No other request changes more: 50 images with their pages.
 	 */
-	const MAX_POSTS = 50;
+	const MAX_POSTS = 100;
 
 	/**
 	 * Posts to purge.
@@ -85,6 +85,9 @@ class CrawlCove_Page_Cache {
 		$all         = self::$all;
 		self::$posts = array();
 		self::$all   = false;
+		if ( $posts ) {
+			CrawlCove_Adapter::finish_yoast_posts( $posts );
+		}
 		if ( $all || count( $posts ) > self::MAX_POSTS ) {
 			self::flush_site();
 			return $response;
@@ -123,15 +126,21 @@ class CrawlCove_Page_Cache {
 				function () use ( $post_id ) {
 					// WP Rocket purges a post on clean_post_cache only once per
 					// request, so not after the last of several changes.
-					if ( function_exists( 'rocket_clean_files' ) ) {
-						rocket_clean_files( get_permalink( $post_id ) );
+					$url = get_permalink( $post_id );
+					if ( ! function_exists( 'rocket_clean_files' ) || ! function_exists( 'rocket_clean_home' ) ) {
+						return;
+					}
+					if ( self::is_home( $url ) ) {
+						rocket_clean_home(); // The other call would delete every page's file under this address.
+					} else {
+						rocket_clean_files( $url );
 					}
 				},
 				function () use ( $post_id ) {
 					// SiteGround.
 					$url = get_permalink( $post_id );
 					$sg  = array( 'SiteGround_Optimizer\\Supercacher\\Supercacher', 'get_instance' );
-					if ( untrailingslashit( $url ) === home_url() && is_callable( $sg ) ) {
+					if ( self::is_home( $url ) && is_callable( $sg ) ) {
 						// The call below would clear every page under the homepage's address.
 						call_user_func( $sg )->purge_index_cache();
 					} elseif ( function_exists( 'sg_cachepress_purge_cache' ) ) {
@@ -290,6 +299,16 @@ class CrawlCove_Page_Cache {
 				continue;
 			}
 		}
+	}
+
+	/**
+	 * Whether this is the address of the homepage (a static front page's).
+	 *
+	 * @param string $url Page URL.
+	 * @return bool
+	 */
+	private static function is_home( $url ) {
+		return untrailingslashit( $url ) === untrailingslashit( home_url() );
 	}
 
 	/**

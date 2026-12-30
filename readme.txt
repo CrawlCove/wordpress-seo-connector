@@ -39,8 +39,8 @@ Sign-in uses WordPress core **Application Passwords**, so the plugin stores no p
 == Installation ==
 
 1. Download `crawl-cove-connector.zip` from the latest GitHub release at https://github.com/CrawlCove/wordpress-seo-connector/releases/latest, then in your WordPress admin go to Plugins → Add Plugin → Upload Plugin, choose the zip and activate it. Or install it from the wordpress.org directory: search for "Crawl Cove Connector" under Plugins → Add Plugin, and updates then arrive under Plugins → Updates.
-2. Create an Application Password: Users → Profile → Application Passwords → "Crawl Cove".
-3. In the [Crawl Cove desktop app](https://crawlcove.com/download?utm_source=wordpress-plugin&utm_medium=referral&utm_campaign=wporg-readme), open the project for this site (a client on Studio and Agency), then Connections, and fill in the WordPress card: site URL, username and application password.
+2. Go to Tools → Crawl Cove and press "Create the password". WordPress asks you to approve it, then shows an application password once: copy it.
+3. In the [Crawl Cove desktop app](https://crawlcove.com/download?utm_source=wordpress-plugin&utm_medium=referral&utm_campaign=wporg-readme), open the project for this site (a client on Studio and Agency), then Connections, and fill in the WordPress card with that password and the site URL and username shown on the same Tools page.
 4. Crawl, review the suggested fixes, and push the approved ones: one at a time, or every open title and description finding at once from the Findings list. Review or revert them any time under Tools → Crawl Cove.
 
 == Frequently Asked Questions ==
@@ -105,9 +105,10 @@ Deleting the plugin (Plugins → Delete) removes everything it stored, including
 == Changelog ==
 
 = 1.0.7 =
-* Fix: pushed changes show up at once on SiteGround, WP Engine, Kinsta, Cloudways and Cloudflare caches, and with WP-Optimize, Cache Enabler, Hummingbird and Nginx Helper.
+* Feature: Tools → Crawl Cove creates the application password with one button.
+* Fix: nine more page caches show a pushed change at once, SiteGround, WP Engine, Kinsta and Cloudflare among them.
 * Fix: image alt text inside Elementor text and HTML widgets is changed, with undo.
-* Fix: when Rank Math's setup is not finished, or a login is refused, the app is told why.
+* Fix: the app is told when Rank Math's setup is not finished, or why a login is refused.
 
 = 1.0.6 =
 * Feature: a link fix for the whole site also reaches footers, widgets, synced patterns and category descriptions.

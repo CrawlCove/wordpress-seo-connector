@@ -15,15 +15,15 @@ class ServiceTest extends TestCase {
 	}
 
 	public function test_many_changed_posts_purge_the_site_once() {
-		foreach ( range( 1, 50 ) as $id ) {
+		foreach ( range( 1, 100 ) as $id ) {
 			CrawlCove_Page_Cache::purge_post( $id );
 			CrawlCove_Page_Cache::purge_post( $id );
 		}
 		$this->assertSame( 'reply', CrawlCove_Page_Cache::flush( 'reply' ) );
-		$this->assertCount( 50, array_keys( $GLOBALS['cc_actions'], 'litespeed_purge_post', true ) );
+		$this->assertCount( 100, array_keys( $GLOBALS['cc_actions'], 'litespeed_purge_post', true ) );
 
 		$GLOBALS['cc_actions'] = array();
-		foreach ( range( 1, 51 ) as $id ) {
+		foreach ( range( 1, 101 ) as $id ) {
 			CrawlCove_Page_Cache::purge_post( $id );
 		}
 		CrawlCove_Page_Cache::flush();

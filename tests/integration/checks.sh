@@ -278,4 +278,31 @@ if [[ "$CCC_ADAPTER" == rankmath ]]; then
   check "setup skipped: revert ok" 200 "$RESP_HTTP" '.ok' 'true' "$RESP_BODY"
 fi
 
+if [[ "$CCC_ADAPTER" == yoast ]]; then
+  echo "-- Yoast already has the new title when the caches are purged, or a visit right then caches the old one --"
+  PROBE="$CCC_SITE/wp-content/mu-plugins/ccc-yoast-probe.php"
+  cat > "$PROBE" <<'PHP'
+<?php
+add_action( 'litespeed_purge_post', function ( $id ) {
+	global $wpdb;
+	$title = $wpdb->get_var( $wpdb->prepare( "SELECT title FROM {$wpdb->prefix}yoast_indexable WHERE object_type = 'post' AND object_id = %d", $id ) );
+	file_put_contents( ABSPATH . 'yoast-probe.txt', $title );
+} );
+add_action( 'wpseo_save_indexable', function ( $indexable ) {
+	file_put_contents( ABSPATH . 'yoast-saves.txt', $indexable->object_type . "\n", FILE_APPEND );
+} );
+PHP
+  curl -s -o /dev/null "$CCC_URL/?p=$CCC_POST_EDITOR"
+  : > "$CCC_SITE/yoast-saves.txt"
+  req POST /apply "$EDITOR" "{\"changes\":[{\"post_id\":$CCC_POST_EDITOR,\"title\":\"Purge order title\"}]}"
+  CID="$(echo "$RESP_BODY" | jq -r '.[0].applied.title.change_id')"
+  AT_PURGE="$(cat "$CCC_SITE/yoast-probe.txt" 2>/dev/null)"
+  if [[ "$AT_PURGE" == "Purge order title" ]]; then PASS=$((PASS+1)); echo "  ok   apply: Yoast's stored title is the new one at the purge"; else FAIL=$((FAIL+1)); echo "  FAIL apply: at the purge Yoast still has [$AT_PURGE]"; fi
+  sleep 1 # Yoast's own rebuild runs after the reply.
+  echo "       indexable saves for one push: $(grep -c '^post$' "$CCC_SITE/yoast-saves.txt")"
+  req POST /revert "$EDITOR" "{\"change_id\":$CID}"
+  if [[ "$(cat "$CCC_SITE/yoast-probe.txt")" != "Purge order title" ]]; then PASS=$((PASS+1)); echo "  ok   revert: Yoast's stored title is the old one at the purge"; else FAIL=$((FAIL+1)); echo "  FAIL revert: at the purge Yoast still has the pushed title"; fi
+  rm -f "$PROBE" "$CCC_SITE/yoast-probe.txt" "$CCC_SITE/yoast-saves.txt"
+fi
+
 summary

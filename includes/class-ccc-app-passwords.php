@@ -76,8 +76,8 @@ class CrawlCove_App_Passwords {
 		if ( is_wp_error( $refused ) ) {
 			// One answer for these: telling them apart would let anybody find
 			// out which usernames exist, also on a site that hides it.
-			if ( in_array( $refused->get_error_code(), array( 'invalid_username', 'invalid_email', 'incorrect_password' ), true ) ) {
-				return new WP_Error( 'ccc_bad_credentials', __( 'WordPress does not accept this username with this application password. Use the Username shown under Users, Profile, and an application password made there, not the password you log in with.', 'crawl-cove-connector' ), array( 'status' => 401 ) );
+			if ( in_array( $refused->get_error_code(), array( 'invalid_username', 'invalid_email', 'incorrect_password', 'application_passwords_disabled_for_user' ), true ) ) {
+				return new WP_Error( 'ccc_bad_credentials', __( 'WordPress does not accept this username with this application password. Use the Username shown under Users, Profile, and an application password made there, not the password you log in with. If both are right, a security plugin may not allow application passwords for this user.', 'crawl-cove-connector' ), array( 'status' => 401 ) );
 			}
 			return new WP_Error( $refused->get_error_code(), wp_strip_all_tags( $refused->get_error_message() ), array( 'status' => 401 ) );
 		}

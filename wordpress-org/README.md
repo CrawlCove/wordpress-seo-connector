@@ -20,7 +20,8 @@ repo and gated behind a human-only wordpress.org account.
   date and time on two lines), and 1 Dec 2026 as Harbour Bakery, the same
   made-up site as screenshot-2, on https://harbourbakery.co.uk with pretty
   permalinks (review: the listing showed 127.0.0.1:8987), and 13 Dec 2026 on
-  WP 7.2 with the 1.0.4 setup step 3 that names the project (review #477).
+  WP 7.2 with the 1.0.4 setup step 3 that names the project (review #477),
+  and 30 Dec 2026 with the 1.0.7 "Create the password" button.
   Regenerate whenever the Tools page changes.
 - `screenshot-2.png`: the desktop app's Push to WordPress panel after a
   meta description push (app ticket #391, 17 Nov 2026). It is an app-side

@@ -12,8 +12,14 @@
   Hummingbird and Nginx Helper are now told which page changed. They cleared a
   page only when it was saved in the editor, so visitors could get the old one
   for days. Each page is cleared once per push, before the app gets its reply.
+- **Yoast SEO: a cache no longer stores the old title right after a push.** Yoast
+  updates its own copy of the title at the very end of a request, after the
+  cache was cleared. It is now updated before that.
+- **One button to connect.** Tools → Crawl Cove opens WordPress's own approval
+  screen for the application password, with the name filled in, and shows the
+  site URL and username to enter in the app.
 - **A refused login says why.** Every route answers `ccc_bad_credentials` for a
-  wrong username or application password, `ccc_no_credentials` when no login
+  wrong username or application password (one answer, so usernames stay private), `ccc_no_credentials` when no login
   reached WordPress at all, and WordPress's own reason for anything else.
 - **Fix: image alt text on Elementor pages.** For an image inside a Text Editor
   or HTML widget only the page's plain copy was changed, so visitors kept the

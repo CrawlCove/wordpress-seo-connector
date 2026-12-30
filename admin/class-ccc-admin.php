@@ -506,15 +506,22 @@ class CrawlCove_Admin {
 				?>
 				</li>
 				<li>
-				<?php
-					printf(
-						/* translators: %s: link to the current user's profile page */
-						wp_kses( __( 'Create an <a href="%s">Application Password</a> for your user (Users → Profile → Application Passwords). Name it "Crawl Cove".', 'crawl-cove-connector' ), array( 'a' => array( 'href' => array() ) ) ),
-						esc_url( admin_url( 'profile.php#application-passwords-section' ) )
-					);
-				?>
+				<?php if ( CrawlCove_App_Passwords::available() ) : ?>
+					<?php esc_html_e( 'Create an application password for the app. WordPress asks you to approve it, then shows the password once: copy it.', 'crawl-cove-connector' ); ?>
+					<br>
+					<?php // WordPress's own screen for this, since 5.6. A new tab, as step 3 is needed next to it. ?>
+					<a class="button" style="margin:6px 0" target="_blank" rel="noopener" href="<?php echo esc_url( admin_url( 'authorize-application.php?app_name=Crawl+Cove' ) ); ?>"><?php esc_html_e( 'Create the password (opens in a new tab)', 'crawl-cove-connector' ); ?></a>
+				<?php else : ?>
+					<?php esc_html_e( 'Switch Application Passwords on first: see the table above. Then come back here to create one for the app.', 'crawl-cove-connector' ); ?>
+				<?php endif; ?>
 				</li>
-				<li><?php esc_html_e( 'In Crawl Cove, open the project for this site (a client on Studio and Agency), then Connections, and fill in the WordPress card: site URL, username and application password.', 'crawl-cove-connector' ); ?></li>
+				<li>
+					<?php esc_html_e( 'In Crawl Cove, open the project for this site (a client on Studio and Agency), then Connections, and fill in the WordPress card with that password and:', 'crawl-cove-connector' ); ?>
+					<br>
+					<?php esc_html_e( 'Site URL:', 'crawl-cove-connector' ); ?> <code><?php echo esc_html( home_url( '/' ) ); ?></code>
+					<br>
+					<?php esc_html_e( 'Username:', 'crawl-cove-connector' ); ?> <code><?php echo esc_html( wp_get_current_user()->user_login ); ?></code>
+				</li>
 				<li><?php esc_html_e( 'Crawl, review the suggested fixes, and push the approved ones. Every push lands in the log below and can be reverted.', 'crawl-cove-connector' ); ?></li>
 			</ol>
 
