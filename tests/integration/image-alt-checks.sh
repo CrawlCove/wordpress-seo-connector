@@ -205,6 +205,14 @@ req POST /image-alt "$EDITOR" "{\"changes\":[{\"url\":\"$URL/?page_id=$E2\",\"sr
 check "image widget with an outside image: refused, not reported as done" 200 "$RESP_HTTP" '.[0].error' 'ccc_image_not_editable' "$RESP_BODY"
 same "image widget with an outside image: the plain copy is untouched" "$E2_COPY" "$(md5of "$E2")"
 
+E3="$(el_page "Back to the block editor" "array( 'id' => 'e4', 'elType' => 'widget', 'widgetType' => 'html', 'settings' => array( 'html' => '<img src=\"$OUT_SRC\" alt=\"old\">' ), 'elements' => array() )" "<img src=\"$OUT_SRC\" alt=\"old\">")"
+"${WP[@]}" post meta delete "$E3" _elementor_edit_mode >/dev/null
+E3_DATA="$(el_data "$E3")"
+req POST /image-alt "$EDITOR" "{\"changes\":[{\"url\":\"$URL/?page_id=$E3\",\"src\":\"$OUT_SRC\",\"alt\":\"Plain door\"}]}"
+check "a page Elementor no longer shows: ok, one image" 200 "$RESP_HTTP" '.[0] | [.ok, .inline]' '[true,1]' "$RESP_BODY"
+has "a page Elementor no longer shows: the served page has the new alt" "$(all_imgs "$E3")" 'alt="Plain door"'
+same "a page Elementor no longer shows: its old layout is untouched" "$E3_DATA" "$(el_data "$E3")"
+
 echo "-- decorative, then a hand edit --"
 "${WP[@]}" post meta update "$IMG_ID" _wp_attachment_image_alt "Old" >/dev/null
 req POST /image-alt "$EDITOR" "{\"changes\":[{\"url\":\"$URL/?page_id=$P1\",\"src\":\"$MEDIUM\",\"alt\":\"\"}]}"

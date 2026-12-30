@@ -118,6 +118,10 @@ add_action( 'wpfc_clear_all_cache', function () {
 
 add_action( 'litespeed_purge_post', function ( \$post_id ) {
 	ccc_probe_log( "litespeed_purge_post:\$post_id" );
+	// LiteSpeed purges with a response header, so a purge after the reply is lost.
+	if ( ! headers_sent() ) {
+		header( "X-Probe-Purge: \$post_id" );
+	}
 } );
 
 add_action( 'wpfc_clear_post_cache_by_id', function ( \$comment_id, \$post_id ) {
@@ -251,6 +255,21 @@ expect_contains "apply(two posts): one Cloudflare purge for both" "cloudflare:$P
 reset_log
 req POST /apply "{\"changes\":[{\"post_id\":$POST_ID,\"title\":\"Batch 3\"},{\"post_id\":$POST_ID,\"title\":\"Batch 4\"}]}"
 if [[ "$(grep -c "^kinsta:$POST_ID$" "$LOG")" == 1 ]]; then PASS=$((PASS+1)); echo "  ok   one post changed twice in a request: purged once"; else FAIL=$((FAIL+1)); echo "  FAIL one post changed twice: $(grep -c kinsta "$LOG") purges"; fi
+
+echo "-- the purge goes out with the reply, not after it (LiteSpeed sends it as a header) --"
+sent_with() { # label, headers
+  if grep -qi "^x-probe-purge: $POST_ID" <<<"$2"; then PASS=$((PASS+1)); echo "  ok   $1"; else FAIL=$((FAIL+1)); echo "  FAIL $1: $2"; fi
+}
+# 50 changes: a shorter reply waits in PHP's output buffer and would hide a late purge.
+FIFTY="$(jq -nc --argjson id "$POST_ID" '{changes: [range(50) | {post_id: $id, title: "Header \(.)"}]}')"
+sent_with "apply: the purge header is in the reply" "$(curl -s -D - -o "$SITE/reply.json" -u "ccc_editor:$EDITOR_PW" -H 'Content-Type: application/json' -d "$FIFTY" "$URL/?rest_route=/crawlcove/v1/apply")"
+CHANGE_ID="$(jq -r '.[49].applied.title.change_id' "$SITE/reply.json")"
+JAR="$SITE/jar.txt"
+curl -s -o /dev/null -c "$JAR" -b "wordpress_test_cookie=WP%20Cookie%20check" --data-urlencode "log=admin" --data-urlencode "pwd=admin" -d testcookie=1 "$URL/wp-login.php"
+NONCE="$(curl -s -b "$JAR" "$URL/wp-admin/tools.php?page=crawl-cove-connector" | tr '\n\t' '  ' | grep -oE "<form[^>]*>([^<]|<[^/]|</[^f])*</form>" | grep -E "name=\"change_id\" value=\"$CHANGE_ID\"" | grep -oE 'name="_wpnonce" value="[^"]*"' | head -1 | cut -d'"' -f4)"
+UNDO="$(curl -s -D - -o /dev/null -b "$JAR" -d action=crawlcove_revert -d "change_id=$CHANGE_ID" -d "_wpnonce=$NONCE" "$URL/wp-admin/admin-post.php")"
+sent_with "Tools page Revert: the purge header is in the redirect" "$UNDO"
+if grep -q "crawlcove_notice=reverted" <<<"$UNDO"; then PASS=$((PASS+1)); echo "  ok   Tools page Revert: reverted"; else FAIL=$((FAIL+1)); echo "  FAIL Tools page Revert: $UNDO"; fi
 
 echo "-- homepage (your latest posts, post_id 0): apply triggers a full-cache purge, never clean_post_cache --"
 reset_log
