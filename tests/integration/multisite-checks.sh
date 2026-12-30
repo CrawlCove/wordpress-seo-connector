@@ -94,6 +94,7 @@ log "creating a subsite"
 
 log "activating crawl-cove-connector + Rank Math on the SUBSITE ONLY (not network-wide)"
 "${WPCLI[@]}" plugin activate crawl-cove-connector seo-by-rank-math --url="$SUBSITE_URL" --path="$SITE" --quiet
+"${WPCLI[@]}" option update rank_math_registration_skip 1 --url="$SUBSITE_URL" --path="$SITE" --quiet # Its setup, or /apply is refused.
 
 log "editor user + application password (on the subsite)"
 "${WPCLI[@]}" user create ccceditor editor@example.com --role=editor --user_pass=editor-pass --url="$SUBSITE_URL" --path="$SITE" --quiet

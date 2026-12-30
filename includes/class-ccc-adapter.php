@@ -100,6 +100,26 @@ class CrawlCove_Adapter {
 	}
 
 	/**
+	 * Why the active SEO plugin would keep a change off the pages, if it would.
+	 *
+	 * Rank Math does not load its front end until its setup is finished or
+	 * skipped (rank-math.php init_frontend()), so everything saved for it is
+	 * stored and nobody sees it.
+	 *
+	 * @return WP_Error|null
+	 */
+	public function problem() {
+		if ( 'rankmath' !== $this->id || ! is_callable( array( 'RankMath\\Helper', 'is_invalid_registration' ) ) || ! \RankMath\Helper::is_invalid_registration() ) {
+			return null;
+		}
+		return new WP_Error(
+			'ccc_seo_plugin_not_set_up',
+			__( 'Rank Math is active but not set up, so it adds nothing to your pages yet. Finish or skip its setup in WordPress, then push again.', 'crawl-cove-connector' ),
+			array( 'status' => 409 )
+		);
+	}
+
+	/**
 	 * Currently stored SEO title override ('' = plugin default template).
 	 *
 	 * @param int    $post_id Post id, or CrawlCove_Service::HOME_ID for the homepage.

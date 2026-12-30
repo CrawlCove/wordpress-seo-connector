@@ -267,6 +267,7 @@ echo "-- an adapter with no Polylang integration says so explicitly --"
 unzip -q "$CACHE/rankmath.zip" -d "$SITE/wp-content/plugins" 2>/dev/null || true
 if [[ -f "$CACHE/rankmath.zip" ]]; then
   "${WPCLI[@]}" plugin activate seo-by-rank-math --path="$SITE" --quiet
+  "${WPCLI[@]}" option update rank_math_registration_skip 1 --path="$SITE" --quiet # Its setup, or /apply is refused.
   req POST /apply "{\"changes\":[{\"post_id\":0,\"lang\":\"fr\",\"title\":\"X\"}]}"
   check "apply: Rank Math has no per-language homepage storage — explicit ccc_language_unsupported, not a silent shared-value write" 200 "$RESP_HTTP" '.[0].error' 'ccc_language_unsupported' "$RESP_BODY"
   req POST /resolve "{\"urls\":[\"$URL/\"]}"

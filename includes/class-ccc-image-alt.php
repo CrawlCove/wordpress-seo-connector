@@ -6,7 +6,9 @@
  * (`_wp_attachment_image_alt`, which new insertions, galleries and page
  * builders such as Elementor read) and the `alt` attribute of the matching
  * <img> tags already in that page's content (which is what the page serves
- * for every image inserted before the change). An empty alt marks the image
+ * for every image inserted before the change). On a page Elementor renders,
+ * that content is `_elementor_data`; post_content is only its plain copy, so
+ * it counts for nothing there on its own. An empty alt marks the image
  * decorative and is written as alt="", never dropped.
  *
  * The content patch goes through CrawlCove_Url_Replacer's splices, so a revert
@@ -144,6 +146,58 @@ class CrawlCove_Image_Alt {
 		$result['held']  = $held;
 		$result['found'] = $found;
 		return $result;
+	}
+
+	/**
+	 * The same as rewrite() for Elementor's data: JSON whose text and HTML
+	 * widgets hold their markup as strings. Each string is decoded, rewritten
+	 * as HTML and encoded again, so quotes in the alt cannot end the string.
+	 *
+	 * @param string $json  _elementor_data.
+	 * @param array  $forms The image URL's matching forms.
+	 * @param string $alt   New alt (plain text).
+	 * @return array As rewrite().
+	 */
+	public static function rewrite_elementor( $json, array $forms, $alt ) {
+		$edits = array();
+		$held  = 0;
+		$found = 0;
+		if ( false !== stripos( $json, 'img' ) && preg_match_all( '/"((?:[^"\\\\]++|\\\\.)*+)"/s', $json, $strings, PREG_OFFSET_CAPTURE ) ) {
+			foreach ( $strings[1] as $s ) {
+				$html = false === stripos( $s[0], 'img' ) ? null : json_decode( '"' . $s[0] . '"' );
+				if ( ! is_string( $html ) || false === stripos( $html, '<img' ) ) {
+					continue;
+				}
+				$r      = self::rewrite( $html, $forms, $alt );
+				$held  += $r['held'];
+				$found += $r['found'];
+				if ( $r['count'] ) {
+					$edits[] = array( $s[1], strlen( $s[0] ), self::encode_like( $r['text'], $html, $s[0] ), $r['count'] );
+				}
+			}
+		}
+		$result          = CrawlCove_Url_Replacer::splice( $json, $edits, 0 );
+		$result['held']  = $held;
+		$result['found'] = $found;
+		return $result;
+	}
+
+	/**
+	 * Text as the inside of a JSON string, escaped the way $raw is, so that
+	 * the undo record holds the changed alt and not the whole widget.
+	 *
+	 * @param string $text New text.
+	 * @param string $was  Old text.
+	 * @param string $raw  Old text as stored.
+	 * @return string
+	 */
+	private static function encode_like( $text, $was, $raw ) {
+		foreach ( array( JSON_UNESCAPED_SLASHES, JSON_UNESCAPED_UNICODE, JSON_UNESCAPED_SLASHES | JSON_UNESCAPED_UNICODE ) as $flags ) {
+			if ( wp_json_encode( $was, $flags ) === '"' . $raw . '"' ) {
+				return substr( wp_json_encode( $text, $flags ), 1, -1 );
+			}
+		}
+		return substr( wp_json_encode( $text ), 1, -1 );
 	}
 
 	/**
@@ -314,7 +368,9 @@ class CrawlCove_Image_Alt {
 			}
 		}
 
+		$places  = array(); // Rewritten texts to save, the one visitors see first.
 		$inline  = null;
+		$builder = null;
 		$pattern = 0; // Images in synced patterns, which other pages show too.
 		$seen    = 0;
 		if ( $op['post_id'] ) {
@@ -323,6 +379,26 @@ class CrawlCove_Image_Alt {
 			}
 			$content = CrawlCove_Url_Replacer::read( self::content_of( $op['post_id'] ) );
 			$inline  = self::rewrite( (string) $content, $op['forms'], $op['alt'] );
+			$data    = CrawlCove_Url_Replacer::read( self::elementor_of( $op['post_id'] ) );
+			if ( null !== $data ) {
+				$builder = self::rewrite_elementor( $data, $op['forms'], $op['alt'] );
+				if ( $builder['count'] ) {
+					$places['elementor'] = array( self::elementor_of( $op['post_id'] ), $data, $builder );
+				}
+				if ( self::elementor_renders( $op['post_id'] ) ) {
+					if ( ! $builder['found'] && $inline['found'] && ! $attachment_id ) {
+						return self::refusal( self::error( 'ccc_image_not_editable', __( 'Elementor shows that image from a widget setting, where the plugin cannot set its alt text. Edit the widget in Elementor.', 'crawl-cove-connector' ), 409 ) );
+					}
+					if ( ! $builder['count'] ) {
+						$inline['count'] = 0; // Only the plain copy would change.
+					}
+					$inline['found'] = $builder['found'];
+					$inline['held']  = $builder['held'];
+				}
+			}
+			if ( $inline['count'] ) {
+				$places['inline'] = array( self::content_of( $op['post_id'] ), (string) $content, $inline );
+			}
 			foreach ( CrawlCove_Url_Replacer::patterns_in( $op['post_id'] ) as $id ) {
 				$in       = self::rewrite( (string) CrawlCove_Url_Replacer::read( self::content_of( $id ) ), $op['forms'], $op['alt'] );
 				$pattern += $in['count'] + $in['held'];
@@ -337,7 +413,7 @@ class CrawlCove_Image_Alt {
 		if ( ! $attachment_id && ! $found_inline ) {
 			return self::refusal( self::error( 'ccc_image_not_found', __( 'That image is neither in the media library nor in this page\'s content, so there is nothing to set.', 'crawl-cove-connector' ), 404 ) );
 		}
-		if ( ! $attachment_id && $inline && 0 === $inline['count'] && $inline['held'] > 0 ) {
+		if ( ! $attachment_id && ! $places && $inline && $inline['held'] > 0 ) {
 			return self::refusal( self::error( 'ccc_image_not_editable', __( 'That image appears in this page only inside a shortcode, an attribute, a script or a comment, where the plugin cannot safely set its alt. Edit it in WordPress.', 'crawl-cove-connector' ), 409 ) );
 		}
 
@@ -346,7 +422,8 @@ class CrawlCove_Image_Alt {
 			'dry_run'    => (bool) $dry_run,
 			'post_id'    => $op['post_id'],
 			'attachment' => $attachment,
-			'inline'     => $inline ? $inline['count'] : 0,
+			// The two hold the same images, so they are not added up.
+			'inline'     => max( $inline ? $inline['count'] : 0, $builder ? $builder['count'] : 0 ),
 			'left'       => ! $pattern ? array() : array(
 				array(
 					'where'  => 'pattern',
@@ -356,9 +433,19 @@ class CrawlCove_Image_Alt {
 			),
 		);
 		$write_attachment = $attachment && isset( $attachment['changed'] ) && $attachment['changed'];
-		$write_inline     = $inline && $inline['count'] > 0;
-		if ( $dry_run || ( ! $write_attachment && ! $write_inline ) ) {
+		if ( $dry_run || ( ! $write_attachment && ! $places ) ) {
 			return $result;
+		}
+		$logged = array(
+			'inline'    => null,
+			'elementor' => null,
+		);
+		foreach ( $places as $key => $p ) {
+			$logged[ $key ] = $p[0] + array(
+				'count'   => $p[2]['count'],
+				'hash'    => md5( $p[2]['text'] ),
+				'splices' => $p[2]['splices'],
+			);
 		}
 
 		// Logged before anything is written: no undo record, no change.
@@ -371,27 +458,29 @@ class CrawlCove_Image_Alt {
 				'from'       => $write_attachment ? $attachment['from'] : '',
 				'to'         => $op['alt'],
 				'attachment' => $write_attachment ? $attachment_id : 0,
-				'inline'     => ! $write_inline ? null : array(
-					'post_id' => $op['post_id'],
-					'where'   => 'content',
-					'count'   => $inline['count'],
-					'hash'    => md5( $inline['text'] ),
-					'splices' => $inline['splices'],
-				),
-			),
+			) + $logged,
 			$source
 		);
 		if ( is_wp_error( $entry ) ) {
 			return self::refusal( $entry );
 		}
-		// The page first: if it cannot be saved, nothing is changed at all.
-		if ( $write_inline && ! CrawlCove_Url_Replacer::write( self::content_of( $op['post_id'] ), $inline['text'], (string) $content ) ) {
-			CrawlCove_Change_Log::amend( $entry['id'], null );
-			return self::refusal( CrawlCove_Change_Log::write_failed() );
+		// The page first, what visitors see before its plain copy: if that
+		// cannot be saved, nothing is changed at all.
+		$saved = 0;
+		foreach ( $places as $key => $p ) {
+			if ( CrawlCove_Url_Replacer::write( $p[0], $p[2]['text'], $p[1] ) ) {
+				++$saved;
+				continue;
+			}
+			if ( ! $saved ) {
+				CrawlCove_Change_Log::amend( $entry['id'], null );
+				return self::refusal( CrawlCove_Change_Log::write_failed() );
+			}
+			CrawlCove_Change_Log::amend( $entry['id'], array( $key => null ) );
 		}
 		if ( $write_attachment && ! self::write_attachment( $attachment_id, $op['alt'] ) ) {
 			$failed = self::refusal( CrawlCove_Change_Log::write_failed() );
-			if ( ! $write_inline ) {
+			if ( ! $places ) {
 				CrawlCove_Change_Log::amend( $entry['id'], null );
 				return $failed;
 			}
@@ -424,10 +513,22 @@ class CrawlCove_Image_Alt {
 		if ( ! empty( $entry['attachment'] ) && ! current_user_can( 'edit_post', (int) $entry['attachment'] ) ) {
 			return false;
 		}
-		if ( ! empty( $entry['inline'] ) && ! current_user_can( 'edit_post', (int) $entry['inline']['post_id'] ) ) {
+		$places = self::places( $entry );
+		if ( $places && ! current_user_can( 'edit_post', (int) $places[0]['post_id'] ) ) {
 			return false;
 		}
-		return ! empty( $entry['attachment'] ) || ! empty( $entry['inline'] );
+		return ! empty( $entry['attachment'] ) || $places;
+	}
+
+	/**
+	 * Where in the page an entry changed the alt: the content, Elementor's
+	 * data (since 1.0.7) or both.
+	 *
+	 * @param array $entry Change log entry (kind image_alt).
+	 * @return array[] Locations with their hash and splices.
+	 */
+	private static function places( array $entry ) {
+		return array_values( array_filter( array( isset( $entry['inline'] ) ? $entry['inline'] : null, isset( $entry['elementor'] ) ? $entry['elementor'] : null ) ) );
 	}
 
 	/**
@@ -443,11 +544,10 @@ class CrawlCove_Image_Alt {
 	 */
 	public static function revert( array $entry, $force ) {
 		$attachment = (int) $entry['attachment'];
-		$inline     = $entry['inline'];
-		$content    = null;
-		if ( $inline ) {
-			$value = CrawlCove_Url_Replacer::read( self::content_of( $inline['post_id'] ) );
-			if ( null === $value || md5( $value ) !== $inline['hash'] ) {
+		$plan       = array();
+		foreach ( self::places( $entry ) as $p ) {
+			$value = CrawlCove_Url_Replacer::read( $p );
+			if ( null === $value || md5( $value ) !== $p['hash'] ) {
 				if ( $force ) {
 					return self::error( 'ccc_content_changed', __( 'The page has been edited since this change, so the old alt text cannot be put back into it safely. Nothing was written.', 'crawl-cove-connector' ), 409 );
 				}
@@ -456,11 +556,11 @@ class CrawlCove_Image_Alt {
 					__( 'The value has changed since this change was made, so reverting it would overwrite the newer value. Nothing was written.', 'crawl-cove-connector' ),
 					array(
 						'status'   => 409,
-						'post_ids' => array( (int) $inline['post_id'] ),
+						'post_ids' => array( (int) $p['post_id'] ),
 					)
 				);
 			}
-			$content = CrawlCove_Url_Replacer::unsplice( $value, $inline['splices'] );
+			$plan[] = array( $p, CrawlCove_Url_Replacer::unsplice( $value, $p['splices'] ), $value );
 		}
 		if ( $attachment ) {
 			$now = (string) get_post_meta( $attachment, self::META_KEY, true );
@@ -479,9 +579,16 @@ class CrawlCove_Image_Alt {
 		if ( $attachment && ! self::write_attachment( $attachment, $entry['from'] ) ) {
 			return CrawlCove_Change_Log::write_failed();
 		}
-		if ( null !== $content && ! CrawlCove_Url_Replacer::write( self::content_of( $inline['post_id'] ), $content, $value ) ) {
+		foreach ( $plan as $i => $p ) {
+			if ( CrawlCove_Url_Replacer::write( $p[0], $p[1], $p[2] ) ) {
+				continue;
+			}
+			// All or nothing, so the revert can be tried again.
+			foreach ( array_slice( $plan, 0, $i ) as $done ) {
+				CrawlCove_Url_Replacer::write( $done[0], $done[2], $done[1] );
+			}
 			if ( $attachment ) {
-				self::write_attachment( $attachment, $now ); // Both or neither, so the revert can be tried again.
+				self::write_attachment( $attachment, $now );
 			}
 			return CrawlCove_Change_Log::write_failed();
 		}
@@ -501,10 +608,9 @@ class CrawlCove_Image_Alt {
 	 * @return string
 	 */
 	public static function conflict( array $entry ) {
-		$inline = isset( $entry['inline'] ) ? $entry['inline'] : null;
-		if ( $inline ) {
-			$value = CrawlCove_Url_Replacer::read( self::content_of( $inline['post_id'] ) );
-			if ( null === $value || md5( $value ) !== $inline['hash'] ) {
+		foreach ( self::places( $entry ) as $p ) {
+			$value = CrawlCove_Url_Replacer::read( $p );
+			if ( null === $value || md5( $value ) !== $p['hash'] ) {
 				return 'page';
 			}
 		}
@@ -583,5 +689,28 @@ class CrawlCove_Image_Alt {
 			'post_id' => (int) $post_id,
 			'where'   => 'content',
 		);
+	}
+
+	/**
+	 * A post's Elementor data, named the same way.
+	 *
+	 * @param int $post_id Post id.
+	 * @return array
+	 */
+	private static function elementor_of( $post_id ) {
+		return array(
+			'post_id' => (int) $post_id,
+			'where'   => 'elementor',
+		);
+	}
+
+	/**
+	 * Whether visitors get the page from Elementor's data, not post_content.
+	 *
+	 * @param int $post_id Post id.
+	 * @return bool
+	 */
+	private static function elementor_renders( $post_id ) {
+		return defined( 'ELEMENTOR_VERSION' ) && 'builder' === get_post_meta( $post_id, '_elementor_edit_mode', true );
 	}
 }

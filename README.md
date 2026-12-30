@@ -97,10 +97,13 @@ table shows the same state with the fix (proxy: set `HTTPS` from
 `HTTP_X_FORWARDED_PROTO` in `wp-config.php`; last resort: the
 `wp_is_application_passwords_available` filter; on an HTTPS site, the
 security plugin's setting instead). A genuine bad username or
-password on a site where they ARE enabled still comes back as core's own
-401 without this code: `incorrect_password` (or similar) when core gets to
-report it, or a bare `rest_forbidden` when another plugin determined the
-current user before the REST server did, which hides core's reason.
+password on a site where they ARE enabled comes back as a 401 with core's own
+code: `invalid_username`, `invalid_email` or `incorrect_password`. Core can
+only report these itself when another plugin asked for the user early, so
+since 1.0.7 the plugin passes the reason on; before, stock WordPress answered
+a bare `rest_forbidden`. A request that reaches WordPress without any login
+answers 401 `ccc_no_credentials`: when the app did send one, the web server or
+a proxy dropped the `Authorization` header.
 
 ### Finding the REST root (do not hard-code `/wp-json/`)
 
@@ -307,6 +310,12 @@ returned for a TranslatePress site.
 
 ### Capabilities (`/status`)
 
+`/status` also carries `seo_problem` (since 1.0.7): `null`, or `{"code",
+"message"}` when the SEO plugin is active but would keep a change off the
+pages. The one case today is `ccc_seo_plugin_not_set_up`: Rank Math prints
+nothing until its setup is finished or skipped. `/apply` answers the same code
+with a 409, dry run included; reverts still work.
+
 `/status` carries `capabilities`, the fix kinds this install can apply:
 `title`, `description`, `canonical`, `robots` and `social` (only while a
 supported SEO plugin is active), `replace_urls`, `site_settings`,
@@ -472,7 +481,9 @@ sets both places WordPress keeps alt text:
   user may `edit_post` it;
 - the `alt` of every `<img>` with that `src` in the page's content (needs
   `edit_post` on the page; Gutenberg reads image alt from that attribute, so
-  the block stays valid).
+  the block stays valid). On an Elementor page (since 1.0.7) that is the
+  `<img>` in a Text Editor, HTML or similar widget; the page's plain copy in
+  `post_content` is kept in step.
 
 Reply per item:
 
@@ -492,6 +503,8 @@ pattern is the only place and the image is not in the media library, the item
 answers `ccc_image_not_editable`.
 `post_id` is 0 when `url` is a homepage or archive (attachment only). An
 image found in neither place answers `ok: false`, `ccc_image_not_found`.
+On an Elementor page, an image from outside the media library that a widget
+shows from its own setting answers `ccc_image_not_editable`.
 One that is not in the media library and appears in the page only where it
 is not a real tag (inside a shortcode's opening tag, another tag's
 attribute, a script or a comment) answers `ok: false`,
@@ -653,20 +666,37 @@ nothing, and a successful `GET /status` is enough to flip it.
 Every applied or reverted change tells WordPress (and, in turn, most page
 caching plugins) that the affected page is stale:
 
-- **An ordinary post or page**: core's `clean_post_cache()` (the hook WP
-  Super Cache purges on), W3 Total Cache's `w3tc_flush_post()`,
-  and LiteSpeed Cache's and WP Fastest Cache's own per-post purge hooks
-  (`litespeed_purge_post`, `wpfc_clear_post_cache_by_id`). The post itself
+- **An ordinary post or page**: core's `clean_post_cache()`, which WP Super
+  Cache, WP Rocket and Pantheon's plugin purge on, then the per-post purge of
+  every cache in the table below. The post itself
   is never re-saved: its content and modified date stay exactly as they
   were. (Before 0.10.8 it was re-saved with `wp_update_post()`, which ran the
   body through WordPress's HTML filter as the pushing user and could delete
   embeds an admin had added.)
 - **The homepage (`post_id: 0`) or a taxonomy archive**: neither has a post
   row for `clean_post_cache` to fire against, so instead this plugin runs a
-  best-effort full-site cache purge: it calls WP Super Cache's, W3 Total
-  Cache's or WP Rocket's own public purge function if that plugin is
-  active, and fires WP Fastest Cache's and LiteSpeed Cache's own
-  documented `wpfc_clear_all_cache`/`litespeed_purge_all` action hooks.
+  best-effort full-site purge of WP Super Cache, W3 Total Cache, WP Rocket
+  and every cache in the table.
+
+| Cache | One page | Whole site |
+|---|---|---|
+| W3 Total Cache | `w3tc_flush_post()` | `w3tc_flush_all()` |
+| LiteSpeed Cache | `litespeed_purge_post` | `litespeed_purge_all` |
+| WP Fastest Cache | `wpfc_clear_post_cache_by_id` | `wpfc_clear_all_cache` |
+| SiteGround (Speed Optimizer) | `sg_cachepress_purge_cache()` | `sg_cachepress_purge_everything()` |
+| WP Engine | `WpeCommon::purge_varnish_cache()` | the same, without a post id |
+| Kinsta | its must-use plugin's `initiate_purge()` | `purge_complete_caches()` |
+| Cloudflare's plugin (with APO on) | once per request, for all posts changed in it | the whole zone |
+| Breeze (Cloudways) | `purge_post_cache` | `breeze_clear_all_cache` |
+| WP-Optimize | `WPO_Page_Cache::delete_single_post_cache()` | `purge()` |
+| Cache Enabler | `cache_enabler_clear_page_cache_by_post` | `cache_enabler_clear_site_cache` |
+| Hummingbird | `wphb_clear_page_cache` | `wphb_clear_page_cache` |
+| Nginx Helper | `purge_post()` | `rt_nginx_helper_purge_all` |
+
+The rows from SiteGround down are new in 1.0.7. WP Engine's plugin is not
+public, so that call has not been tested on their hosting. A Cloudflare cache
+set up without its WordPress plugin, and hosts not listed here, keep the old
+page until they expire or are cleared by hand.
 
 For anything else, hook the plugin-agnostic `crawlcove_after_post_write` action
 (fires after every post write, with the post id) or `crawlcove_after_uncached_write`

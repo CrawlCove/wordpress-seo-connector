@@ -106,6 +106,7 @@ log "wp core config + install"
   --admin_user=admin --admin_password=admin --admin_email=admin@example.com --skip-email --quiet
 "${WPCLI[@]}" rewrite structure '/%postname%/' --path="$SITE" --quiet
 "${WPCLI[@]}" plugin activate sqlite-database-integration crawl-cove-connector seo-by-rank-math polylang --path="$SITE" --quiet
+"${WPCLI[@]}" option update rank_math_registration_skip 1 --path="$SITE" --quiet # Its setup, or /apply is refused.
 
 log "configuring Polylang: en (default, no prefix) + fr, directory URL mode"
 "${WPCLI[@]}" eval '

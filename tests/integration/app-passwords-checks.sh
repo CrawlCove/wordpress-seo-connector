@@ -38,7 +38,11 @@ check_http "editor GET /status is 200" 200 "$RESP_HTTP" "$RESP_BODY"
 # REST_REQUEST exists, so the failure is recorded too late to be reported).
 # Either way it is core's 401, which the app already reads as bad credentials.
 req GET /status "ccc_editor:not-the-real-password"
-check "wrong password stays core's own 401, not ours" 401 "$RESP_HTTP" '.code | IN("incorrect_password","rest_forbidden")' "true" "$RESP_BODY"
+check "wrong password: core's own reason" 401 "$RESP_HTTP" '.code' "incorrect_password" "$RESP_BODY"
+req GET /status "nobody_here:abcd" ""
+check "unknown username: core's own reason" 401 "$RESP_HTTP" '.code' "invalid_username" "$RESP_BODY"
+req GET /status "" ""
+check "no login reached WordPress: said so" 401 "$RESP_HTTP" '.code' "ccc_no_credentials" "$RESP_BODY"
 
 echo "-- Application Passwords off (filter lifted: plain-http site as core sees it) --"
 mv "$MU" "$MU.off"

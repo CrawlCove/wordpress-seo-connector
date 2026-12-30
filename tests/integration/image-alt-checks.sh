@@ -163,6 +163,48 @@ same "revert: attachment alt back to empty" "" "$(alt_meta)"
 same "revert: page content byte-identical" "$P1_BEFORE" "$(content "$P1")"
 hasnt "revert: Elementor stops serving the reverted alt (its widget cache was dropped)" "$(img_tags "$P2")" 'alt="A red door"'
 
+echo "-- Elementor: an image inside a Text Editor and an HTML widget (review #600) --"
+OUT_SRC="https://cdn.example.org/elementor.png"
+el_page() { # title, widgets (PHP array items), plain copy
+  local id
+  id="$("${WP[@]}" post create --post_type=page --post_title="$1" --post_status=publish --post_author="$EDITOR_ID" --porcelain)"
+  "${WP[@]}" eval "
+\$data = array( array( 'id' => 'd1b2c3d', 'elType' => 'container', 'settings' => array(), 'isInner' => false, 'elements' => array( $2 ) ) );
+update_post_meta( $id, '_elementor_edit_mode', 'builder' );
+update_post_meta( $id, '_elementor_template_type', 'wp-page' );
+update_post_meta( $id, '_elementor_version', ELEMENTOR_VERSION );
+update_post_meta( $id, '_elementor_data', wp_slash( wp_json_encode( \$data ) ) );
+global \$wpdb; \$wpdb->update( \$wpdb->posts, array( 'post_content' => '$3' ), array( 'ID' => $id ) ); clean_post_cache( $id );" >/dev/null
+  echo "$id"
+}
+el_data() { "${WP[@]}" post meta get "$1" _elementor_data | md5sum; }
+all_imgs() { page "$1" | grep -o '<img [^>]*>'; }
+TEXT="<p>Tür</p><img src=\"$OUT_SRC\" alt=\"old\">"
+E1="$(el_page "Elementor text" "array( 'id' => 'e1', 'elType' => 'widget', 'widgetType' => 'text-editor', 'settings' => array( 'editor' => '$TEXT' ), 'elements' => array() ), array( 'id' => 'e2', 'elType' => 'widget', 'widgetType' => 'html', 'settings' => array( 'html' => '<img src=\"$MEDIUM\" alt=\"old\">' ), 'elements' => array() )" "$TEXT<img src=\"$MEDIUM\" alt=\"old\">")"
+same "fixture: the page shows both images with the old alt" 2 "$(all_imgs "$E1" | grep -c 'alt="old"')"
+E1_DATA="$(el_data "$E1")"; E1_COPY="$(md5of "$E1")"
+req POST /image-alt "$EDITOR" "{\"changes\":[{\"url\":\"$URL/?page_id=$E1\",\"src\":\"$OUT_SRC\",\"alt\":\"A \\\"big\\\" dóor\"}]}"
+check "text widget: ok, one image" 200 "$RESP_HTTP" '.[0] | [.ok, .inline]' '[true,1]' "$RESP_BODY"
+CID="$(echo "$RESP_BODY" | jq -r '.[0].change_id')"
+has "text widget: the served page has the new alt" "$(all_imgs "$E1")" 'alt="A &quot;big&quot; dóor"'
+has "text widget: the plain copy has it too" "$(content "$E1")" 'alt="A &quot;big&quot; dóor"'
+req POST /image-alt "$EDITOR" "{\"changes\":[{\"url\":\"$URL/?page_id=$E1\",\"src\":\"$MEDIUM\",\"alt\":\"Html door\"}]}"
+check "HTML widget: ok, library and page" 200 "$RESP_HTTP" '.[0] | [.ok, .inline, .attachment.changed]' '[true,1,true]' "$RESP_BODY"
+CID2="$(echo "$RESP_BODY" | jq -r '.[0].change_id')"
+has "HTML widget: the served page has the new alt" "$(all_imgs "$E1")" 'alt="Html door"'
+req POST /revert "$EDITOR" "{\"change_id\":$CID2}"
+check "HTML widget: revert ok" 200 "$RESP_HTTP" '.ok' 'true' "$RESP_BODY"
+req POST /revert "$EDITOR" "{\"change_id\":$CID}"
+check "text widget: revert ok" 200 "$RESP_HTTP" '.ok' 'true' "$RESP_BODY"
+same "both reverted: Elementor's data byte-identical" "$E1_DATA" "$(el_data "$E1")"
+same "both reverted: the plain copy byte-identical" "$E1_COPY" "$(md5of "$E1")"
+same "both reverted: the page serves the old alts" 2 "$(all_imgs "$E1" | grep -c 'alt="old"')"
+E2="$(el_page "Elementor outside image" "array( 'id' => 'e3', 'elType' => 'widget', 'widgetType' => 'image', 'settings' => array( 'image' => array( 'id' => '', 'url' => '$OUT_SRC' ) ), 'elements' => array() )" "<img src=\"$OUT_SRC\" alt=\"\">")"
+E2_COPY="$(md5of "$E2")"
+req POST /image-alt "$EDITOR" "{\"changes\":[{\"url\":\"$URL/?page_id=$E2\",\"src\":\"$OUT_SRC\",\"alt\":\"Never shown\"}]}"
+check "image widget with an outside image: refused, not reported as done" 200 "$RESP_HTTP" '.[0].error' 'ccc_image_not_editable' "$RESP_BODY"
+same "image widget with an outside image: the plain copy is untouched" "$E2_COPY" "$(md5of "$E2")"
+
 echo "-- decorative, then a hand edit --"
 "${WP[@]}" post meta update "$IMG_ID" _wp_attachment_image_alt "Old" >/dev/null
 req POST /image-alt "$EDITOR" "{\"changes\":[{\"url\":\"$URL/?page_id=$P1\",\"src\":\"$MEDIUM\",\"alt\":\"\"}]}"

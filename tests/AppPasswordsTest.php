@@ -12,6 +12,29 @@ class AppPasswordsTest extends TestCase {
 
 	protected function setUp(): void {
 		cc_reset_wp();
+		$_SERVER['PHP_AUTH_USER'] = 'someone';
+	}
+
+	protected function tearDown(): void {
+		unset( $_SERVER['PHP_AUTH_USER'], $GLOBALS['wp_rest_application_password_status'] );
+	}
+
+	public function test_a_refused_login_passes_on_the_reason_core_found() {
+		$GLOBALS['cc_logged_in']                        = false;
+		$GLOBALS['wp_rest_application_password_status'] = new WP_Error( 'incorrect_password', '<strong>Error:</strong> The provided password is an invalid application password.' );
+
+		$guard = CrawlCove_App_Passwords::guard();
+
+		$this->assertSame( 'incorrect_password', $guard->get_error_code() );
+		$this->assertStringNotContainsString( '<', $guard->get_error_message() );
+		$this->assertSame( array( 'status' => 401 ), $guard->get_error_data() );
+	}
+
+	public function test_a_request_without_a_login_is_told_apart_from_a_wrong_one() {
+		$GLOBALS['cc_logged_in'] = false;
+		unset( $_SERVER['PHP_AUTH_USER'] );
+
+		$this->assertSame( 'ccc_no_credentials', CrawlCove_App_Passwords::guard()->get_error_code() );
 	}
 
 	public function test_anonymous_request_on_a_site_with_app_passwords_off_is_a_named_401() {

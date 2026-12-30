@@ -416,6 +416,11 @@ class CrawlCove_Admin {
 							<?php if ( $adapter ) : ?>
 								<strong><?php echo esc_html( $adapter->label() ); ?></strong>
 								<?php echo esc_html( $adapter->plugin_version ? ' v' . $adapter->plugin_version : '' ); ?>
+								<?php $problem = $adapter->problem(); ?>
+								<?php if ( $problem ) : ?>
+									<br>
+									<?php echo esc_html( $problem->get_error_message() ); ?>
+								<?php endif; ?>
 							<?php else : ?>
 								<strong><?php esc_html_e( 'None', 'crawl-cove-connector' ); ?></strong>
 								<?php esc_html_e( '(titles, descriptions, canonical, index and social fields need Yoast SEO, Rank Math, SEOPress or AIOSEO; link, image alt text and site hardening fixes work without one)', 'crawl-cove-connector' ); ?>

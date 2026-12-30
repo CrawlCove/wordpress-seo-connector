@@ -11,7 +11,7 @@ source "$HERE/lib.sh"
 
 echo "-- status --"
 req GET /status ""
-check "status: unauthenticated is 401" 401 "$RESP_HTTP" '.code' 'rest_forbidden' "$RESP_BODY"
+check "status: unauthenticated is 401" 401 "$RESP_HTTP" '.code' 'ccc_no_credentials' "$RESP_BODY"
 
 req GET /status "$EDITOR"
 check "status: authenticated reports adapter" 200 "$RESP_HTTP" '.seo_plugin' "$CCC_ADAPTER" "$RESP_BODY"
@@ -97,7 +97,7 @@ req POST /revert "$EDITOR" "{\"change_id\":$CHANGE_ID_TITLE}"
 check "revert: repeat is 409 already-reverted" 409 "$RESP_HTTP" '.code' 'ccc_already_reverted' "$RESP_BODY"
 
 req POST /revert "" "{\"change_id\":$CHANGE_ID_TITLE}"
-check "revert: unauthenticated is 401" 401 "$RESP_HTTP" '.code' 'rest_forbidden' "$RESP_BODY"
+check "revert: unauthenticated is 401" 401 "$RESP_HTTP" '.code' 'ccc_no_credentials' "$RESP_BODY"
 
 req POST /apply "$EDITOR" "{\"changes\":[{\"post_id\":$CCC_POST_EDITOR,\"title\":\"Force A\"}]}"
 CHANGE_ID_FORCE_A="$(echo "$RESP_BODY" | jq -r '.[0].applied.title.change_id')"
@@ -254,6 +254,28 @@ if [[ "$N" == *'Not reverted: this title has been emptied since that push.'* && 
   PASS=$((PASS+1)); echo "  ok   admin: a title emptied since the push is described in words"
 else
   FAIL=$((FAIL+1)); echo "  FAIL admin: emptied-since notice wrong"; echo "$N" | grep -o 'Not reverted[^<]*\|Revert anyway[^<]*' | head -3
+fi
+
+if [[ "$CCC_ADAPTER" == rankmath ]]; then
+  echo "-- Rank Math before its setup prints nothing, so /apply refuses (app #594) --"
+  wpx() { php "$CCC_CACHE/wp-cli.phar" --context=cli "$@" --path="$CCC_SITE"; }
+  live_title() { curl -sL --max-time 15 "$CCC_URL/?p=$CCC_POST_EDITOR" | grep -o '<title>[^<]*'; }
+  ITEM="{\"post_id\":$CCC_POST_EDITOR,\"title\":\"Setup check title\"}"
+  wpx option update rank_math_registration_skip 0 --quiet
+  req GET /status "$EDITOR" ""
+  check "not set up: status names the problem" 200 "$RESP_HTTP" '[.can_apply, .seo_problem.code]' '[true,"ccc_seo_plugin_not_set_up"]' "$RESP_BODY"
+  for dry in true false; do
+    req POST /apply "$EDITOR" "{\"dry_run\":$dry,\"changes\":[$ITEM]}"
+    check "not set up: apply refused (dry_run $dry)" 409 "$RESP_HTTP" '.code' 'ccc_seo_plugin_not_set_up' "$RESP_BODY"
+  done
+  wpx option update rank_math_registration_skip 1 --quiet
+  req GET /status "$EDITOR" ""
+  check "setup skipped: no problem in status" 200 "$RESP_HTTP" '.seo_problem' 'null' "$RESP_BODY"
+  req POST /apply "$EDITOR" "{\"changes\":[$ITEM]}"
+  CID="$(echo "$RESP_BODY" | jq -r '.[0].applied.title.change_id')"
+  if [[ "$(live_title)" == "<title>Setup check title" ]]; then PASS=$((PASS+1)); echo "  ok   setup skipped: the page serves the pushed title"; else FAIL=$((FAIL+1)); echo "  FAIL setup skipped: page serves [$(live_title)]"; fi
+  req POST /revert "$EDITOR" "{\"change_id\":$CID}"
+  check "setup skipped: revert ok" 200 "$RESP_HTTP" '.ok' 'true' "$RESP_BODY"
 fi
 
 summary

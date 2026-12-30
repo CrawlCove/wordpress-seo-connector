@@ -2,6 +2,23 @@
 
 ## Unreleased
 
+- **Rank Math not set up yet: `/apply` says so.** Until its setup is finished
+  or skipped, Rank Math adds nothing to the pages, so a pushed title was saved
+  and never shown. `/apply`, dry run included, now answers 409
+  `ccc_seo_plugin_not_set_up`, and `/status` has a `seo_problem` field. Tools →
+  Crawl Cove shows the same message.
+- **Pushed fixes show up on more caches.** SiteGround, WP Engine, Kinsta,
+  Cloudflare's plugin, Breeze (Cloudways), WP-Optimize, Cache Enabler,
+  Hummingbird and Nginx Helper are now told which page changed. They cleared a
+  page only when it was saved in the editor, so visitors could get the old one
+  for days.
+- **A refused login says why.** Every route passes on WordPress's own reason
+  (`invalid_username`, `incorrect_password`), and answers `ccc_no_credentials`
+  when no login reached WordPress at all.
+- **Fix: image alt text on Elementor pages.** For an image inside a Text Editor
+  or HTML widget only the page's plain copy was changed, so visitors kept the
+  old alt text while the app was told it was done. The widget is changed now,
+  and Undo covers it. An image the plugin cannot change there is refused.
 - **A site-wide link change on a very large site uses far less memory.** With
   the same link in 18,000 posts, checking who may edit each one kept them all
   in memory (about 190 MB), more than many hosts allow.

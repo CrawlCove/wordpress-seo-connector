@@ -74,7 +74,7 @@ else
   FAIL=$((FAIL+1)); echo "  FAIL plugin_version '$(echo "$BODY" | jq -r .plugin_version)' vs header '$PLUGIN_VERSION'"
 fi
 OUT="$(curl -s --max-time 10 -w '\n%{http_code}' "${ROOT}crawlcove/v1/status")"
-check "anonymous GET <root>crawlcove/v1/status is 401 JSON (route exists, auth required)" 401 "$(echo "$OUT" | tail -1)" '.code' rest_forbidden "$(echo "$OUT" | sed '$d')"
+check "anonymous GET <root>crawlcove/v1/status is 401 JSON (route exists, auth required)" 401 "$(echo "$OUT" | tail -1)" '.code' ccc_no_credentials "$(echo "$OUT" | sed '$d')"
 
 echo "-- the hard-coded /wp-json/ shape is not the REST API on plain permalinks --"
 OUT="$(curl -s -L -u "$EDITOR" --max-time 10 -w '\n%{http_code}' "$CCC_URL/wp-json/crawlcove/v1/status")"
@@ -98,7 +98,7 @@ fi
 OUT="$(curl -s -u "$EDITOR" --max-time 10 -w '\n%{http_code}' "${ROOT}crawlcove/v1/status")"
 check "editor GET /wp-json/crawlcove/v1/status is 200 JSON with plugin_version" 200 "$(echo "$OUT" | tail -1)" '.plugin_version | type' string "$(echo "$OUT" | sed '$d')"
 OUT="$(curl -s --max-time 10 -w '\n%{http_code}' "${ROOT}crawlcove/v1/status")"
-check "anonymous GET /wp-json/crawlcove/v1/status is 401 JSON" 401 "$(echo "$OUT" | tail -1)" '.code' rest_forbidden "$(echo "$OUT" | sed '$d')"
+check "anonymous GET /wp-json/crawlcove/v1/status is 401 JSON" 401 "$(echo "$OUT" | tail -1)" '.code' ccc_no_credentials "$(echo "$OUT" | sed '$d')"
 # The ?rest_route= form is the universal fallback: it must keep working here.
 OUT="$(curl -s -u "$EDITOR" --max-time 10 -w '\n%{http_code}' "$CCC_URL/index.php?rest_route=/crawlcove/v1/status")"
 check "editor GET index.php?rest_route=/crawlcove/v1/status still 200 under pretty permalinks" 200 "$(echo "$OUT" | tail -1)" '.plugin_version | type' string "$(echo "$OUT" | sed '$d')"

@@ -27,6 +27,7 @@ require_once CRAWLCOVE_PLUGIN_DIR . 'includes/class-ccc-adapter.php';
 require_once CRAWLCOVE_PLUGIN_DIR . 'includes/class-ccc-change-log.php';
 require_once CRAWLCOVE_PLUGIN_DIR . 'includes/class-ccc-connection.php';
 require_once CRAWLCOVE_PLUGIN_DIR . 'includes/class-ccc-term-resolver.php';
+require_once CRAWLCOVE_PLUGIN_DIR . 'includes/class-ccc-page-cache.php';
 require_once CRAWLCOVE_PLUGIN_DIR . 'includes/class-ccc-service.php';
 require_once CRAWLCOVE_PLUGIN_DIR . 'includes/class-ccc-url-replacer.php';
 require_once CRAWLCOVE_PLUGIN_DIR . 'includes/class-ccc-site-settings.php';

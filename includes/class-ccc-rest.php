@@ -192,9 +192,8 @@ class CrawlCove_Rest {
 	 * the API at all. apply()/revert() re-check edit_post per post on top.
 	 *
 	 * @param WP_REST_Request|null $request Current request.
-	 * @return bool|WP_Error WP_Error (ccc_app_passwords_unavailable, 401) when
-	 *                       the request is anonymous because core has
-	 *                       Application Passwords switched off.
+	 * @return bool|WP_Error A 401 that names the cause when nobody is signed
+	 *                       in, see CrawlCove_App_Passwords::guard().
 	 */
 	public static function can_use( $request = null ) {
 		$guard = CrawlCove_App_Passwords::guard();
@@ -218,6 +217,7 @@ class CrawlCove_Rest {
 	 */
 	public static function status() {
 		$adapter = CrawlCove_Adapter::detect();
+		$problem = $adapter ? $adapter->problem() : null;
 		return rest_ensure_response(
 			array(
 				'plugin_version' => CRAWLCOVE_VERSION,
@@ -226,6 +226,10 @@ class CrawlCove_Rest {
 				'seo_plugin'     => $adapter ? $adapter->id : 'none',
 				'seo_version'    => $adapter ? $adapter->plugin_version : '',
 				'can_apply'      => (bool) $adapter,
+				'seo_problem'    => $problem ? array(
+					'code'    => $problem->get_error_code(),
+					'message' => $problem->get_error_message(),
+				) : null,
 				'capabilities'   => self::capabilities( $adapter ),
 				'site_settings'  => CrawlCove_Site_Settings::get(),
 			)

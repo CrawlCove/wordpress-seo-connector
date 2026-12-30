@@ -54,18 +54,32 @@ class CrawlCove_App_Passwords {
 	}
 
 	/**
-	 * Permission-callback guard. An anonymous request on a site where
-	 * Application Passwords are off is almost always the desktop app being
-	 * ignored by core, so name that instead of letting it fall through to
-	 * the generic rest_forbidden 401.
+	 * Permission-callback guard. An anonymous request is almost always the
+	 * desktop app being refused, so say why instead of letting it fall through
+	 * to the generic rest_forbidden 401: Application Passwords are off, core
+	 * refused the login, or no login arrived.
+	 *
+	 * Core reports a refused login itself only if somebody asked for the user
+	 * before rest_application_password_check_errors() ran (priority 90). On a
+	 * stock site nobody has, so its reason is passed on here.
 	 *
 	 * @return true|WP_Error True to carry on with the normal capability check.
 	 */
 	public static function guard() {
-		if ( is_user_logged_in() || self::available() ) {
+		if ( is_user_logged_in() ) {
 			return true;
 		}
-		return new WP_Error( self::ERROR_CODE, self::message(), array( 'status' => 401 ) );
+		if ( ! self::available() ) {
+			return new WP_Error( self::ERROR_CODE, self::message(), array( 'status' => 401 ) );
+		}
+		$refused = isset( $GLOBALS['wp_rest_application_password_status'] ) ? $GLOBALS['wp_rest_application_password_status'] : null;
+		if ( is_wp_error( $refused ) ) {
+			return new WP_Error( $refused->get_error_code(), wp_strip_all_tags( $refused->get_error_message() ), array( 'status' => 401 ) );
+		}
+		if ( empty( $_SERVER['PHP_AUTH_USER'] ) ) {
+			return new WP_Error( 'ccc_no_credentials', __( 'No username and application password reached WordPress. If the app did send them, the web server or a proxy drops the Authorization header; ask the host to pass it on.', 'crawl-cove-connector' ), array( 'status' => 401 ) );
+		}
+		return true;
 	}
 
 	/**

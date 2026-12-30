@@ -649,6 +649,7 @@ require __DIR__ . '/../includes/class-ccc-app-passwords.php';
 require __DIR__ . '/../includes/class-ccc-adapter.php';
 require __DIR__ . '/../includes/class-ccc-change-log.php';
 require __DIR__ . '/../includes/class-ccc-connection.php';
+require __DIR__ . '/../includes/class-ccc-page-cache.php';
 require __DIR__ . '/../includes/class-ccc-service.php';
 require __DIR__ . '/../includes/class-ccc-url-replacer.php';
 require __DIR__ . '/../includes/class-ccc-site-settings.php';

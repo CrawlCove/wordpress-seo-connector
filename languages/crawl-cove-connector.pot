@@ -8,7 +8,7 @@ msgstr ""
 "Last-Translator: FULL NAME <EMAIL@ADDRESS>\n"
 "MIME-Version: 1.0\n"
 "PO-Revision-Date: YEAR-MO-DA HO:MI+ZONE\n"
-"POT-Creation-Date: 2026-12-29T14:32:47+00:00\n"
+"POT-Creation-Date: 2026-12-30T14:10:06+00:00\n"
 "Project-Id-Version: Crawl Cove Connector: Bulk Meta Description and SEO Title Fixes 1.0.6\n"
 "Report-Msgid-Bugs-To: https://wordpress.org/support/plugin/crawl-cove-connector\n"
 "X-Domain: crawl-cove-connector\n"
@@ -75,7 +75,7 @@ msgid "That change was made for a language this site no longer serves through a 
 msgstr ""
 
 #: admin/class-ccc-admin.php:165
-#: includes/class-ccc-image-alt.php:452
+#: includes/class-ccc-image-alt.php:552
 msgid "The page has been edited since this change, so the old alt text cannot be put back into it safely. Nothing was written."
 msgstr ""
 
@@ -241,183 +241,191 @@ msgstr ""
 msgid "SEO plugin detected"
 msgstr ""
 
-#: admin/class-ccc-admin.php:420
+#: admin/class-ccc-admin.php:425
 msgid "None"
 msgstr ""
 
-#: admin/class-ccc-admin.php:421
+#: admin/class-ccc-admin.php:426
 msgid "(titles, descriptions, canonical, index and social fields need Yoast SEO, Rank Math, SEOPress or AIOSEO; link, image alt text and site hardening fixes work without one)"
 msgstr ""
 
-#: admin/class-ccc-admin.php:426
+#: admin/class-ccc-admin.php:431
 msgid "Application Passwords"
 msgstr ""
 
-#: admin/class-ccc-admin.php:429
+#: admin/class-ccc-admin.php:434
 msgid "On"
 msgstr ""
 
-#: admin/class-ccc-admin.php:431
+#: admin/class-ccc-admin.php:436
 msgid "Off"
 msgstr ""
 
-#: admin/class-ccc-admin.php:433
+#: admin/class-ccc-admin.php:438
 msgid "The desktop app cannot log in until they are on. WordPress itself allows them on this site, so a plugin or theme has switched them off."
 msgstr ""
 
-#: admin/class-ccc-admin.php:435
+#: admin/class-ccc-admin.php:440
 msgid "Wordfence does this by default: untick Firewall, All Firewall Options, Disable WordPress application passwords, then save. On another security plugin, look for a setting with a similar name."
 msgstr ""
 
-#: admin/class-ccc-admin.php:437
+#: admin/class-ccc-admin.php:442
 msgid "The desktop app cannot log in until they are on. WordPress only enables Application Passwords when the site is served over HTTPS (is_ssl()) or WP_ENVIRONMENT_TYPE is local."
 msgstr ""
 
-#: admin/class-ccc-admin.php:439
+#: admin/class-ccc-admin.php:444
 msgid "If a proxy or load balancer terminates HTTPS in front of WordPress, tell it so in wp-config.php:"
 msgstr ""
 
-#: admin/class-ccc-admin.php:442
+#: admin/class-ccc-admin.php:447
 msgid "Last resort for a trusted local or staging site:"
 msgstr ""
 
-#: admin/class-ccc-admin.php:449
+#: admin/class-ccc-admin.php:454
 msgid "REST endpoint"
 msgstr ""
 
-#: admin/class-ccc-admin.php:453
+#: admin/class-ccc-admin.php:458
 msgid "Desktop app"
 msgstr ""
 
 #. translators: 1: date and time, 2: WordPress username
-#: admin/class-ccc-admin.php:459
+#: admin/class-ccc-admin.php:464
 #, php-format
 msgid "Last connected %1$s by %2$s"
 msgstr ""
 
-#: admin/class-ccc-admin.php:465
+#: admin/class-ccc-admin.php:470
 msgid "Not connected yet."
 msgstr ""
 
-#: admin/class-ccc-admin.php:466
+#: admin/class-ccc-admin.php:471
 msgid "Nothing has called the REST API. Follow the steps below."
 msgstr ""
 
-#: admin/class-ccc-admin.php:472
+#: admin/class-ccc-admin.php:477
 msgid "IndexNow key"
 msgstr ""
 
 #. translators: %s: URL of the IndexNow key file
-#: admin/class-ccc-admin.php:477
+#: admin/class-ccc-admin.php:482
 #, php-format
 msgid "Served at %s, so the desktop app can ask Bing and other IndexNow search engines to recrawl a page once its fix is verified. This plugin contacts no one itself."
 msgstr ""
 
-#: admin/class-ccc-admin.php:484
+#: admin/class-ccc-admin.php:489
 msgid "Remove the key"
 msgstr ""
 
-#: admin/class-ccc-admin.php:492
+#: admin/class-ccc-admin.php:497
 msgid "Connect the Crawl Cove desktop app"
 msgstr ""
 
 #. translators: %s: link to the Crawl Cove download page
-#: admin/class-ccc-admin.php:498
+#: admin/class-ccc-admin.php:503
 #, php-format
 msgid "Install the <a href=\"%s\">Crawl Cove desktop app</a> on your computer, if you have not already. It is the crawler that finds the problems (titles and descriptions, links, image alt text, canonical, indexing and social tags); this plugin only applies the fixes you approve there. The app has a Free plan for crawling. Pushing fixes to WordPress needs a paid Crawl Cove plan or the free trial."
 msgstr ""
 
 #. translators: %s: link to the current user's profile page
-#: admin/class-ccc-admin.php:507
+#: admin/class-ccc-admin.php:512
 #, php-format
 msgid "Create an <a href=\"%s\">Application Password</a> for your user (Users → Profile → Application Passwords). Name it \"Crawl Cove\"."
 msgstr ""
 
-#: admin/class-ccc-admin.php:512
+#: admin/class-ccc-admin.php:517
 msgid "In Crawl Cove, open the project for this site (a client on Studio and Agency), then Connections, and fill in the WordPress card: site URL, username and application password."
 msgstr ""
 
-#: admin/class-ccc-admin.php:513
+#: admin/class-ccc-admin.php:518
 msgid "Crawl, review the suggested fixes, and push the approved ones. Every push lands in the log below and can be reverted."
 msgstr ""
 
-#: admin/class-ccc-admin.php:516
+#: admin/class-ccc-admin.php:521
 msgid "Change log"
 msgstr ""
 
 #. translators: %s: number of entries the change log keeps
-#: admin/class-ccc-admin.php:522
+#: admin/class-ccc-admin.php:527
 #, php-format
 msgid "The log keeps the most recent %s changes. It is full, so each new push drops the oldest entries (already-reverted ones first); dropped entries can no longer be reverted from here."
 msgstr ""
 
-#: admin/class-ccc-admin.php:529
+#: admin/class-ccc-admin.php:534
 msgid "No changes pushed yet."
 msgstr ""
 
 #. translators: 1: first row number shown, 2: last row number shown, 3: total number of logged changes
-#: admin/class-ccc-admin.php:536
+#: admin/class-ccc-admin.php:541
 #, php-format
 msgid "Showing changes %1$s to %2$s of %3$s."
 msgstr ""
 
-#: admin/class-ccc-admin.php:562
+#: admin/class-ccc-admin.php:567
 msgid "When"
 msgstr ""
 
-#: admin/class-ccc-admin.php:563
+#: admin/class-ccc-admin.php:568
 msgid "Post"
 msgstr ""
 
-#: admin/class-ccc-admin.php:564
+#: admin/class-ccc-admin.php:569
 msgid "Field"
 msgstr ""
 
-#: admin/class-ccc-admin.php:565
+#: admin/class-ccc-admin.php:570
 msgid "Before"
 msgstr ""
 
-#: admin/class-ccc-admin.php:566
+#: admin/class-ccc-admin.php:571
 msgid "After"
 msgstr ""
 
-#: admin/class-ccc-admin.php:567
+#: admin/class-ccc-admin.php:572
 msgid "By"
 msgstr ""
 
-#: admin/class-ccc-admin.php:578
+#: admin/class-ccc-admin.php:583
 msgid "Site setting"
 msgstr ""
 
 #. translators: %d: number of posts, Elementor layouts and menu items the change edited
-#: admin/class-ccc-admin.php:590
+#: admin/class-ccc-admin.php:595
 #, php-format
 msgid "Links in %d place"
 msgid_plural "Links in %d places"
 msgstr[0] ""
 msgstr[1] ""
 
-#: admin/class-ccc-admin.php:593
+#: admin/class-ccc-admin.php:598
 msgid "Homepage"
 msgstr ""
 
-#: admin/class-ccc-admin.php:616
+#: admin/class-ccc-admin.php:621
 msgid "replaced by a later change"
 msgstr ""
 
-#: admin/class-ccc-admin.php:623
+#: admin/class-ccc-admin.php:628
 msgid "Revert"
 msgstr ""
 
-#: admin/class-ccc-admin.php:626
+#: admin/class-ccc-admin.php:631
 msgid "reverted"
 msgstr ""
 
-#: includes/class-ccc-app-passwords.php:78
-msgid "Application Passwords are switched off on this WordPress site, so it cannot accept the desktop app login. The site itself supports them, so a plugin or theme has turned them off; in Wordfence that is Firewall, All Firewall Options, Disable WordPress application passwords. Open Tools, then Crawl Cove, on the site for details."
+#: includes/class-ccc-adapter.php:117
+msgid "Rank Math is active but not set up, so it adds nothing to your pages yet. Finish or skip its setup in WordPress, then push again."
 msgstr ""
 
 #: includes/class-ccc-app-passwords.php:80
+msgid "No username and application password reached WordPress. If the app did send them, the web server or a proxy drops the Authorization header; ask the host to pass it on."
+msgstr ""
+
+#: includes/class-ccc-app-passwords.php:92
+msgid "Application Passwords are switched off on this WordPress site, so it cannot accept the desktop app login. The site itself supports them, so a plugin or theme has turned them off; in Wordfence that is Firewall, All Firewall Options, Disable WordPress application passwords. Open Tools, then Crawl Cove, on the site for details."
+msgstr ""
+
+#: includes/class-ccc-app-passwords.php:94
 msgid "Application Passwords are switched off on this WordPress site, so it cannot accept the desktop app login. WordPress only enables them over HTTPS or when WP_ENVIRONMENT_TYPE is local. Open Tools, then Crawl Cove, on the site for the fix."
 msgstr ""
 
@@ -435,75 +443,79 @@ msgid "No change with that id."
 msgstr ""
 
 #: includes/class-ccc-change-log.php:415
-#: includes/class-ccc-rest.php:438
+#: includes/class-ccc-rest.php:442
 msgid "No supported SEO plugin is active (Yoast SEO, Rank Math, SEOPress or AIOSEO), so there is nothing to write to."
 msgstr ""
 
 #: includes/class-ccc-change-log.php:449
-#: includes/class-ccc-image-alt.php:456
-#: includes/class-ccc-image-alt.php:470
+#: includes/class-ccc-image-alt.php:556
+#: includes/class-ccc-image-alt.php:570
 #: includes/class-ccc-site-settings.php:296
 msgid "The value has changed since this change was made, so reverting it would overwrite the newer value. Nothing was written."
 msgstr ""
 
-#: includes/class-ccc-image-alt.php:36
+#: includes/class-ccc-image-alt.php:38
 #: includes/class-ccc-service.php:378
 #: includes/class-ccc-url-replacer.php:80
 msgid "Each change must be an object."
 msgstr ""
 
-#: includes/class-ccc-image-alt.php:41
+#: includes/class-ccc-image-alt.php:43
 msgid "src must be the absolute http or https URL of the image."
 msgstr ""
 
-#: includes/class-ccc-image-alt.php:44
+#: includes/class-ccc-image-alt.php:46
 msgid "alt must be a string (empty marks the image decorative)."
 msgstr ""
 
 #. translators: %d: maximum alt text length
-#: includes/class-ccc-image-alt.php:49
+#: includes/class-ccc-image-alt.php:51
 #, php-format
 msgid "alt is longer than %d characters."
 msgstr ""
 
-#: includes/class-ccc-image-alt.php:52
+#: includes/class-ccc-image-alt.php:54
 msgid "A change needs the url of the page that shows the image."
 msgstr ""
 
-#: includes/class-ccc-image-alt.php:274
+#: includes/class-ccc-image-alt.php:328
 #: includes/class-ccc-service.php:589
 #: includes/class-ccc-url-replacer.php:733
 msgid "changes must be a non-empty array."
 msgstr ""
 
 #. translators: %d: maximum number of changes allowed per request
-#: includes/class-ccc-image-alt.php:278
+#: includes/class-ccc-image-alt.php:332
 #: includes/class-ccc-service.php:595
 #: includes/class-ccc-url-replacer.php:737
 #, php-format
 msgid "At most %d changes per request."
 msgstr ""
 
-#: includes/class-ccc-image-alt.php:305
+#: includes/class-ccc-image-alt.php:359
 msgid "This user may not edit that media library image."
 msgstr ""
 
-#: includes/class-ccc-image-alt.php:322
-#: includes/class-ccc-rest.php:416
-#: includes/class-ccc-service.php:652
+#: includes/class-ccc-image-alt.php:378
+#: includes/class-ccc-rest.php:420
+#: includes/class-ccc-service.php:659
 #: includes/class-ccc-url-replacer.php:137
 msgid "This user may not edit that target."
 msgstr ""
 
-#: includes/class-ccc-image-alt.php:335
+#: includes/class-ccc-image-alt.php:390
+msgid "Elementor shows that image from a widget setting, where the plugin cannot set its alt text. Edit the widget in Elementor."
+msgstr ""
+
+#: includes/class-ccc-image-alt.php:411
 msgid "That image is in a synced pattern this page shows, not in the page itself. Edit the pattern in WordPress to set its alt text."
 msgstr ""
 
-#: includes/class-ccc-image-alt.php:338
+#: includes/class-ccc-image-alt.php:414
 msgid "That image is neither in the media library nor in this page's content, so there is nothing to set."
 msgstr ""
 
-#: includes/class-ccc-image-alt.php:341
+#: includes/class-ccc-image-alt.php:417
 msgid "That image appears in this page only inside a shortcode, an attribute, a script or a comment, where the plugin cannot safely set its alt. Edit it in WordPress."
 msgstr ""
 
@@ -519,11 +531,11 @@ msgstr ""
 msgid "Only an administrator can change the IndexNow key."
 msgstr ""
 
-#: includes/class-ccc-rest.php:266
+#: includes/class-ccc-rest.php:270
 msgid "urls must be a non-empty array."
 msgstr ""
 
-#: includes/class-ccc-rest.php:269
+#: includes/class-ccc-rest.php:273
 msgid "At most 100 urls per request."
 msgstr ""
 
@@ -619,24 +631,24 @@ msgid "%s must be an absolute http or https URL, or empty to clear it."
 msgstr ""
 
 #. translators: %s: active SEO plugin's display name
-#: includes/class-ccc-service.php:623
+#: includes/class-ccc-service.php:630
 #, php-format
 msgid "%s does not support homepage title/description changes yet."
 msgstr ""
 
 #. translators: %s: active SEO plugin's display name
-#: includes/class-ccc-service.php:633
+#: includes/class-ccc-service.php:640
 #, php-format
 msgid "%s does not support per-language homepage title/description changes yet."
 msgstr ""
 
 #. translators: %s: active SEO plugin's display name
-#: includes/class-ccc-service.php:643
+#: includes/class-ccc-service.php:650
 #, php-format
 msgid "%s does not support taxonomy term title/description changes yet."
 msgstr ""
 
-#: includes/class-ccc-service.php:670
+#: includes/class-ccc-service.php:677
 msgid "This SEO plugin's homepage title has no automatic fallback, so clearing it would leave a blank browser-tab title. Set a new title instead, or clear it from the SEO plugin's own settings directly."
 msgstr ""
 

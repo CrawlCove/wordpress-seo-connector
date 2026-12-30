@@ -597,6 +597,13 @@ class CrawlCove_Service {
 			);
 		}
 
+		// Refused in a dry run too, or the preview would promise a change that
+		// visitors never see.
+		$problem = $adapter->problem();
+		if ( $problem ) {
+			return $problem;
+		}
+
 		$results         = array();
 		$touched_targets = array();
 
@@ -743,11 +750,7 @@ class CrawlCove_Service {
 	 * every site admin on multisite), so a title push deleted embeds an
 	 * admin had added. Yoast rebuilds the indexable from its own post-meta
 	 * watcher at shutdown, so the re-save was never needed for that.
-	 * clean_post_cache() fires the action WP Super Cache, W3 Total Cache's
-	 * database cache and core's object cache listen to; W3 Total Cache's page
-	 * cache, LiteSpeed Cache and WP Fastest Cache only purged on the re-save's
-	 * save_post/transition_post_status, so their own per-post purge APIs are
-	 * called directly (each verified against the plugin's source). Filterable
+	 * Page caches are purged through CrawlCove_Page_Cache instead. Filterable
 	 * off via crawlcove_touch_post_after_apply.
 	 *
 	 * HOME_ID (0) and a negative term-id sentinel have no post row, and
@@ -762,54 +765,14 @@ class CrawlCove_Service {
 	public static function invalidate_caches_for( $post_id ) {
 		if ( $post_id > 0 ) {
 			if ( apply_filters( 'crawlcove_touch_post_after_apply', true ) ) {
-				self::clear_post_page_cache( $post_id );
+				CrawlCove_Page_Cache::purge_post( $post_id );
+				do_action( 'crawlcove_after_post_write', $post_id );
 			}
 			return;
 		}
 		if ( apply_filters( 'crawlcove_clear_full_cache_after_write', true ) ) {
-			self::clear_full_page_cache();
+			CrawlCove_Page_Cache::purge_all();
+			do_action( 'crawlcove_after_uncached_write' );
 		}
-	}
-
-	/**
-	 * Per-post page-cache purge for one real post, without writing the post.
-	 *
-	 * @param int $post_id Post id (> 0).
-	 */
-	private static function clear_post_page_cache( $post_id ) {
-		clean_post_cache( $post_id );
-		if ( function_exists( 'w3tc_flush_post' ) ) { // W3 Total Cache page cache.
-			w3tc_flush_post( $post_id );
-		}
-		do_action( 'litespeed_purge_post', $post_id ); // phpcs:ignore WordPress.NamingConventions.PrefixAllGlobals.NonPrefixedHooknameFound -- LiteSpeed Cache's documented API hook.
-		do_action( 'wpfc_clear_post_cache_by_id', false, $post_id ); // phpcs:ignore WordPress.NamingConventions.PrefixAllGlobals.NonPrefixedHooknameFound -- WP Fastest Cache's purge hook (comment id, post id).
-		do_action( 'crawlcove_after_post_write', $post_id );
-	}
-
-	/**
-	 * Best-effort full-site page-cache purge for the common free caching
-	 * plugins, since HOME_ID/a term sentinel has no single post row a
-	 * per-page purge could target. Every branch is guarded so a site
-	 * without that particular plugin active does nothing extra. Always
-	 * fires a plugin-agnostic action too, for anything not listed here.
-	 */
-	private static function clear_full_page_cache() {
-		if ( function_exists( 'wp_cache_clear_cache' ) ) { // WP Super Cache.
-			wp_cache_clear_cache();
-		}
-		if ( function_exists( 'w3tc_flush_all' ) ) { // W3 Total Cache.
-			w3tc_flush_all();
-		}
-		if ( function_exists( 'rocket_clean_domain' ) ) { // WP Rocket.
-			rocket_clean_domain();
-		}
-		// WP Fastest Cache and LiteSpeed Cache both expose their full-purge as
-		// an ACTION, not a function — confirmed against WP Fastest Cache's
-		// real source (wpFastestCache.php: `add_action( 'wpfc_clear_all_cache',
-		// array( $this, 'deleteCache' ), 10, 1 )`), so function_exists() would
-		// always be false for either and silently never fire.
-		do_action( 'wpfc_clear_all_cache' ); // phpcs:ignore WordPress.NamingConventions.PrefixAllGlobals.NonPrefixedHooknameFound -- WP Fastest Cache's purge-all hook.
-		do_action( 'litespeed_purge_all' ); // phpcs:ignore WordPress.NamingConventions.PrefixAllGlobals.NonPrefixedHooknameFound -- LiteSpeed Cache's documented purge-all hook.
-		do_action( 'crawlcove_after_uncached_write' );
 	}
 }

@@ -124,6 +124,30 @@ add_action( 'wpfc_clear_post_cache_by_id', function ( \$comment_id, \$post_id ) 
 	ccc_probe_log( "wpfc_clear_post_cache_by_id:\$post_id" );
 }, 10, 2 );
 
+// The calls of caches that do not act on clean_post_cache, named as in their
+// source (30 Dec 2026). WP Engine's plugin is not public.
+function sg_cachepress_purge_cache( \$url = false ) { ccc_probe_log( 'siteground:' . url_to_postid( \$url ) ); }
+function sg_cachepress_purge_everything() { ccc_probe_log( 'siteground:all' ); }
+class WpeCommon { public static function purge_memcached() {} public static function clear_cdn_cache() {} public static function purge_varnish_cache( \$post_id = null ) { ccc_probe_log( 'wpengine:' . ( \$post_id ?? 'all' ) ); if ( ! defined( 'WP_CLI' ) ) { throw new Exception( 'a cache plugin that fails' ); } } }
+class CCC_Probe_Purger {
+	public function initiate_purge( \$post_id ) { ccc_probe_log( "kinsta:\$post_id" ); }
+	public function purge_complete_caches() { ccc_probe_log( 'kinsta:all' ); }
+	public function purge_post( \$post_id ) { ccc_probe_log( "nginx:\$post_id" ); }
+	public function purgeCacheByRelevantURLs( \$ids ) { ccc_probe_log( 'cloudflare:' . implode( ',', \$ids ) ); }
+	public function purgeCacheEverything() { ccc_probe_log( 'cloudflare:all' ); }
+}
+\$GLOBALS['kinsta_muplugin'] = (object) array( 'kinsta_cache_purge' => new CCC_Probe_Purger() );
+\$GLOBALS['nginx_purger']    = new CCC_Probe_Purger();
+\$GLOBALS['cloudflareHooks'] = new CCC_Probe_Purger();
+class WPO_Page_Cache {
+	public static function instance() { return new self(); }
+	public static function delete_single_post_cache( \$post_id ) { ccc_probe_log( "wpoptimize:\$post_id" ); }
+	public function purge() { ccc_probe_log( 'wpoptimize:all' ); }
+}
+foreach ( array( 'purge_post_cache', 'cache_enabler_clear_page_cache_by_post', 'wphb_clear_page_cache', 'breeze_clear_all_cache', 'cache_enabler_clear_site_cache', 'rt_nginx_helper_purge_all' ) as \$hook ) {
+	add_action( \$hook, function ( \$post_id = '' ) use ( \$hook ) { ccc_probe_log( "\$hook:" . ( \$post_id ? \$post_id : 'all' ) ); } );
+}
+
 add_action( 'save_post', function ( \$post_id ) {
 	ccc_probe_log( "save_post:\$post_id" );
 } );
@@ -138,6 +162,7 @@ log "wp core config + install"
 "${WPCLI[@]}" core install --path="$SITE" --url="$URL" --title="CCC Caching Check" \
   --admin_user=admin --admin_password=admin --admin_email=admin@example.com --skip-email --quiet
 "${WPCLI[@]}" plugin activate sqlite-database-integration crawl-cove-connector seo-by-rank-math --path="$SITE" --quiet
+"${WPCLI[@]}" option update rank_math_registration_skip 1 --path="$SITE" --quiet # Its setup, or /apply is refused.
 
 log "editor user (manage_options, so homepage writes aren't blocked on capability) + application password"
 "${WPCLI[@]}" user create ccc_editor editor@example.com --role=editor --user_pass=editor-pass --path="$SITE" --quiet
@@ -208,12 +233,21 @@ CHANGE_ID_POST="$(echo "$RESP_BODY" | jq -r '.[0].applied.title.change_id')"
 expect_contains "apply(real post): clean_post_cache fired for post $POST_ID" "clean_post_cache:$POST_ID"
 expect_contains "apply(real post): LiteSpeed per-post purge fired" "litespeed_purge_post:$POST_ID"
 expect_contains "apply(real post): WP Fastest Cache per-post purge fired" "wpfc_clear_post_cache_by_id:$POST_ID"
+for cache in siteground wpengine kinsta wpoptimize nginx cloudflare purge_post_cache cache_enabler_clear_page_cache_by_post wphb_clear_page_cache; do
+  expect_contains "apply(real post): $cache told about the post, though WP Engine's purge threw" "$cache:$POST_ID"
+done
 expect_absent "apply(real post): the post is never re-saved (save_post would mean wp_update_post ran)" "save_post:$POST_ID"
 
 echo "-- ordinary post: revert ALSO fires clean_post_cache (previously it fired nothing at all) --"
 reset_log
 req POST /revert "{\"change_id\":$CHANGE_ID_POST}"
 expect_contains "revert(real post): clean_post_cache fired for post $POST_ID" "clean_post_cache:$POST_ID"
+
+echo "-- two posts in one request: Cloudflare is told once --"
+POST_ID2="$("${WPCLI[@]}" post create --post_title="Second Post" --post_status=publish --porcelain --path="$SITE")"
+reset_log
+req POST /apply "{\"changes\":[{\"post_id\":$POST_ID,\"title\":\"Batch 1\"},{\"post_id\":$POST_ID2,\"title\":\"Batch 2\"}]}"
+expect_contains "apply(two posts): one Cloudflare purge for both" "cloudflare:$POST_ID,$POST_ID2"
 
 echo "-- homepage (your latest posts, post_id 0): apply triggers a full-cache purge, never clean_post_cache --"
 reset_log
@@ -222,6 +256,9 @@ CHANGE_ID_HOME="$(echo "$RESP_BODY" | jq -r '.[0].applied.title.change_id')"
 expect_contains "apply(home): WP Super Cache's wp_cache_clear_cache() called" "wp_cache_clear_cache"
 expect_contains "apply(home): LiteSpeed's litespeed_purge_all fired" "litespeed_purge_all"
 expect_contains "apply(home): WP Fastest Cache's wpfc_clear_all_cache fired" "wpfc_clear_all_cache"
+for cache in siteground wpengine kinsta wpoptimize cloudflare breeze_clear_all_cache cache_enabler_clear_site_cache wphb_clear_page_cache rt_nginx_helper_purge_all; do
+  expect_contains "apply(home): $cache purged whole" "$cache:all"
+done
 expect_contains "apply(home): plugin-agnostic crawlcove_after_uncached_write fired" "crawlcove_after_uncached_write"
 expect_absent "apply(home): clean_post_cache never fires for post_id 0 (would be core's INSERT signal)" "clean_post_cache:0"
 

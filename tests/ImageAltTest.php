@@ -206,4 +206,43 @@ class ImageAltTest extends TestCase {
 		$this->assertSame( array( array( 'where' => 'pattern', 'count' => 1, 'reason' => 'shared' ) ), $res[0]['left'] );
 		$this->assertStringContainsString( 'alt=""', $GLOBALS['cc_posts'][20]['content'], 'other pages show it too' );
 	}
+
+	private function elementor( $html, $flags = 0 ) {
+		return json_encode( array( array( 'id' => 'a1', 'settings' => array( 'title' => 'Ünïcode', 'editor' => $html ) ) ), $flags );
+	}
+
+	public function test_an_image_in_an_elementor_text_widget_is_changed_where_elementor_keeps_it() {
+		$html = '<p>Tür / "x"</p><img src="' . self::IMG . '" alt="old">';
+		foreach ( array( 0, JSON_UNESCAPED_SLASHES, JSON_UNESCAPED_UNICODE, JSON_HEX_TAG ) as $flags ) {
+			$json = $this->elementor( $html, $flags );
+			$r    = CrawlCove_Image_Alt::rewrite_elementor( $json, array( self::IMG ), 'A "red" \\ dóor' );
+			$this->assertSame( 1, $r['count'] );
+			$got = json_decode( $r['text'], true );
+			$this->assertSame( '<p>Tür / "x"</p><img src="' . self::IMG . '" alt="A &quot;red&quot; \\ dóor">', $got[0]['settings']['editor'] );
+			$this->assertSame( 'Ünïcode', $got[0]['settings']['title'] );
+			$this->assertSame( $json, CrawlCove_Url_Replacer::unsplice( $r['text'], $r['splices'] ) );
+		}
+	}
+
+	public function test_the_undo_record_of_an_elementor_widget_holds_only_the_alt() {
+		$json = $this->elementor( str_repeat( '<p>Long text.</p>', 50 ) . '<img src="' . self::IMG . '" alt="old">' );
+		$r    = CrawlCove_Image_Alt::rewrite_elementor( $json, array( self::IMG ), 'new' );
+		$this->assertSame( 'old', $r['splices'][0][2] );
+	}
+
+	public function test_an_elementor_page_is_changed_and_reverted_with_its_plain_copy() {
+		$html = '<img src="' . self::IMG . '" alt="old">';
+		$GLOBALS['cc_posts'][7]['content']         = $html;
+		$GLOBALS['cc_meta'][7]['_elementor_data'] = $this->elementor( $html );
+		$before = $GLOBALS['cc_meta'][7]['_elementor_data'];
+
+		$got = CrawlCove_Image_Alt::run( array( $this->item( 'new' ) ), false, 'x' );
+
+		$this->assertSame( 1, $got[0]['inline'] );
+		$this->assertStringContainsString( 'alt=\"new\"', $GLOBALS['cc_meta'][7]['_elementor_data'] );
+		$this->assertStringContainsString( 'alt="new"', get_post( 7 )->post_content );
+		$this->assertTrue( CrawlCove_Change_Log::revert( $got[0]['change_id'], null ) );
+		$this->assertSame( $before, $GLOBALS['cc_meta'][7]['_elementor_data'] );
+		$this->assertSame( $html, get_post( 7 )->post_content );
+	}
 }
