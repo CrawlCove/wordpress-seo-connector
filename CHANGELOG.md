@@ -1,6 +1,6 @@
 # Changelog
 
-## Unreleased
+## 1.0.7 (2026-12-30)
 
 - **Rank Math not set up yet: `/apply` says so.** Until its setup is finished
   or skipped, Rank Math adds nothing to the pages, so a pushed title was saved
@@ -11,7 +11,7 @@
   Cloudflare's plugin, Breeze (Cloudways), WP-Optimize, Cache Enabler,
   Hummingbird and Nginx Helper are now told which page changed. They cleared a
   page only when it was saved in the editor, so visitors could get the old one
-  for days.
+  for days. Each page is cleared once per push, before the app gets its reply.
 - **A refused login says why.** Every route answers `ccc_bad_credentials` for a
   wrong username or application password, `ccc_no_credentials` when no login
   reached WordPress at all, and WordPress's own reason for anything else.

@@ -4,7 +4,7 @@ Tags: seo, meta description, bulk edit, yoast, rank math
 Requires at least: 6.2
 Tested up to: 7.2
 Requires PHP: 7.4
-Stable tag: 1.0.6
+Stable tag: 1.0.7
 License: GPLv2 or later
 License URI: https://www.gnu.org/licenses/gpl-2.0.html
 
@@ -63,7 +63,11 @@ Yes. A link fix repoints the link to the final URL, or removes the link, in post
 
 = How do I fix missing image alt text? =
 
-The crawler lists images with no alt text. Push the alt text you approve, and the plugin sets it on the media library image and in the page that shows it.
+The crawler lists images with no alt text. Push the alt text you approve, and the plugin sets it on the media library image and in the page that shows it, also inside Elementor text and HTML widgets.
+
+= I changed a title or description. Why does my site still show the old one? =
+
+Usually a page cache. The plugin tells the common ones which page changed: WP Rocket, LiteSpeed, W3 Total Cache, WP Super Cache, WP Fastest Cache, WP-Optimize, Cache Enabler, Hummingbird, Nginx Helper, and the caches of SiteGround, WP Engine, Kinsta, Cloudways and Cloudflare's plugin. With any other cache, clear it once after a push. On Rank Math, finish or skip its setup wizard first: until then it adds no titles or descriptions to your pages, and the plugin refuses the push and says so.
 
 = Is the plugin free? =
 
@@ -99,6 +103,11 @@ Deleting the plugin (Plugins → Delete) removes everything it stored, including
 2. Push a fixed meta description from a Crawl Cove finding straight to your WordPress site, with a preview first and one-click undo.
 
 == Changelog ==
+
+= 1.0.7 =
+* Fix: pushed changes show up at once on SiteGround, WP Engine, Kinsta, Cloudways and Cloudflare caches, and with WP-Optimize, Cache Enabler, Hummingbird and Nginx Helper.
+* Fix: image alt text inside Elementor text and HTML widgets is changed, with undo.
+* Fix: when Rank Math's setup is not finished, or a login is refused, the app is told why.
 
 = 1.0.6 =
 * Feature: a link fix for the whole site also reaches footers, widgets, synced patterns and category descriptions.
