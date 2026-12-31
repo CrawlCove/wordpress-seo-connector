@@ -32,7 +32,8 @@ refused with a reason. The Tools page says the same.
 | Polylang (Rank Math, Yoast homepage) | 3.9.3 | `polylang-checks.sh`, `polylang-yoast-home-checks.sh` | 41 | pass |
 | TranslatePress | 3.4.5 | `translatepress-checks.sh` | 9 | pass |
 | Elementor layouts (links, alt text) | 4.4.6 | `replace-urls-checks.sh`, `image-alt-checks.sh` | 141 | pass |
-| ACF fields and Beaver Builder layouts (links and images there are reported, not changed) | 6.8.13.1, 2.12.0.2 | `custom-fields-checks.sh` | 22 | pass |
+| ACF fields and Beaver Builder layouts (links and images there are reported, not changed) | 6.8.13.1, 2.12.0.2 | `custom-fields-checks.sh` | 28 | pass |
+| Divi 4 buttons and WPBakery links (stand-ins that read their links the same way; both are commercial) | | `custom-fields-checks.sh` | in the 28 above | pass |
 | WP Super Cache purge, and one call per page to nine others (stand-ins) | 3.1.7 | `caching-checks.sh` | 39 | pass |
 | Breeze, Cache Enabler, WP-Optimize, Nginx Helper, Hummingbird, SiteGround, Kinsta: the real plugin is asked to purge the page | current, 30 Dec 2026 | by hand | 7 | pass |
 | Upgrade from 1.0.0 (`ccc_` to `crawlcove_` options) | | `migrate-checks.sh` | 15 | pass |

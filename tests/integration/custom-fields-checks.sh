@@ -60,6 +60,15 @@ add_action( 'acf/init', function () {
 		array( 'key' => 'field_ccc_text', 'name' => 'hero_text', 'label' => 'Text', 'type' => 'wysiwyg' ),
 	) ) );
 } );
+// Stand-ins for Divi's button and WPBakery's (both commercial), reading their links as those do.
+add_shortcode( 'et_pb_button', function ( $a ) { return '<a class="divi" href="' . esc_url( $a['button_url'] ) . '">' . esc_html( $a['button_text'] ) . '</a>'; } );
+add_shortcode( 'vc_btn', function ( $a ) {
+	foreach ( explode( '|', $a['link'] ) as $pair ) {
+		list( $k, $v ) = explode( ':', $pair, 2 );
+		$link[ $k ]    = rawurldecode( $v );
+	}
+	return '<a class="wpb" href="' . esc_url( $link['url'] ) . '">' . esc_html( $link['title'] ) . '</a>';
+} );
 add_filter( 'the_content', function ( $html ) {
 	$b = function_exists( 'get_field' ) ? get_field( 'hero_button' ) : null;
 	return $html . ( $b ? '<a class="hero" href="' . esc_url( $b['url'] ) . '">' . esc_html( $b['title'] ) . '</a>' . get_field( 'hero_text' ) : '' );
@@ -144,6 +153,11 @@ update_field( 'hero_text', "<p>$tag</p>", $acf );
 wp_update_post( wp_slash( array( 'ID' => $quiet, 'post_content' => $tag ) ) );
 update_post_meta( $quiet, 'same', str_replace( 'alt=""', 'alt="A door"', $tag ) );
 PHP
+cat > "$SITE/shortcodes.php" <<'PHP'
+<?php
+kses_remove_filters();
+wp_update_post( wp_slash( array( 'ID' => $args[1], 'post_content' => '[et_pb_button button_url="' . $args[0] . '" button_text="Divi"][/et_pb_button]' . "\n" . '[vc_btn title="x" link="url:' . rawurlencode( $args[0] ) . '|title:Go"]' ) ) );
+PHP
 cat > "$SITE/state.php" <<'PHP'
 <?php
 global $wpdb;
@@ -205,6 +219,20 @@ check "ACF: an image only a field holds is refused with the field's name" 200 "$
 alt false "$(id quiet)"
 check "a field whose image has this alt already is not named" 200 "$RESP_HTTP" '.[0] | [.inline, .left]' '[1,[]]' "$RESP_BODY"
 same "images: no field was written" "$BEFORE" "$(state)"
+
+echo "-- links in shortcodes (Divi, WPBakery) --"
+"${WP[@]}" eval-file "$SITE/shortcodes.php" "$OLD" "$(id quiet)"
+CONTENT="$("${WP[@]}" post get "$(id quiet)" --field=post_content)"
+same "fixture: both buttons link to the old page" 2 "$(old_links "$URL/?page_id=$(id quiet)")"
+page "$EDITOR" true "$(id quiet)" '"unlink":true'
+check "a shortcode's link cannot be unlinked, and the reply says so" 200 "$RESP_HTTP" '.[0] | [.count, .left[0].count, .left[0].reason]' '[0,2,"cannot_unlink"]' "$RESP_BODY"
+site "$ADMIN" false
+check "site-wide: both are found and changed" 200 "$RESP_HTTP" ".[0].posts[] | select(.post_id == $(id quiet)) | .locations" '[{"where":"content","count":2}]' "$RESP_BODY"
+S1="$(echo "$RESP_BODY" | jq -r '.[0].change_id')"
+same "the page links to the new address twice" "0 2" "$(old_links "$URL/?page_id=$(id quiet)") $(curl -sL "$URL/?page_id=$(id quiet)" | grep -oF "href=\"$NEW\"" | wc -l)"
+req POST /revert "$ADMIN" "{\"change_id\":$S1}"
+check "undo: ok" 200 "$RESP_HTTP" '.ok' 'true' "$RESP_BODY"
+same "undo: every byte is back" "$CONTENT" "$("${WP[@]}" post get "$(id quiet)" --field=post_content)"
 
 echo "-- limits --"
 "${WP[@]}" eval "for ( \$i = 0; \$i < 510; \$i++ ) { add_post_meta( $(id quiet), 'many', '$OLD' ); } delete_post_meta( $(id quiet), 'note' ); delete_post_meta( $(id quiet), 'near' );"

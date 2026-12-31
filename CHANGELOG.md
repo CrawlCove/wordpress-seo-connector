@@ -2,6 +2,10 @@
 
 ## Unreleased
 
+- **Links in shortcodes are changed.** Divi buttons, WPBakery links and any other
+  shortcode attribute that holds only the old address were answered with "not
+  found". `/replace-urls` now changes them, with Undo. They cannot be unlinked, and
+  the reply says so.
 - **`/replace-urls` names links it cannot change.** A link in a custom field
   (ACF), in the data of another page builder (Beaver Builder, Bricks) or in the
   theme's settings (theme mods, Astra, GeneratePress) was not mentioned, so a change could look complete while

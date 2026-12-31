@@ -47,12 +47,49 @@ class UrlReplacerTest extends TestCase {
 			'broken serialization' => array( 'a:1:{i:0;s:99:"' . self::OLD . '";}', 0 ),
 			'CSS'                  => array( '.a{background:url(' . self::OLD . ')}', 1 ),
 			'a big JSON list'      => array( '[' . str_repeat( '[0],', 500000 ) . '"/old-page/"]', 1 ),
-			'a shortcode'          => array( '[button x="1"]', 0 ),
+			'a shortcode'          => array( '[button url="/old-page/" x="1"]', 1 ),
 		);
 		foreach ( $cases as $label => $case ) {
 			$this->assertSame( $case[1], CrawlCove_Url_Replacer::found_in_field( $case[0], $this->op() ), $label );
 			$this->assertSame( $case[1], CrawlCove_Url_Replacer::found_in_field( $case[0], $this->op( array( 'to' => null, 'unlink' => true ) ) ), "$label, unlink" );
 		}
+	}
+
+	public function test_links_in_shortcode_attributes_are_repointed() {
+		$new   = 'https://example.com/new-page/?a=1&b=2';
+		$wpb   = rawurlencode( self::OLD );
+		$cases = array(
+			'Divi button'       => array( '[et_pb_button button_url="' . self::OLD . '" button_text="Go"][/et_pb_button]', '[et_pb_button button_url="' . $new . '" button_text="Go"][/et_pb_button]' ),
+			'single, relative'  => array( "[button url='/old-page/']Go[/button]", "[button url='$new']Go[/button]" ),
+			'bare, self-closed' => array( '[button url=/old-page/ size=2]', "[button url=$new size=2]" ),
+			'WPBakery'          => array( "[vc_btn title=\"Go\" link=\"url:$wpb|title:Go|target:_blank\"]", '[vc_btn title="Go" link="url:' . rawurlencode( $new ) . '|title:Go|target:_blank"]' ),
+			'encoded &'         => array( '[b x="https://example.com/old-page/?q=1&amp;r=2"]', '[b x="https://example.com/new-page/?a=1&amp;b=2"]', 'https://example.com/old-page/?q=1&r=2' ),
+		);
+		foreach ( $cases as $label => $case ) {
+			$op = $this->op( array( 'to' => $new, 'from' => $case[2] ?? self::OLD ) );
+			$r  = $this->roundtrip( $case[0], 'content', $op );
+			$this->assertSame( array( $case[1], 1 ), array( $r['text'], $r['count'] ), $label );
+			$r = CrawlCove_Url_Replacer::rewrite( $case[0], 'content', $this->op( array( 'from' => $case[2] ?? self::OLD, 'to' => null, 'unlink' => true ) ) );
+			$this->assertSame( array( $case[0], 0 ), array( $r['text'], $r['count'] ), "$label, unlink" );
+		}
+		foreach ( array(
+			'longer address'   => '[button url="' . self::OLD . 'two/"]',
+			'part of a value'  => '[button title="see ' . self::OLD . ' now"]',
+			'in another value' => '[button title="x url=\'' . self::OLD . '\'"]',
+			'shown as text'    => '[[button url="' . self::OLD . '"]]',
+			'a CSS selector'   => 'a[href="' . self::OLD . '"]',
+		) as $label => $text ) {
+			$this->assertSame( $text, CrawlCove_Url_Replacer::rewrite( $text, 'content', $this->op() )['text'], $label );
+		}
+		$html = '[x <a href="' . self::OLD . '">a</a>]';
+		$this->assertSame( 1, CrawlCove_Url_Replacer::rewrite( $html, 'content', $this->op() )['count'], 'a real tag inside brackets counts once' );
+	}
+
+	public function test_a_shortcode_link_cannot_be_unlinked_and_is_reported() {
+		cc_add_post( 7, 'https://example.com/hello/' );
+		$GLOBALS['cc_posts'][7]['content'] = '[et_pb_button button_url="' . self::OLD . '"][/et_pb_button]';
+		$res = CrawlCove_Url_Replacer::run( array( array( 'from' => self::OLD, 'unlink' => true, 'scope' => 'page', 'post_id' => 7 ) ), true, 'bloo' );
+		$this->assertSame( array( array( 'where' => 'content', 'count' => 1, 'reason' => 'cannot_unlink' ) ), $res[0]['left'] );
 	}
 
 	public function test_theme_settings_that_hold_the_link_are_named() {
@@ -431,10 +468,10 @@ class UrlReplacerTest extends TestCase {
 	}
 
 	public function test_needles_cover_every_stored_spelling() {
-		$this->assertSame( array( '/old-page' ), CrawlCove_Url_Replacer::needles( self::OLD ) );
+		$this->assertSame( array( '/old-page', '%2Fold-page' ), CrawlCove_Url_Replacer::needles( self::OLD ) );
 		$got = CrawlCove_Url_Replacer::needles( 'https://example.com/a/k%C3%B6ln/' );
 		sort( $got );
-		$this->assertSame( array( '/k%C3%B6ln', '/k%c3%b6ln', '/k\u00f6ln', '/köln' ), $got );
+		$this->assertSame( array( '%2Fk%25C3%25B6ln', '%2Fk%C3%B6ln', '/k%C3%B6ln', '/k%c3%b6ln', '/k\u00f6ln', '/köln' ), $got );
 	}
 
 	public function test_a_needle_does_not_match_the_word_in_ordinary_text() {

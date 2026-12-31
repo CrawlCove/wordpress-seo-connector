@@ -29,6 +29,12 @@ class CrawlCove_Url_Replacer {
 	const MAX_URL_LEN = 2048;
 
 	/**
+	 * Longest shortcode opening tag to read. Page builders' own are a few KB;
+	 * reading one of several MB takes 100 times its size in memory.
+	 */
+	const MAX_SHORTCODE_LEN = 200000;
+
+	/**
 	 * Most posts plus menu items one site-scope change may rewrite. Each one
 	 * is a row in the change entry, and the whole entry is one Undo.
 	 */
@@ -369,7 +375,10 @@ class CrawlCove_Url_Replacer {
 			self::rewrite_css_urls( $text, $op, $edits, $skip );
 			if ( $json ) {
 				self::rewrite_json_strings( $text, 0, strlen( $text ), false, $op, $edits );
-			} elseif ( preg_match_all( '/<!--\s+\/?wp:[^\s]+\s+(\{.*?\})\s+\/?-->/s', $text, $m, PREG_OFFSET_CAPTURE ) ) {
+			} else {
+				self::rewrite_shortcodes( $text, $op, $edits );
+			}
+			if ( ! $json && preg_match_all( '/<!--\s+\/?wp:[^\s]+\s+(\{.*?\})\s+\/?-->/s', $text, $m, PREG_OFFSET_CAPTURE ) ) {
 				// Gutenberg block attributes live in the comment delimiters.
 				foreach ( $m[1] as $span ) {
 					self::rewrite_json_strings( $text, $span[1], strlen( $span[0] ), true, $op, $edits );
@@ -377,6 +386,50 @@ class CrawlCove_Url_Replacer {
 			}
 		}
 		return self::splice( $text, $edits, $skip );
+	}
+
+	/**
+	 * Rewrite shortcode attributes whose whole value is the URL (a Divi
+	 * button's button_url) or WPBakery's link value, "url:<encoded>|title:...".
+	 * The shortcode need not be registered: Divi registers its own only when
+	 * it shows a page.
+	 *
+	 * @param string $text  Stored value.
+	 * @param array  $op    Validated item.
+	 * @param array  $edits Edits collected so far (by reference).
+	 */
+	private static function rewrite_shortcodes( $text, array $op, array &$edits ) {
+		// A bracket in the new URL would end the shortcode. "[[x]]" is shown as text.
+		if ( false !== strpbrk( $op['to'], '[]' ) || ! preg_match_all( '/(?<!\[)\[[a-zA-Z][\w-]*(\s[^\[\]]*)\]/', $text, $tags, PREG_OFFSET_CAPTURE ) ) {
+			return;
+		}
+		foreach ( $tags[1] as $tag ) {
+			if ( strlen( $tag[0] ) > self::MAX_SHORTCODE_LEN ) {
+				continue;
+			}
+			// Read in order, so that url= inside another value is not taken for an attribute.
+			preg_match_all( '/[\w-]+\s*=\s*(?|"([^"]*)"|\'([^\']*)\'|([^\s"\']+))/', $tag[0], $values, PREG_OFFSET_CAPTURE );
+			foreach ( $values[1] as $value ) {
+				$at      = $tag[1] + $value[1];
+				$old     = $value[0];
+				$encoded = (bool) preg_match( '/(?:^|\|)url:([^|]+)/', $old, $m, PREG_OFFSET_CAPTURE );
+				if ( $encoded ) {
+					$at += $m[1][1];
+					$old = $m[1][0];
+				}
+				$url = $encoded ? rawurldecode( $old ) : self::decode_attr( $old, false );
+				if ( ! self::is_form( $url, $op['forms'] ) || self::keeps( $url, $op ) ) {
+					continue;
+				}
+				if ( $encoded ) {
+					$new = rawurlencode( $op['to'] );
+				} else {
+					// Shortcode values are not HTML: "&" is written out only where it was.
+					$new = false === strpos( $old, '&' ) ? $op['to'] : self::encode_attr( $op['to'], $old, false );
+				}
+				$edits[] = array( $at, strlen( $old ), $new, 1 );
+			}
+		}
 	}
 
 	/**
@@ -1273,7 +1326,7 @@ class CrawlCove_Url_Replacer {
 					$count += call_user_func( $op['counter'], $item, $json );
 					continue;
 				}
-				$plain  = false === strpos( $item, '<' ) && false === stripos( $item, 'url(' );
+				$plain  = false === strpbrk( $item, '<[' ) && false === stripos( $item, 'url(' );
 				$where  = $plain ? 'menu' : 'field';
 				$count += self::found( $item, array( 'where' => $json ? 'elementor' : $where ), $op );
 			}
@@ -1482,7 +1535,7 @@ class CrawlCove_Url_Replacer {
 
 	/**
 	 * The needle in every spelling a stored URL may use: as sent, written out,
-	 * encoded in either case, and with JSON's \uXXXX escapes.
+	 * encoded in either case, with JSON's \uXXXX escapes, and encoded whole.
 	 *
 	 * @param string $from Absolute URL.
 	 * @return string[]
@@ -1491,7 +1544,9 @@ class CrawlCove_Url_Replacer {
 		$needle = self::needle( $from );
 		$upper  = self::spell( $needle );
 		$plain  = self::written_out( $upper );
-		return array_values( array_unique( array( $needle, $upper, strtolower( $upper ), $plain, substr( (string) wp_json_encode( $plain, JSON_UNESCAPED_SLASHES ), 1, -1 ) ) ) );
+		$json   = substr( (string) wp_json_encode( $plain, JSON_UNESCAPED_SLASHES ), 1, -1 );
+		// The last two are how WPBakery stores a link.
+		return array_values( array_unique( array( $needle, $upper, strtolower( $upper ), $plain, $json, rawurlencode( $plain ), rawurlencode( $upper ) ) ) );
 	}
 
 	/**

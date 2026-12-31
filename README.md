@@ -389,7 +389,9 @@ elsewhere, or unlink it) or a nofollowed internal link. Request:
   `href=` inside another attribute's value is never taken for a link. Only exact
   matches are changed, and only where a URL belongs: `href`, `src`, `srcset`
   and `poster` values, CSS `url()`, whole JSON string values in Gutenberg
-  block comments and Elementor data, and a menu item's URL. `/old/` never
+  block comments and Elementor data, a menu item's URL, and (since 1.0.8) a
+  shortcode attribute that holds only the URL, such as a Divi button's
+  `button_url`, or WPBakery's `link="url:..."`. `/old/` never
   touches `/old/two/`, and the URL written as plain text is left alone.
 - `scope: "page"` (the default) needs `url` (or `post_id`) of the page that
   holds the link and `edit_post` on it; it edits that post's content and its
