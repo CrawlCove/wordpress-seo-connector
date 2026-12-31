@@ -1,0 +1,188 @@
+#!/usr/bin/env bash
+#
+# /replace-urls and the links it cannot change: custom fields, page builder
+# data and theme settings, with the real ACF and Beaver Builder.
+#
+# Pins: a link that stays is named in `left` with its field, so a change that
+# fixed only part of a page never looks complete; those values are never
+# written; copies, drafts and SEO settings are not named; a user hears only
+# about posts and settings they may edit.
+#
+# Self-contained (own site dir and port), like shared-places-checks.sh.
+# Run: bash tests/integration/custom-fields-checks.sh
+
+set -uo pipefail
+
+HERE="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
+PLUGIN_ROOT="$(cd "$HERE/../.." && pwd)"
+CACHE="$HERE/.cache"
+SITE="$HERE/.site-fields"
+WPCLI=(php "$CACHE/wp-cli.phar" --context=cli)
+PORT=9031
+URL="http://127.0.0.1:$PORT"
+SERVER_PID=""
+
+log() { echo "[custom-fields] $*"; }
+
+cleanup() {
+  if [[ -n "$SERVER_PID" ]] && kill -0 "$SERVER_PID" 2>/dev/null; then
+    kill "$SERVER_PID" 2>/dev/null || true
+    wait "$SERVER_PID" 2>/dev/null || true
+  fi
+}
+trap cleanup EXIT
+
+for f in wordpress.zip sqlite.zip acf.zip beaver-builder.zip wp-cli.phar; do
+  if [[ ! -f "$CACHE/$f" ]]; then
+    echo "missing $CACHE/$f" >&2
+    exit 1
+  fi
+done
+
+log "rebuilding site dir"
+rm -rf "$SITE"
+mkdir -p "$SITE"
+unzip -q "$CACHE/wordpress.zip" -d "$SITE/_core"
+cp -r "$SITE"/_core/wordpress/. "$SITE/"
+rm -rf "$SITE/_core"
+mkdir -p "$SITE/wp-content/plugins" "$SITE/wp-content/mu-plugins"
+unzip -q "$CACHE/sqlite.zip" -d "$SITE/wp-content/plugins"
+unzip -q "$CACHE/acf.zip" -d "$SITE/wp-content/plugins"
+unzip -q "$CACHE/beaver-builder.zip" -d "$SITE/wp-content/plugins"
+cp "$SITE/wp-content/plugins/sqlite-database-integration/db.copy" "$SITE/wp-content/db.php"
+bash "$PLUGIN_ROOT/bin/build-zip.sh" --stage-to "$SITE/wp-content/plugins/crawl-cove-connector" >/dev/null
+cat > "$SITE/wp-content/mu-plugins/ccc-test-harness.php" <<'PHP'
+<?php
+add_filter( 'wp_is_application_passwords_available', '__return_true' );
+add_action( 'acf/init', function () {
+	acf_add_local_field_group( array( 'key' => 'group_ccc', 'title' => 'Hero', 'location' => array( array( array( 'param' => 'post_type', 'operator' => '==', 'value' => 'page' ) ) ), 'fields' => array(
+		array( 'key' => 'field_ccc_button', 'name' => 'hero_button', 'label' => 'Button', 'type' => 'link' ),
+		array( 'key' => 'field_ccc_text', 'name' => 'hero_text', 'label' => 'Text', 'type' => 'wysiwyg' ),
+	) ) );
+} );
+add_filter( 'the_content', function ( $html ) {
+	$b = function_exists( 'get_field' ) ? get_field( 'hero_button' ) : null;
+	return $html . ( $b ? '<a class="hero" href="' . esc_url( $b['url'] ) . '">' . esc_html( $b['title'] ) . '</a>' . get_field( 'hero_text' ) : '' );
+} );
+PHP
+
+WP=("${WPCLI[@]}" --path="$SITE")
+"${WP[@]}" config create --dbname=irrelevant --dbuser=irrelevant --dbpass=irrelevant --skip-check --quiet
+"${WP[@]}" core install --url="$URL" --title="CCC Custom fields" --admin_user=admin --admin_password=admin --admin_email=admin@example.com --skip-email --quiet
+"${WP[@]}" plugin activate sqlite-database-integration advanced-custom-fields beaver-builder-lite-version crawl-cove-connector --quiet
+
+"${WP[@]}" user create ccc_editor editor@example.com --role=editor --user_pass=editor-pass --quiet
+"${WP[@]}" user create ccc_author author@example.com --role=author --user_pass=author-pass --quiet
+"${WP[@]}" user create ccc_subscriber sub@example.com --role=subscriber --user_pass=sub-pass --quiet
+EDITOR_ID="$("${WP[@]}" user get ccc_editor --field=ID)"
+AUTHOR_ID="$("${WP[@]}" user get ccc_author --field=ID)"
+pw_for() { "${WP[@]}" user application-password create "$1" "ccc-test" --porcelain; }
+export CCC_URL="$URL" CCC_EDITOR_PW="$(pw_for ccc_editor)" CCC_AUTHOR_PW="$(pw_for ccc_author)" CCC_SUBSCRIBER_PW="$(pw_for ccc_subscriber)"
+export CCC_POST_EDITOR=0 CCC_POST_AUTHOR=0 CCC_POST_HOME=0 CCC_ADAPTER=none
+ADMIN="admin:$(pw_for admin)"
+source "$HERE/lib.sh"
+
+ok()   { PASS=$((PASS+1)); echo "  ok   $1"; }
+fail() { FAIL=$((FAIL+1)); echo "  FAIL $1"; }
+same() { if [[ "$2" == "$3" ]]; then ok "$1"; else fail "$1 — want [$2], got [$3]"; fi; }
+has()  { if grep -qF -- "$3" <<<"$2"; then ok "$1"; else fail "$1 — [$3] missing"; fi; }
+
+OLD="$URL/old-page/"
+NEW="$URL/new-page/"
+
+log "fixtures: ACF fields, a Beaver Builder page, theme settings"
+cat > "$SITE/fixtures.php" <<'PHP'
+<?php
+kses_remove_filters();
+list( $old, $editor ) = $args;
+wp_set_current_user( 1 );
+$link = "<a href=\"$old\">old</a>";
+$post = function ( $title, $content, $more = array() ) use ( $editor ) {
+	return wp_insert_post( wp_slash( $more + array( 'post_type' => 'page', 'post_title' => $title, 'post_content' => $content, 'post_status' => 'publish', 'post_author' => $editor ) ) );
+};
+$ids['acf'] = $post( 'ACF', "<p>$link</p>" );
+update_field( 'hero_button', array( 'title' => 'Go', 'url' => $old, 'target' => '' ), $ids['acf'] );
+update_field( 'hero_text', "<p>Read $link</p>", $ids['acf'] );
+$ids['quiet'] = $post( 'Quiet', '<p>x</p>' );
+update_post_meta( $ids['quiet'], '_yoast_wpseo_canonical', $old );
+update_post_meta( $ids['quiet'], '_genesis_canonical_uri', $old );
+update_post_meta( $ids['quiet'], 'note', "See $old in the text" );
+update_post_meta( $ids['quiet'], 'near', $old . 'two/' );
+$ids['beaver'] = $post( 'Beaver', '' );
+FLBuilderModel::set_post_id( $ids['beaver'] );
+FLBuilderModel::enable();
+// The editor works on a draft, which publishing copies over the layout.
+add_filter( 'fl_builder_node_status', $draft = function () { return 'draft'; } );
+$row    = FLBuilderModel::add_row( '1-col' );
+$cols   = FLBuilderModel::get_nodes( 'column' );
+$module = FLBuilderModel::add_default_module( key( $cols ), 'rich-text' );
+FLBuilderModel::save_settings( $module->node, (object) array( 'text' => "<p>$link</p>" ) );
+FLBuilderModel::save_layout();
+remove_filter( 'fl_builder_node_status', $draft );
+set_theme_mod( 'header_button_url', $old );
+update_option( 'options_footer_link', array( 'title' => 'x', 'url' => $old, 'target' => '' ) );
+echo wp_json_encode( $ids );
+PHP
+IDS="$("${WP[@]}" eval-file "$SITE/fixtures.php" "$OLD" "$EDITOR_ID")"
+id() { jq -r ".$1" <<<"$IDS"; }
+cat > "$SITE/state.php" <<'PHP'
+<?php
+global $wpdb;
+echo md5( serialize( array(
+	$wpdb->get_results( "SELECT meta_id, meta_value FROM $wpdb->postmeta WHERE meta_key NOT LIKE '\\_edit%' ORDER BY meta_id", ARRAY_N ),
+	$wpdb->get_results( "SELECT option_name, option_value FROM $wpdb->options WHERE option_name LIKE 'theme_mods%' OR option_name LIKE 'options_%' ORDER BY option_name", ARRAY_N ),
+) ) );
+PHP
+state()  { "${WP[@]}" eval-file "$SITE/state.php"; }
+old_links() { curl -sL --max-time 20 "$1" | grep -oF "href=\"$OLD\"" | wc -l; }
+page()   { req POST /replace-urls "$1" "{\"dry_run\":$2,\"changes\":[{\"post_id\":$3,\"from\":\"$OLD\",$4,\"scope\":\"page\"}]}"; }
+site()   { req POST /replace-urls "$1" "{\"dry_run\":$2,\"changes\":[{\"from\":\"$OLD\",\"to\":\"$NEW\",\"scope\":\"site\"}]}"; }
+TO="\"to\":\"$NEW\""
+LEFT='[.[0].left[] | "\(.where)=\(.count) \(.reason) \(.names | join(","))"] | sort'
+
+log "starting php -S on $URL"
+( cd "$SITE" && exec php -S "127.0.0.1:$PORT" -t "$SITE" "$HERE/router.php" >"$HERE/.server-fields.log" 2>&1 ) &
+SERVER_PID=$!
+for i in $(seq 1 30); do curl -s -o /dev/null "$URL/index.php?rest_route=/" && break; sleep 0.3; done
+same "fixture: the ACF page shows three old links" 3 "$(old_links "$URL/?page_id=$(id acf)")"
+same "fixture: the Beaver Builder page shows its link" 1 "$(old_links "$URL/?page_id=$(id beaver)")"
+has  "fixture: Beaver Builder keeps a copy in the page content" "$("${WP[@]}" post get "$(id beaver)" --field=post_content)" "$OLD"
+BEFORE="$(state)"
+
+echo "-- one page --"
+page "$EDITOR" true "$(id acf)" "$TO"
+check "ACF: the content link changes, the two field links are named" 200 "$RESP_HTTP" "[.[0].count, ($LEFT)]" '[1,["field=2 not_supported hero_button,hero_text"]]' "$RESP_BODY"
+page "$EDITOR" true "$(id acf)" '"unlink":true'
+check "ACF: the same for unlink" 200 "$RESP_HTTP" "$LEFT" '["field=2 not_supported hero_button,hero_text"]' "$RESP_BODY"
+page "$EDITOR" true "$(id beaver)" "$TO"
+check "Beaver Builder: the copy changes, the layout is named, its draft is not" 200 "$RESP_HTTP" "[.[0].count, ($LEFT)]" '[1,["field=1 not_supported _fl_builder_data"]]' "$RESP_BODY"
+page "$EDITOR" true "$(id quiet)" "$TO"
+check "a canonical, plain text and a longer address are not links" 200 "$RESP_HTTP" '.[0] | [.count, .left]' '[0,[]]' "$RESP_BODY"
+page "$ADMIN" true "$(id quiet)" "$TO"
+check "administrator: theme settings and the options page are named" 200 "$RESP_HTTP" "$LEFT" '["field=1 not_supported footer_link","theme=1 not_supported header_button_url"]' "$RESP_BODY"
+
+echo "-- whole site --"
+site "$ADMIN" false
+check "admin: both page copies change, five links are named" 200 "$RESP_HTTP" '.[0] | [.count, ([.left[].count] | add)]' '[2,5]' "$RESP_BODY"
+same "admin: the field links are still on the page, as the reply says" 2 "$(old_links "$URL/?page_id=$(id acf)")"
+same "admin: so is the one in the Beaver Builder layout" 1 "$(old_links "$URL/?page_id=$(id beaver)")"
+same "admin: no field or setting was written" "$BEFORE" "$(state)"
+site "$EDITOR" true
+check "editor: the pages' fields, not the settings" 200 "$RESP_HTTP" "$LEFT" '["field=3 not_supported hero_button,hero_text,_fl_builder_data"]' "$RESP_BODY"
+site "$AUTHOR" true
+check "author: nothing about pages they may not edit" 200 "$RESP_HTTP" '.[0].left' '[]' "$RESP_BODY"
+
+echo "-- limits --"
+"${WP[@]}" eval "for ( \$i = 0; \$i < 510; \$i++ ) { add_post_meta( $(id quiet), 'many', '$OLD' ); } delete_post_meta( $(id quiet), 'note' ); delete_post_meta( $(id quiet), 'near' );"
+page "$EDITOR" true "$(id quiet)" "$TO"
+check "a search that was cut short says so" 200 "$RESP_HTTP" '.[0] | [.fields_checked, .left[0].count]' '[false,500]' "$RESP_BODY"
+page "$EDITOR" true "$(id acf)" "$TO"
+check "a complete one too" 200 "$RESP_HTTP" '.[0].fields_checked' 'true' "$RESP_BODY"
+BATCH="$("${WP[@]}" --user=admin eval "
+\$seconds = new ReflectionProperty( 'CrawlCove_Url_Replacer', 'field_seconds' );
+if ( PHP_VERSION_ID < 80100 ) { \$seconds->setAccessible( true ); }
+\$seconds->setValue( null, 11.0 );
+\$r = CrawlCove_Url_Replacer::run( array( array( 'from' => '$OLD', 'to' => '$NEW', 'scope' => 'site' ) ), true, 'x' );
+echo wp_json_encode( \$r[0]['fields_checked'] );")"
+same "out of time: the change still runs and says it did not look" false "$BATCH"
+summary

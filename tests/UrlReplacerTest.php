@@ -31,6 +31,51 @@ class UrlReplacerTest extends TestCase {
 		return $r;
 	}
 
+	public function test_found_in_field_reads_every_way_a_field_stores_a_link() {
+		$link   = '<a href="' . self::OLD . '">a</a>';
+		$module = (object) array( 'settings' => (object) array( 'link' => self::OLD, 'text' => "<p>$link and $link</p>" ) );
+		$cases  = array(
+			'a URL field'          => array( self::OLD, 1 ),
+			'relative'             => array( '/old-page/', 1 ),
+			'a text editor field'  => array( "<p>$link</p>", 1 ),
+			'an ACF link field'    => array( serialize( array( 'title' => 'x', 'url' => self::OLD, 'target' => '' ) ), 1 ),
+			'builder objects'      => array( serialize( array( 'node' => $module ) ), 3 ),
+			'after an empty value' => array( serialize( array( null, '', array(), self::OLD ) ), 1 ),
+			'JSON'                 => array( json_encode( array( array( 'url' => self::OLD, 'html' => $link ) ) ), 2 ),
+			'another page'         => array( 'https://example.com/old-page/two/', 0 ),
+			'plain text'           => array( 'See ' . self::OLD . ' for more', 0 ),
+			'broken serialization' => array( 'a:1:{i:0;s:99:"' . self::OLD . '";}', 0 ),
+			'CSS'                  => array( '.a{background:url(' . self::OLD . ')}', 1 ),
+			'a big JSON list'      => array( '[' . str_repeat( '[0],', 500000 ) . '"/old-page/"]', 1 ),
+			'a shortcode'          => array( '[button x="1"]', 0 ),
+		);
+		foreach ( $cases as $label => $case ) {
+			$this->assertSame( $case[1], CrawlCove_Url_Replacer::found_in_field( $case[0], $this->op() ), $label );
+			$this->assertSame( $case[1], CrawlCove_Url_Replacer::found_in_field( $case[0], $this->op( array( 'to' => null, 'unlink' => true ) ) ), "$label, unlink" );
+		}
+	}
+
+	public function test_theme_settings_that_hold_the_link_are_named() {
+		cc_add_post( 7, 'https://example.com/hello/' );
+		$GLOBALS['cc_posts'][7]['content'] = '<p>x</p>';
+		update_option( 'theme_mods_test-theme', array( 0 => false, 'header_button_url' => self::OLD, 'footer_html' => '<a href="/old-page/">x</a>' ) );
+		update_option( 'astra-settings', array( 'header-button1-link-option' => array( 'url' => self::OLD, 'new_tab' => false ) ) );
+		$item = array( 'from' => self::OLD, 'to' => self::NEW, 'scope' => 'page', 'post_id' => 7 );
+		$left = CrawlCove_Url_Replacer::run( array( $item ), true, 'bloo' )[0]['left'];
+		$this->assertSame( array( array( 'where' => 'theme', 'count' => 2, 'reason' => 'not_supported', 'names' => array( 'header_button_url', 'footer_html' ) ) ), $left );
+
+		update_option( 'template', 'astra' );
+		$left = CrawlCove_Url_Replacer::run( array( $item ), true, 'bloo' )[0]['left'];
+		$this->assertSame( array( 'header_button_url', 'footer_html', 'header-button1-link-option' ), $left[0]['names'] );
+	}
+
+	public function test_found_in_field_ends_on_data_that_refers_to_itself() {
+		$loop       = new stdClass();
+		$loop->url  = self::OLD;
+		$loop->self = $loop;
+		$this->assertSame( 1, CrawlCove_Url_Replacer::found_in_field( serialize( $loop ), $this->op() ) );
+	}
+
 	public function test_validate_rejects_unsafe_or_pointless_items() {
 		$cases = array(
 			'from not http'      => array( array( 'from' => 'javascript:alert(1)' ), 'ccc_bad_url' ),

@@ -160,7 +160,7 @@ function get_post( $post_id ) {
 		return null;
 	}
 	$content = isset( $GLOBALS['cc_posts'][ $post_id ]['content'] ) ? $GLOBALS['cc_posts'][ $post_id ]['content'] : '';
-	return (object) array( 'ID' => $post_id, 'post_content' => $content );
+	return (object) array( 'ID' => $post_id, 'post_content' => $content, 'post_status' => 'publish' );
 }
 function metadata_exists( $type, $post_id, $key ) {
 	return isset( $GLOBALS['cc_meta'][ $post_id ] ) && array_key_exists( $key, $GLOBALS['cc_meta'][ $post_id ] );
@@ -175,6 +175,10 @@ function esc_url_raw( $url ) { return preg_replace( '|[^a-z0-9-~+_.?#=!&;,/:%@$\
 function wp_json_encode( $data, $flags = 0 ) { return json_encode( $data, $flags ); }
 function wp_list_pluck( $list, $field ) { return array_map( function ( $row ) use ( $field ) { return $row[ $field ]; }, $list ); }
 function wp_cache_delete( $key, $group = '' ) { return true; } // The option stubs have no cache.
+function get_template() { return $GLOBALS['cc_options']['template'] ?? 'test-theme'; }
+function get_theme_mods() { return get_option( 'theme_mods_test-theme' ); }
+function is_serialized( $data ) { return is_string( $data ) && 1 === preg_match( '/^(N;|[abdisOC]:.*[;}])$/s', $data ); }
+
 /** Stub $wpdb: the post_content write CrawlCove_Url_Replacer makes, and the change log's lock row. */
 class CC_Test_Wpdb {
 	public $posts   = 'wp_posts';

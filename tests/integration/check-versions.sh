@@ -196,6 +196,8 @@ check "SQLite driver"  "sqlite-database-integration" "sqlite.zip"         "sqlit
 check "WooCommerce"    "woocommerce"                 "woocommerce.zip"    "woocommerce/woocommerce.php"
 check "Polylang"       "polylang"                    "polylang.zip"       "polylang/polylang.php"
 check "TranslatePress" "translatepress-multilingual" "translatepress.zip" "translatepress-multilingual/index.php"
+check "ACF"            "advanced-custom-fields"      "acf.zip"            "advanced-custom-fields/acf.php"
+check "Beaver Builder" "beaver-builder-lite-version" "beaver-builder.zip" "beaver-builder-lite-version/fl-builder.php"
 check "WP Super Cache" "wp-super-cache"              "wp-super-cache.zip" "wp-super-cache/wp-cache.php"
 
 if [[ "$STALE" -eq 1 ]]; then

@@ -44,6 +44,46 @@ class CrawlCove_Url_Replacer {
 	const MENU_KEY      = '_menu_item_url';
 
 	/**
+	 * Post fields (as LIKE patterns, "_" escaped below) that hold an address
+	 * without being a link in the page: what this class changes itself, copies
+	 * other plugins rebuild or keep as a draft or history, and SEO settings.
+	 */
+	const NOT_A_LINK_FIELD = array( '_elementor_data', '_elementor_css', '_elementor_element_cache', '_menu_item_%', '_oembed_%', '_fl_builder_draft%', '_fl_builder_history%', '_wp_%', '_edit_%', '_yoast_wpseo_%', 'rank_math_%', '_seopress_%', '_aioseo_%', '_genesis_%', '_social_image_%', 'slim_seo' );
+
+	/**
+	 * Themes that keep their settings in an option of their own, not in theme mods.
+	 */
+	const THEME_OPTIONS = array(
+		'astra'         => 'astra-settings',
+		'generatepress' => 'generate_settings',
+	);
+
+	/**
+	 * Limits on the search of other fields: how many one change reads, how many
+	 * names it reports, how many items inside one field it looks at, and the
+	 * seconds one request may spend on it site-wide. Each site-wide search reads
+	 * the whole postmeta table (2 seconds for a million rows).
+	 */
+	const MAX_FIELDS        = 500;
+	const MAX_FIELD_NAMES   = 5;
+	const MAX_FIELD_ITEMS   = 1000000;
+	const MAX_FIELD_SECONDS = 10;
+
+	/**
+	 * Whether the last change's search of other fields was complete.
+	 *
+	 * @var bool
+	 */
+	private static $fields_checked = true;
+
+	/**
+	 * Seconds this request has spent searching other fields.
+	 *
+	 * @var float
+	 */
+	private static $field_seconds = 0.0;
+
+	/**
 	 * Post types that hold blocks but no page of their own, and the name their
 	 * location has in replies. Classic menus convert to wp_navigation on a
 	 * block theme's first render, so the header can still link to the old URL
@@ -749,6 +789,8 @@ class CrawlCove_Url_Replacer {
 				);
 				continue;
 			}
+			self::$fields_checked = true;
+
 			$left    = array();
 			$targets = self::targets( $op, $left );
 			if ( is_wp_error( $targets ) ) {
@@ -801,19 +843,21 @@ class CrawlCove_Url_Replacer {
 			}
 
 			$result = array(
-				'index'     => $i,
-				'ok'        => true,
-				'dry_run'   => (bool) $dry_run,
-				'scope'     => $op['scope'],
-				'from'      => $op['from'],
-				'to'        => $op['to'],
-				'unlink'    => $op['unlink'],
-				'changed'   => (bool) $done,
-				'count'     => array_sum( wp_list_pluck( $done, 'count' ) ),
-				'skipped'   => $skipped,
-				'locations' => self::locations( $done ),
-				'posts'     => self::posts( $done ),
-				'left'      => self::left( $left ),
+				'index'          => $i,
+				'ok'             => true,
+				'dry_run'        => (bool) $dry_run,
+				'scope'          => $op['scope'],
+				'from'           => $op['from'],
+				'to'             => $op['to'],
+				'unlink'         => $op['unlink'],
+				'changed'        => (bool) $done,
+				'count'          => array_sum( wp_list_pluck( $done, 'count' ) ),
+				'skipped'        => $skipped,
+				'locations'      => self::locations( $done ),
+				'posts'          => self::posts( $done ),
+				'left'           => self::left( $left ),
+
+				'fields_checked' => self::$fields_checked,
 			);
 			if ( 'page' === $op['scope'] ) {
 				$result['post_id'] = $op['post_id'];
@@ -916,8 +960,8 @@ class CrawlCove_Url_Replacer {
 	/**
 	 * Links that were found and stay, added up per location and reason.
 	 *
-	 * @param array[] $left Rows of [ where, count, reason ].
-	 * @return array[] [ { where, count, reason } ]
+	 * @param array[] $left Rows of [ where, count, reason, name? ].
+	 * @return array[] [ { where, count, reason, names? } ]
 	 */
 	private static function left( array $left ) {
 		$by = array();
@@ -925,12 +969,17 @@ class CrawlCove_Url_Replacer {
 			if ( $l[1] <= 0 ) {
 				continue;
 			}
-			$key        = $l[0] . '|' . $l[2];
+			$key   = $l[0] . '|' . $l[2];
+			$names = isset( $by[ $key ]['names'] ) ? $by[ $key ]['names'] : array();
+
 			$by[ $key ] = array(
 				'where'  => $l[0],
 				'count'  => $l[1] + ( isset( $by[ $key ] ) ? $by[ $key ]['count'] : 0 ),
 				'reason' => $l[2],
 			);
+			if ( isset( $l[3] ) ) {
+				$by[ $key ]['names'] = array_slice( array_values( array_unique( array_merge( $names, array( $l[3] ) ) ) ), 0, self::MAX_FIELD_NAMES );
+			}
 		}
 		return array_values( $by );
 	}
@@ -986,6 +1035,7 @@ class CrawlCove_Url_Replacer {
 	 */
 	private static function targets( array $op, array &$left ) {
 		if ( 'page' === $op['scope'] ) {
+			self::fields( $op, array( get_post_type( $op['post_id'] ) ), $left );
 			$out       = array(
 				array(
 					'post_id' => $op['post_id'],
@@ -1012,6 +1062,7 @@ class CrawlCove_Url_Replacer {
 					$left[] = array( $t['where'], self::found( (string) self::read( $t ), $t, $op ), 'shared' );
 				}
 			}
+			self::settings( $op, $left );
 			return $out;
 		}
 
@@ -1076,7 +1127,139 @@ class CrawlCove_Url_Replacer {
 				$left[] = array( $t['where'], self::found( (string) self::read( $t ), $t, $op ), 'not_allowed' );
 			}
 		}
+		if ( $types ) {
+			self::fields( $op, $types, $left );
+		}
+		self::settings( $op, $left );
 		return $keep;
+	}
+
+	/**
+	 * Name the custom fields and page builder data (ACF, Beaver Builder,
+	 * Bricks) that hold the link. This class does not write those, and
+	 * without a word about them a change looks complete while the page still
+	 * links to the old URL. Only posts this user may edit are named.
+	 *
+	 * @param array    $op    Validated item.
+	 * @param string[] $types The post types to look in.
+	 * @param array[]  $left  Filled: [ where, count, reason, field name ].
+	 */
+	private static function fields( array $op, array $types, array &$left ) {
+		global $wpdb;
+		$likes = self::likes( $op['from'] );
+		if ( ! $likes ) {
+			return;
+		}
+		if ( self::$field_seconds >= self::MAX_FIELD_SECONDS ) {
+			self::$fields_checked = false;
+			return;
+		}
+		$start    = microtime( true );
+		$in_meta  = implode( ' OR ', array_fill( 0, count( $likes ), 'm.meta_value LIKE %s' ) );
+		$not_key  = implode( ' AND ', array_fill( 0, count( self::NOT_A_LINK_FIELD ), 'm.meta_key NOT LIKE %s' ) );
+		$states   = $op['post_id'] ? array( get_post( $op['post_id'] )->post_status ) : self::STATUSES;
+		$type_in  = implode( ',', array_fill( 0, count( $types ), '%s' ) );
+		$state_in = implode( ',', array_fill( 0, count( $states ), '%s' ) );
+		$args     = array_merge( array( $op['post_id'], $op['post_id'] ), $types, $states, str_replace( '_', '\\_', self::NOT_A_LINK_FIELD ), $likes, array( self::MAX_FIELDS + 1 ) );
+		// Values can be megabytes, so they are read one by one below. Only placeholder lists are interpolated.
+		// phpcs:disable WordPress.DB.PreparedSQLPlaceholders.UnfinishedPrepare, WordPress.DB.PreparedSQLPlaceholders.ReplacementsWrongNumber, WordPress.DB.PreparedSQL.InterpolatedNotPrepared, WordPress.DB.DirectDatabaseQuery
+		$rows = $wpdb->get_results( $wpdb->prepare( "SELECT m.meta_id, m.post_id, m.meta_key FROM {$wpdb->postmeta} m JOIN {$wpdb->posts} p ON p.ID = m.post_id WHERE ( %d = 0 OR p.ID = %d ) AND p.post_type IN ($type_in) AND p.post_status IN ($state_in) AND $not_key AND ($in_meta) LIMIT %d", $args ) );
+		if ( count( $rows ) > self::MAX_FIELDS ) {
+			self::$fields_checked = false;
+			array_pop( $rows );
+		}
+		foreach ( $rows as $row ) {
+			if ( ! current_user_can( 'edit_post', (int) $row->post_id ) ) {
+				continue;
+			}
+			$value  = $wpdb->get_var( $wpdb->prepare( "SELECT meta_value FROM {$wpdb->postmeta} WHERE meta_id = %d", $row->meta_id ) );
+			$left[] = array( 'field', self::found_in_field( (string) $value, $op ), 'not_supported', $row->meta_key );
+		}
+		// phpcs:enable
+		self::$field_seconds += microtime( true ) - $start;
+	}
+
+	/**
+	 * The same for what every page shows: the theme's own settings (a header
+	 * button) and ACF options pages. Only for a user who may change those.
+	 *
+	 * @param array   $op   Validated item.
+	 * @param array[] $left Filled: [ where, count, reason, setting name ].
+	 */
+	private static function settings( array $op, array &$left ) {
+		$likes = self::likes( $op['from'] );
+		if ( ! $likes || ! current_user_can( 'edit_theme_options' ) ) {
+			return;
+		}
+		$theme  = get_template();
+		$option = isset( self::THEME_OPTIONS[ $theme ] ) ? get_option( self::THEME_OPTIONS[ $theme ] ) : array();
+		foreach ( array( get_theme_mods(), $option ) as $settings ) {
+			foreach ( is_array( $settings ) ? $settings : array() as $name => $value ) {
+				$left[] = array( 'theme', self::found_in_field( $value, $op ), 'not_supported', (string) $name );
+			}
+		}
+
+		global $wpdb;
+		$in   = implode( ' OR ', array_fill( 0, count( $likes ), 'option_value LIKE %s' ) );
+		$args = array_merge( array( $wpdb->esc_like( 'options_' ) . '%' ), $likes, array( self::MAX_FIELDS + 1 ) );
+		// No core API searches options. Only %s placeholder lists are interpolated.
+		// phpcs:ignore WordPress.DB.PreparedSQLPlaceholders.UnfinishedPrepare, WordPress.DB.PreparedSQLPlaceholders.ReplacementsWrongNumber, WordPress.DB.PreparedSQL.InterpolatedNotPrepared, WordPress.DB.DirectDatabaseQuery
+		$rows = $wpdb->get_results( $wpdb->prepare( "SELECT option_name, option_value FROM {$wpdb->options} WHERE option_name LIKE %s AND ($in) LIMIT %d", $args ) );
+		if ( count( $rows ) > self::MAX_FIELDS ) {
+			self::$fields_checked = false;
+			array_pop( $rows );
+		}
+		foreach ( $rows as $row ) {
+			$left[] = array( 'field', self::found_in_field( $row->option_value, $op ), 'not_supported', substr( $row->option_name, 8 ) );
+		}
+	}
+
+	/**
+	 * How many links to the old URL a field holds: a URL on its own, HTML, or
+	 * a list of either, stored as PHP or JSON. Read only.
+	 *
+	 * @param mixed $value Stored value, or a setting WordPress already unserialized.
+	 * @param array $op    Validated item.
+	 * @return int
+	 */
+	public static function found_in_field( $value, array $op ) {
+		if ( is_string( $value ) && is_serialized( $value ) ) {
+			// Another plugin's data: no class of it is ever loaded.
+			$value = @unserialize( $value, array( 'allowed_classes' => false ) ); // phpcs:ignore WordPress.PHP.NoSilencedErrors.Discouraged, WordPress.PHP.DiscouragedPHPFunctions.serialize_unserialize
+		}
+		$count = 0;
+		$queue = array( $value );
+		$next  = 0;
+		$seen  = array();
+		while ( $queue && $next < self::MAX_FIELD_ITEMS ) {
+			$item = $queue[ $next ];
+			unset( $queue[ $next++ ] );
+			if ( is_object( $item ) ) {
+				if ( isset( $seen[ spl_object_id( $item ) ] ) ) {
+					continue; // Refers to itself.
+				}
+				$seen[ spl_object_id( $item ) ] = $item;
+				$item                           = (array) $item;
+			}
+			if ( is_array( $item ) ) {
+				foreach ( $item as $child ) {
+					$queue[] = $child;
+				}
+			} elseif ( is_string( $item ) ) {
+				// JSON is scanned as text: anybody who may write a draft can
+				// store some, and decoding takes 70 times its size in memory.
+				if ( preg_match( '/^\s*(\[\s*[\[{"]|\{\s*")/', $item ) ) {
+					$where = 'elementor';
+				} else {
+					$where = false === strpos( $item, '<' ) && false === stripos( $item, 'url(' ) ? 'menu' : 'field';
+				}
+				$count += self::found( $item, array( 'where' => $where ), $op );
+			}
+		}
+		if ( $queue ) {
+			self::$fields_checked = false;
+		}
+		return $count;
 	}
 
 	/**

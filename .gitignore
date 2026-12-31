@@ -26,6 +26,7 @@ tests/integration/.server-cache.log
 build/
 tests/integration/.site-replace/
 tests/integration/.site-shared/
+tests/integration/.site-fields/
 tests/integration/.server-replace.log
 tests/integration/.server-shared.log
 tests/integration/.site-settings/

@@ -13,7 +13,7 @@ name: compat
 
 on:
   push:
-    branches: [main]
+    branches: [main, 'next/**']
     paths-ignore: ['**.md', 'wordpress-org/**']
   schedule:
     - cron: '17 5 * * 1' # Mondays: new WordPress / SEO plugin releases land without a push here
@@ -37,7 +37,8 @@ jobs:
           get wordpress-min.zip https://wordpress.org/wordpress-6.2.zip
           for p in sqlite-database-integration:sqlite seo-by-rank-math:rankmath wordpress-seo:yoast \
                    wp-seopress:seopress all-in-one-seo-pack:aioseo elementor:elementor woocommerce:woocommerce \
-                   polylang:polylang translatepress-multilingual:translatepress wp-super-cache:wp-super-cache; do
+                   polylang:polylang translatepress-multilingual:translatepress wp-super-cache:wp-super-cache \
+                   advanced-custom-fields:acf beaver-builder-lite-version:beaver-builder; do
             get "${p#*:}.zip" "https://downloads.wordpress.org/plugin/${p%%:*}.zip"
           done
           get wp-cli.phar https://raw.githubusercontent.com/wp-cli/builds/gh-pages/phar/wp-cli.phar

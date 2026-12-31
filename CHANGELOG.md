@@ -1,5 +1,15 @@
 # Changelog
 
+## Unreleased
+
+- **`/replace-urls` names links it cannot change.** A link in a custom field
+  (ACF), in the data of another page builder (Beaver Builder, Bricks) or in the
+  theme's settings (theme mods, Astra, GeneratePress) was not mentioned, so a change could look complete while
+  visitors still got the old link. On a Beaver Builder page the plugin changed
+  the plain copy of the page and reported it as done. The `left` list now has these
+  links with the reason `not_supported` and the names of the fields. They are
+  only read, never written.
+
 ## 1.0.7 (2026-12-30)
 
 - **Rank Math not set up yet: `/apply` says so.** Until its setup is finished

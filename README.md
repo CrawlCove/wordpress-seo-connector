@@ -424,6 +424,7 @@ Reply, one item per change, in order:
   "posts": [{"post_id": 12, "locations": [{"where": "content", "count": 2},
                                           {"where": "elementor", "count": 1}]}],
   "left": [{"where": "template", "count": 1, "reason": "not_allowed"}],
+  "fields_checked": true,
   "change_id": 41}]
 ```
 
@@ -434,7 +435,21 @@ Reply, one item per change, in order:
 per place and `reason`: `not_allowed` (this user may not edit it; an
 administrator can), `cannot_unlink` (see `unlink` above) or `shared` (page
 scope only: the page itself does not hold the link, but a synced pattern it
-shows, or a menu, template or widget on the site, does; use `scope: "site"` to change it).
+shows, or a menu, template or widget on the site, does; use `scope: "site"` to change it)
+or `not_supported` (since 1.0.8: the link is in a place this plugin never writes, so
+somebody has to change it in WordPress). `not_supported` has `where: "field"` (a custom
+field or another page builder's data, such as ACF, Beaver Builder or Bricks; also
+an ACF options page) or `where: "theme"` (the active theme's mods, and Astra's and GeneratePress's own
+settings; another theme that keeps its own option is not searched), and `names`,
+up to five field or setting names: `{"where": "field", "count": 2, "reason":
+"not_supported", "names": ["hero_button", "hero_text"]}`. It can come with
+`changed: true`: Beaver Builder keeps a plain copy of the page in the post content, which
+changes, while visitors see the layout, which does not. Fields are named only for posts
+this user may edit, settings only for administrators. A field may be one the theme
+no longer shows. `fields_checked` (since 1.0.8) is `false` when that search was cut short:
+a request spends about 10 seconds on it, as each site-wide change reads the whole
+`postmeta` table, and a change reads at most 500 fields. A `nofollow` that a page
+builder keeps as a setting of its own is not reported for `rel_strip`.
 It is empty when nothing was left. For `not_allowed` it counts only what visitors can see, never
 somebody else's draft, and reads at most 1,000 candidate places, menus and
 footers first. `count`
