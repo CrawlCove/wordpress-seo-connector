@@ -59,7 +59,11 @@ Yes. Product and product category titles and descriptions go into your SEO plugi
 
 = Can it fix internal links that point to a redirect? =
 
-Yes. A link fix repoints the link to the final URL, or removes the link, in posts, Elementor layouts, Divi buttons, WPBakery links, menus, footers, widgets and category descriptions. Changing menus, footers and widgets needs an administrator's connection. Links in custom fields (ACF), Beaver Builder or Bricks layouts and theme settings are not changed: the plugin tells the app which field holds them. Only the matching link changes, and each change can be reverted.
+Yes. A link fix repoints the link to the final URL, or removes the link, in posts, Elementor layouts, menus, footers, widgets and category descriptions. Changing menus, footers and widgets needs an administrator's connection. Only the matching link changes, and each change can be reverted.
+
+= Does it work with Elementor, Divi, WPBakery or Beaver Builder? =
+
+Titles, meta descriptions and the other SEO fields work with any page builder, because they live in your SEO plugin. Link fixes also reach Elementor layouts, Divi 4 buttons and WPBakery links. Links inside Beaver Builder or Bricks layouts, custom fields (ACF) and theme settings are not changed, so edit those in WordPress.
 
 = How do I fix missing image alt text? =
 
