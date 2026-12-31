@@ -405,12 +405,13 @@ class CrawlCove_Image_Alt {
 				$pattern += $in['count'] + $in['held'];
 				$seen    += $in['found'];
 			}
+			$only   = ! $attachment_id && ! $inline['found']; // Then the field is why nothing can be set.
 			$fields = CrawlCove_Url_Replacer::left_in_fields(
 				$op['post_id'],
 				$op['src'],
-				function ( $text, $json ) use ( $op ) {
+				function ( $text, $json ) use ( $op, $only ) {
 					$in = $json ? self::rewrite_elementor( $text, $op['forms'], $op['alt'] ) : self::rewrite( $text, $op['forms'], $op['alt'] );
-					return $in['count'] + $in['held'];
+					return $only ? $in['found'] : $in['count'];
 				}
 			);
 		}

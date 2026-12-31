@@ -4,7 +4,7 @@ Tags: seo, meta description, bulk edit, yoast, rank math
 Requires at least: 6.2
 Tested up to: 7.2
 Requires PHP: 7.4
-Stable tag: 1.0.7
+Stable tag: 1.0.8
 License: GPLv2 or later
 License URI: https://www.gnu.org/licenses/gpl-2.0.html
 
@@ -59,7 +59,7 @@ Yes. Product and product category titles and descriptions go into your SEO plugi
 
 = Can it fix internal links that point to a redirect? =
 
-Yes. A link fix repoints the link to the final URL, or removes the link, in posts, Elementor layouts, menus, footers, widgets and category descriptions. Changing menus, footers and widgets needs an administrator's connection. Only the matching link changes, and each change can be reverted.
+Yes. A link fix repoints the link to the final URL, or removes the link, in posts, Elementor layouts, Divi buttons, WPBakery links, menus, footers, widgets and category descriptions. Changing menus, footers and widgets needs an administrator's connection. Links in custom fields (ACF), Beaver Builder or Bricks layouts and theme settings are not changed: the plugin tells the app which field holds them. Only the matching link changes, and each change can be reverted.
 
 = How do I fix missing image alt text? =
 
@@ -104,6 +104,10 @@ Deleting the plugin (Plugins → Delete) removes everything it stored, including
 
 == Changelog ==
 
+= 1.0.8 =
+* Feature: links in Divi buttons, WPBakery elements and other shortcodes are changed, with undo.
+* Fix: the app is told about links and images the plugin cannot change, in custom fields (ACF), Beaver Builder, Bricks or theme settings.
+
 = 1.0.7 =
 * Feature: Tools → Crawl Cove creates the application password with one button.
 * Fix: nine more page caches show a pushed change at once, SiteGround, WP Engine, Kinsta and Cloudflare among them.
@@ -123,10 +127,5 @@ Deleting the plugin (Plugins → Delete) removes everything it stored, including
 * GitHub copies update from WordPress.org.
 * Fix: the Revert and Remove key buttons on Tools → Crawl Cove work again.
 
-= 0.11.0 to 0.11.4 =
-* Security: an image alt push only edits real image tags.
-* Feature: fix links, set image alt text, canonical, robots and social fields, switch on four site hardening settings, and set an IndexNow key.
-* Fix: on Yoast SEO, a pushed category or tag title now shows on the archive page.
-
-= 0.1.0 to 0.10.8 =
-* GitHub only: adapters for Yoast SEO, Rank Math, SEOPress and AIOSEO; homepage and category/tag archive titles; Polylang, TranslatePress and WooCommerce support; a revert that never overwrites a newer value. The full history is in [CHANGELOG.md](https://github.com/CrawlCove/wordpress-seo-connector/blob/main/CHANGELOG.md).
+= 0.1.0 to 0.11.4 =
+* GitHub only: adapters for Yoast SEO, Rank Math, SEOPress and AIOSEO; links, image alt text, canonical, robots, social fields and hardening settings; WooCommerce, Polylang and TranslatePress support. The full history is in [CHANGELOG.md](https://github.com/CrawlCove/wordpress-seo-connector/blob/main/CHANGELOG.md).

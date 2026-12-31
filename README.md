@@ -391,7 +391,8 @@ elsewhere, or unlink it) or a nofollowed internal link. Request:
   and `poster` values, CSS `url()`, whole JSON string values in Gutenberg
   block comments and Elementor data, a menu item's URL, and (since 1.0.8) a
   shortcode attribute that holds only the URL, such as a Divi button's
-  `button_url`, or WPBakery's `link="url:..."`. `/old/` never
+  `button_url`, or WPBakery's `link="url:..."`. (An unquoted one gets quotes. One that cannot
+  hold the new URL, because of a bracket in it, is counted in `skipped`.) `/old/` never
   touches `/old/two/`, and the URL written as plain text is left alone.
 - `scope: "page"` (the default) needs `url` (or `post_id`) of the page that
   holds the link and `edit_post` on it; it edits that post's content and its
@@ -477,9 +478,9 @@ exactly; a place that no longer exists is skipped.
 WordPress may give a new widget the number of a deleted one, so a forced revert
 can reach a new widget that links to the new URL. A forced revert answers 409 `ccc_content_changed`
 (show its message, nothing was written) when it could not be exact: an
-unlink or nofollow strip, or an edited place that already linked to the new
-URL before the change (those links cannot be told apart from the changed
-ones).
+unlink or nofollow strip, or an edited place that has other links to the new
+URL, from before the change or (since 1.0.8) added after it (those cannot be
+told apart from the changed ones).
 
 ### Image alt text (`/image-alt`)
 

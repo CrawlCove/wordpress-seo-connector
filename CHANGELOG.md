@@ -1,10 +1,10 @@
 # Changelog
 
-## Unreleased
+## 1.0.8 (2026-12-31)
 
-- **Links in shortcodes are changed.** Divi buttons, WPBakery links and any other
-  shortcode attribute that holds only the old address were answered with "not
-  found". `/replace-urls` now changes them, with Undo. They cannot be unlinked, and
+- **Links in shortcodes are changed.** Divi buttons, WPBakery links and other
+  shortcode attributes that hold only the old address were answered with "not
+  found". `/replace-urls` now changes them, on Elementor pages too, with Undo. They cannot be unlinked, and
   the reply says so.
 - **`/replace-urls` names links it cannot change.** A link in a custom field
   (ACF), in the data of another page builder (Beaver Builder, Bricks) or in the
@@ -13,6 +13,9 @@
   the plain copy of the page and reported it as done. The `left` list now has these
   links with the reason `not_supported` and the names of the fields. They are
   only read, never written.
+- **Fix: a forced undo leaves links it did not make.** On a page edited since the
+  change, a link to the new address that somebody added later was turned into the old
+  one as well. The undo is now refused with the reason.
 - **`/image-alt` does the same** for an image inside a custom field or another page
   builder's text. An image that is only there is refused with the field's name, not as
   "not found".

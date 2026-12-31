@@ -58,6 +58,7 @@ bash "$PLUGIN_ROOT/bin/build-zip.sh" --stage-to "$SITE/wp-content/plugins/crawl-
 cat > "$SITE/wp-content/mu-plugins/ccc-test-harness.php" <<'PHP'
 <?php
 add_filter( 'wp_is_application_passwords_available', '__return_true' );
+add_shortcode( 'ccc_btn', function ( $a, $text ) { return '<a class="sc" href="' . esc_url( $a['url'] ) . '">' . $text . '</a>'; } );
 // Elementor logs the last PHP error at shutdown and, under wp-cli, prints it
 // to stdout (a PHP 8.5 deprecation in its own code), which would land in
 // every captured post id. WordPress's shutdown hook runs before Elementor's.
@@ -299,6 +300,31 @@ wp_cache_flush();
 $log = CrawlCove_Change_Log::all();
 echo $refused, " refused, newest ", $log[0]["id"] === $e["id"] ? "kept" : "lost", ", ", strlen( serialize( $log ) ) > 2500000 ? "full" : "not full";')"
 same "full log: every change is recorded, the newest is there" "0 refused, newest kept, full" "$FULL_LOG"
+
+echo "-- a shortcode on an Elementor page --"
+P10="$("${WP[@]}" post create --post_type=page --post_title="Elementor shortcode" --post_status=publish --post_author="$EDITOR_ID" --porcelain)"
+put_content "$P10" "'[ccc_btn url=$OLD]Go[/ccc_btn]'"
+"${WP[@]}" eval "
+\$data = array( array( 'id' => 'f1b2c3d', 'elType' => 'container', 'settings' => array(), 'isInner' => false, 'elements' => array(
+  array( 'id' => 'f3d4e5f', 'elType' => 'widget', 'widgetType' => 'shortcode', 'settings' => array( 'shortcode' => '[ccc_btn url=$OLD]Go[/ccc_btn]' ), 'elements' => array() ),
+  array( 'id' => 'f4d4e5f', 'elType' => 'widget', 'widgetType' => 'text-editor', 'settings' => array( 'editor' => '<p>[ccc_btn url=\"/old-page/\"]Quoted[/ccc_btn]</p>' ), 'elements' => array() ),
+) ) );
+update_post_meta( $P10, '_elementor_edit_mode', 'builder' );
+update_post_meta( $P10, '_elementor_template_type', 'wp-page' );
+update_post_meta( $P10, '_elementor_version', ELEMENTOR_VERSION );
+update_post_meta( $P10, '_elementor_data', wp_slash( wp_json_encode( \$data ) ) );
+" >/dev/null
+sc_state() { "${WP[@]}" eval "echo md5( get_post( $P10 )->post_content . get_post_meta( $P10, '_elementor_data', true ) );"; }
+SC_WAS="$(sc_state)"
+req POST /replace-urls "$EDITOR" "{\"changes\":[{\"url\":\"$URL/?page_id=$P10\",\"from\":\"$OLD\",\"to\":\"$NEW\",\"scope\":\"page\"}]}"
+check "shortcode: Elementor's data and the plain copy both change" 200 "$RESP_HTTP" '[.[0].locations[] | "\(.where)=\(.count)"] | sort' '["content=1","elementor=2"]' "$RESP_BODY"
+C10="$(echo "$RESP_BODY" | jq -r '.[0].change_id')"
+E_PAGE="$(page "$P10")"
+has "shortcode: visitors get the new link, whole" "$E_PAGE" "<a class=\"sc\" href=\"$NEW\">Go</a>"
+has "shortcode: also in the text widget" "$E_PAGE" "<a class=\"sc\" href=\"$NEW\">Quoted</a>"
+req POST /revert "$EDITOR" "{\"change_id\":$C10}"
+check "shortcode: undo" 200 "$RESP_HTTP" '.ok' 'true' "$RESP_BODY"
+same "shortcode: undo restores every byte" "$SC_WAS" "$(sc_state)"
 
 if [[ "$("${WP[@]}" eval 'echo get_class( $GLOBALS["wpdb"] );')" == wpdb ]]; then
   echo "-- an emoji address on a table from before WordPress 4.2 (real database server only) --"

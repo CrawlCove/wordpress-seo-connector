@@ -375,8 +375,10 @@ class CrawlCove_Url_Replacer {
 			self::rewrite_css_urls( $text, $op, $edits, $skip );
 			if ( $json ) {
 				self::rewrite_json_strings( $text, 0, strlen( $text ), false, $op, $edits );
-			} else {
-				self::rewrite_shortcodes( $text, $op, $edits );
+			}
+			// A change logged before 1.0.8 did not touch shortcodes, so its undo must not.
+			if ( ! isset( $op['shortcodes'] ) || $op['shortcodes'] ) {
+				self::rewrite_shortcodes( $text, $json, $op, $edits, $skip );
 			}
 			if ( ! $json && preg_match_all( '/<!--\s+\/?wp:[^\s]+\s+(\{.*?\})\s+\/?-->/s', $text, $m, PREG_OFFSET_CAPTURE ) ) {
 				// Gutenberg block attributes live in the comment delimiters.
@@ -395,41 +397,111 @@ class CrawlCove_Url_Replacer {
 	 * it shows a page.
 	 *
 	 * @param string $text  Stored value.
+	 * @param bool   $json  Whether the shortcodes are inside JSON strings.
 	 * @param array  $op    Validated item.
 	 * @param array  $edits Edits collected so far (by reference).
+	 * @param int    $skip  Matches deliberately left alone (by reference).
 	 */
-	private static function rewrite_shortcodes( $text, array $op, array &$edits ) {
-		// A bracket in the new URL would end the shortcode. "[[x]]" is shown as text.
-		if ( false !== strpbrk( $op['to'], '[]' ) || ! preg_match_all( '/(?<!\[)\[[a-zA-Z][\w-]*(\s[^\[\]]*)\]/', $text, $tags, PREG_OFFSET_CAPTURE ) ) {
+	private static function rewrite_shortcodes( $text, $json, array $op, array &$edits, &$skip ) {
+		// "[[x]]" is shown as text. In JSON a bare '"' ends the string, so no shortcode reaches past one.
+		$scan = $json ? '/(?<!\[)\[([a-zA-Z][\w-]*)(\s(?>[^\[\]"\\\\]+|\\\\.)*+)\]/' : '/(?<!\[)\[([a-zA-Z][\w-]*)(\s[^\[\]]*)\]/';
+		if ( ! preg_match_all( $scan, $text, $tags, PREG_OFFSET_CAPTURE ) ) {
 			return;
 		}
-		foreach ( $tags[1] as $tag ) {
-			if ( strlen( $tag[0] ) > self::MAX_SHORTCODE_LEN ) {
+		// Read in order, so that url= inside another value is not taken for an attribute.
+		$double = $json ? '\\\\"((?:[^"\\\\]|\\\\[^"])*)\\\\"' : '"([^"]*)"';
+		$bare   = $json ? '((?:[^\s"\'\\\\]|\\\\\/)+)' : '([^\s"\']+)';
+		$attrs  = '/(?:' . $double . '|\'[^\']*\')(*SKIP)(*F)|[\w-]+\s*=\s*(?|' . $double . '|\'([^\']*)\'|' . $bare . ')/';
+		$code   = self::code_spans( $text );
+		$next   = 0;
+		foreach ( $tags[2] as $n => $tag ) {
+			while ( isset( $code[ $next ] ) && $code[ $next ][1] <= $tag[1] ) {
+				++$next;
+			}
+			if ( strlen( $tag[0] ) > self::MAX_SHORTCODE_LEN || ( isset( $code[ $next ] ) && $code[ $next ][0] < $tag[1] ) ) {
 				continue;
 			}
-			// Read in order, so that url= inside another value is not taken for an attribute.
-			preg_match_all( '/[\w-]+\s*=\s*(?|"([^"]*)"|\'([^\']*)\'|([^\s"\']+))/', $tag[0], $values, PREG_OFFSET_CAPTURE );
-			foreach ( $values[1] as $value ) {
-				$at      = $tag[1] + $value[1];
-				$old     = $value[0];
-				$encoded = (bool) preg_match( '/(?:^|\|)url:([^|]+)/', $old, $m, PREG_OFFSET_CAPTURE );
-				if ( $encoded ) {
+			preg_match_all( $attrs, $tag[0], $values, PREG_OFFSET_CAPTURE | PREG_SET_ORDER );
+			foreach ( $values as $v ) {
+				$value  = end( $v );
+				$at     = $tag[1] + $value[1];
+				$old    = $value[0];
+				$quoted = '' === $old || substr( $v[0][0], -1 ) !== substr( $old, -1 );
+				$encode = (bool) preg_match( '/(?:^|\|)url:([^|]+)/', $old, $m, PREG_OFFSET_CAPTURE );
+				if ( $encode ) {
 					$at += $m[1][1];
 					$old = $m[1][0];
 				}
-				$url = $encoded ? rawurldecode( $old ) : self::decode_attr( $old, false );
+				$url = $encode ? rawurldecode( $old ) : self::decode_attr( $old, $json );
 				if ( ! self::is_form( $url, $op['forms'] ) || self::keeps( $url, $op ) ) {
 					continue;
 				}
-				if ( $encoded ) {
-					$new = rawurlencode( $op['to'] );
-				} else {
-					// Shortcode values are not HTML: "&" is written out only where it was.
-					$new = false === strpos( $old, '&' ) ? $op['to'] : self::encode_attr( $op['to'], $old, false );
+				$divi = 'et_pb_' === substr( $tags[1][ $n ][0], 0, 6 );
+				$new  = self::shortcode_value( $op['to'], $old, $encode, $divi );
+				if ( null === $new ) {
+					++$skip;
+					continue;
+				}
+				if ( ! $quoted && ! $encode ) {
+					// "[b url=/new/]" would close itself at the "/]".
+					$quote = $json ? '\\"' : '"';
+					$new   = $quote . $new . $quote;
 				}
 				$edits[] = array( $at, strlen( $old ), $new, 1 );
 			}
 		}
+	}
+
+	/**
+	 * A URL as a shortcode attribute holds it, or null when it cannot.
+	 *
+	 * @param string $url    New URL.
+	 * @param string $was    The value it replaces, as stored.
+	 * @param bool   $encode WPBakery's form, encoded whole.
+	 * @param bool   $divi   In one of Divi's shortcodes.
+	 * @return string|null
+	 */
+	private static function shortcode_value( $url, $was, $encode, $divi ) {
+		if ( $encode ) {
+			return rawurlencode( $url );
+		}
+		if ( $divi ) {
+			// Divi turns these codes into quotes and brackets, also inside "%D1%91" ("ё").
+			$url = self::written_out( $url );
+			if ( preg_match( '/%(?:22|9[123]|5c)/i', $url ) ) {
+				return null;
+			}
+		}
+		if ( false !== strpbrk( $url, '[]' ) ) {
+			return null; // Would end the shortcode.
+		}
+		// Shortcode values are not HTML: "&" is written out only where it was.
+		if ( false !== strpos( $was, '&' ) || false !== strpos( $was, '\\u0026' ) ) {
+			return self::encode_attr( $url, $was, true );
+		}
+		return false === strpos( $was, '\\/' ) ? $url : str_replace( '/', '\\/', $url );
+	}
+
+	/**
+	 * Where scripts and styles are, whose brackets are no shortcodes.
+	 *
+	 * @param string $text Stored value.
+	 * @return array[] [ start, end ], in order.
+	 */
+	private static function code_spans( $text ) {
+		$spans = array();
+		foreach ( array( 'script', 'style' ) as $tag ) {
+			$pos = 0;
+			while ( false !== ( $from = stripos( $text, '<' . $tag, $pos ) ) ) { // phpcs:ignore Generic.CodeAnalysis.AssignmentInCondition.FoundInWhileCondition, WordPress.CodeAnalysis.AssignmentInCondition.FoundInWhileCondition
+				$pos = stripos( $text, '/' . $tag, $from );
+				if ( false === $pos ) {
+					break;
+				}
+				$spans[] = array( $from, $pos );
+			}
+		}
+		sort( $spans );
+		return $spans;
 	}
 
 	/**
@@ -935,15 +1007,17 @@ class CrawlCove_Url_Replacer {
 				// Logged before anything is written: no undo record, no change.
 				$entry = CrawlCove_Change_Log::record_entry(
 					array(
-						'kind'      => 'replace_urls',
-						'post_id'   => $op['post_id'],
-						'field'     => 'links',
-						'from'      => $op['from'],
-						'to'        => $op['to'],
-						'scope'     => $op['scope'],
-						'unlink'    => $op['unlink'],
-						'rel_strip' => $op['rel_strip'],
-						'targets'   => $stored,
+						'kind'       => 'replace_urls',
+						'post_id'    => $op['post_id'],
+						'field'      => 'links',
+						'from'       => $op['from'],
+						'to'         => $op['to'],
+						'scope'      => $op['scope'],
+						'unlink'     => $op['unlink'],
+						'rel_strip'  => $op['rel_strip'],
+						'targets'    => $stored,
+
+						'shortcodes' => true, // Links in them are changed, since 1.0.8.
 					),
 					$source
 				);
@@ -1326,7 +1400,7 @@ class CrawlCove_Url_Replacer {
 					$count += call_user_func( $op['counter'], $item, $json );
 					continue;
 				}
-				$plain  = false === strpbrk( $item, '<[' ) && false === stripos( $item, 'url(' );
+				$plain  = false === strpos( $item, '<' ) && ! preg_match( '/\[[a-zA-Z][\w-]*\s/', $item ) && false === stripos( $item, 'url(' );
 				$where  = $plain ? 'menu' : 'field';
 				$count += self::found( $item, array( 'where' => $json ? 'elementor' : $where ), $op );
 			}
@@ -1730,7 +1804,7 @@ class CrawlCove_Url_Replacer {
 	/**
 	 * Whether a forced revert of this entry could succeed, for the Tools page
 	 * notice: false when a location was edited since and the entry is an
-	 * unlink or nofollow strip, or that location already linked to the new
+	 * unlink or nofollow strip, or that location has other links to the new
 	 * URL before the change (revert() refuses those even with $force).
 	 *
 	 * @param array $entry Change log entry.
@@ -1743,7 +1817,7 @@ class CrawlCove_Url_Replacer {
 			if ( null === $value || md5( $value ) === $t['hash'] ) {
 				continue;
 			}
-			if ( ! empty( $entry['unlink'] ) || ! empty( $entry['rel_strip'] ) || ! empty( $t['to_before'] ) ) {
+			if ( ! empty( $entry['unlink'] ) || ! empty( $entry['rel_strip'] ) || null === self::back( $entry, $t, $value ) ) {
 				return false;
 			}
 		}
@@ -1778,20 +1852,11 @@ class CrawlCove_Url_Replacer {
 			if ( ! empty( $entry['unlink'] ) || ! empty( $entry['rel_strip'] ) ) {
 				return self::error( 'ccc_content_changed', __( 'The content has been edited since this change, and a removed link or nofollow cannot be put back safely. Nothing was written.', 'crawl-cove-connector' ), 409 );
 			}
-			if ( ! empty( $t['to_before'] ) ) {
-				return self::error( 'ccc_content_changed', __( 'The content has been edited since this change, and it already linked to the new URL before it, so those links cannot be told apart from the changed ones. Nothing was written.', 'crawl-cove-connector' ), 409 );
+			$back = self::back( $entry, $t, $value );
+			if ( null === $back ) {
+				return self::error( 'ccc_content_changed', __( 'The content has been edited since this change, and it has other links to the new URL, which cannot be told apart from the changed ones. Nothing was written.', 'crawl-cove-connector' ), 409 );
 			}
-			$back   = self::rewrite(
-				$value,
-				self::format( $t ),
-				self::reverse(
-					array(
-						'from' => $entry['from'],
-						'to'   => $entry['to'],
-					)
-				)
-			);
-			$plan[] = array( $t, $back['text'], $value );
+			$plan[] = array( $t, $back, $value );
 		}
 		if ( $drifted && ! $force ) {
 			return new WP_Error(
@@ -1819,6 +1884,31 @@ class CrawlCove_Url_Replacer {
 			return CrawlCove_Change_Log::write_failed();
 		}
 		return true;
+	}
+
+	/**
+	 * An edited location with the new URL written back to the old one, or null
+	 * when it holds links to the new URL that the change did not make: ones
+	 * from before it, or more now than it wrote.
+	 *
+	 * @param array  $entry Log entry.
+	 * @param array  $t     Its target.
+	 * @param string $value What the location holds now.
+	 * @return string|null
+	 */
+	private static function back( array $entry, array $t, $value ) {
+		if ( ! empty( $t['to_before'] ) ) {
+			return null;
+		}
+		$op   = array(
+			'from' => $entry['from'],
+			'to'   => $entry['to'],
+		);
+		$back = self::rewrite( $value, self::format( $t ), self::reverse( $op ) + array( 'shortcodes' => ! empty( $entry['shortcodes'] ) ) );
+		if ( $back['skipped'] ) {
+			return null;
+		}
+		return $back['count'] > $t['count'] ? null : $back['text'];
 	}
 
 	/**

@@ -46,12 +46,13 @@ class UrlReplacerTest extends TestCase {
 			'plain text'           => array( 'See ' . self::OLD . ' for more', 0 ),
 			'broken serialization' => array( 'a:1:{i:0;s:99:"' . self::OLD . '";}', 0 ),
 			'CSS'                  => array( '.a{background:url(' . self::OLD . ')}', 1 ),
+			'a URL with brackets'  => array( 'https://example.com/old-page/?f[]=1', 1, 'https://example.com/old-page/?f[]=1' ),
 			'a big JSON list'      => array( '[' . str_repeat( '[0],', 500000 ) . '"/old-page/"]', 1 ),
 			'a shortcode'          => array( '[button url="/old-page/" x="1"]', 1 ),
 		);
 		foreach ( $cases as $label => $case ) {
-			$this->assertSame( $case[1], CrawlCove_Url_Replacer::found_in_field( $case[0], $this->op() ), $label );
-			$this->assertSame( $case[1], CrawlCove_Url_Replacer::found_in_field( $case[0], $this->op( array( 'to' => null, 'unlink' => true ) ) ), "$label, unlink" );
+			$this->assertSame( $case[1], CrawlCove_Url_Replacer::found_in_field( $case[0], $this->op( array( 'from' => $case[2] ?? self::OLD ) ) ), $label );
+			$this->assertSame( $case[1], CrawlCove_Url_Replacer::found_in_field( $case[0], $this->op( array( 'from' => $case[2] ?? self::OLD, 'to' => null, 'unlink' => true ) ) ), "$label, unlink" );
 		}
 	}
 
@@ -61,7 +62,8 @@ class UrlReplacerTest extends TestCase {
 		$cases = array(
 			'Divi button'       => array( '[et_pb_button button_url="' . self::OLD . '" button_text="Go"][/et_pb_button]', '[et_pb_button button_url="' . $new . '" button_text="Go"][/et_pb_button]' ),
 			'single, relative'  => array( "[button url='/old-page/']Go[/button]", "[button url='$new']Go[/button]" ),
-			'bare, self-closed' => array( '[button url=/old-page/ size=2]', "[button url=$new size=2]" ),
+			'bare, self-closed' => array( '[button url=/old-page/ size=2]', "[button url=\"$new\" size=2]" ),
+			'bare, last'        => array( '[button url=/old-page/]Go[/button]', "[button url=\"$new\"]Go[/button]" ),
 			'WPBakery'          => array( "[vc_btn title=\"Go\" link=\"url:$wpb|title:Go|target:_blank\"]", '[vc_btn title="Go" link="url:' . rawurlencode( $new ) . '|title:Go|target:_blank"]' ),
 			'encoded &'         => array( '[b x="https://example.com/old-page/?q=1&amp;r=2"]', '[b x="https://example.com/new-page/?a=1&amp;b=2"]', 'https://example.com/old-page/?q=1&r=2' ),
 		);
@@ -77,12 +79,72 @@ class UrlReplacerTest extends TestCase {
 			'part of a value'  => '[button title="see ' . self::OLD . ' now"]',
 			'in another value' => '[button title="x url=\'' . self::OLD . '\'"]',
 			'shown as text'    => '[[button url="' . self::OLD . '"]]',
+			'in a bare value'  => '[button "see url=' . self::OLD . ' here"]',
+			'in a script'      => '<script>var f=[function (){ var u="' . self::OLD . '"; }];</script>',
 			'a CSS selector'   => 'a[href="' . self::OLD . '"]',
 		) as $label => $text ) {
 			$this->assertSame( $text, CrawlCove_Url_Replacer::rewrite( $text, 'content', $this->op() )['text'], $label );
 		}
 		$html = '[x <a href="' . self::OLD . '">a</a>]';
 		$this->assertSame( 1, CrawlCove_Url_Replacer::rewrite( $html, 'content', $this->op() )['count'], 'a real tag inside brackets counts once' );
+	}
+
+	public function test_shortcodes_in_elementor_data_are_repointed() {
+		$text = '[button url="' . self::OLD . '"] [b x=/old-page/] <a href="' . self::OLD . '">a</a>';
+		$want = '[button url="' . self::NEW . '"] [b x="' . self::NEW . '"] <a href="' . self::NEW . '">a</a>';
+		foreach ( array( 0, JSON_UNESCAPED_SLASHES ) as $flags ) {
+			$data = array( array( 'elType' => 'widget', 'settings' => array( 'shortcode' => $text, 'list' => array( 'a b', 'c' ) ) ) );
+			$r    = $this->roundtrip( json_encode( $data, $flags ), 'elementor', $this->op() );
+
+			$data[0]['settings']['shortcode'] = $want;
+			$this->assertSame( array( json_encode( $data, $flags ), 3 ), array( $r['text'], $r['count'] ) );
+		}
+	}
+
+	public function test_brackets_in_the_new_url_never_end_a_shortcode() {
+		$op = $this->op( array( 'to' => 'https://example.com/new/' ) );
+
+		$op['to'] = 'https://example.com/?a[]=1'; // As a forced revert may write.
+		$r        = CrawlCove_Url_Replacer::rewrite( '[b url="' . self::OLD . '"][vc_btn link="url:' . rawurlencode( self::OLD ) . '"]', 'content', $op );
+		$this->assertSame( array( '[b url="' . self::OLD . '"][vc_btn link="url:' . rawurlencode( $op['to'] ) . '"]', 1, 1 ), array( $r['text'], $r['count'], $r['skipped'] ) );
+	}
+
+	public function test_a_divi_address_keeps_no_code_that_divi_turns_into_a_bracket() {
+		$old = '[et_pb_button button_url="' . self::OLD . '"]';
+		$r   = CrawlCove_Url_Replacer::rewrite( $old, 'content', $this->op( array( 'to' => 'https://example.com/%D1%91lka/' ) ) );
+		$this->assertSame( '[et_pb_button button_url="https://example.com/ёlka/"]', $r['text'] );
+		$r = CrawlCove_Url_Replacer::rewrite( $old, 'content', $this->op( array( 'to' => 'https://example.com/a%22b/' ) ) );
+		$this->assertSame( array( $old, 1 ), array( $r['text'], $r['skipped'] ) );
+	}
+
+	public function test_a_change_logged_before_shortcodes_were_read_leaves_them_alone() {
+		cc_add_post( 7, 'https://example.com/hello/' );
+		$GLOBALS['cc_posts'][7]['content'] = '<a href="' . self::OLD . '">a</a>[b url="' . self::NEW . '"]';
+		CrawlCove_Url_Replacer::run( array( array( 'from' => self::OLD, 'to' => self::NEW, 'scope' => 'page', 'post_id' => 7 ) ), false, 'bloo' );
+		$entry = CrawlCove_Change_Log::all()[0];
+		$this->assertSame( 1, $entry['targets'][0]['to_before'] );
+		unset( $entry['shortcodes'] );
+		$entry['targets'][0]['to_before'] = 0; // What 1.0.7 stored.
+
+		$GLOBALS['cc_posts'][7]['content'] .= '<p>Edited.</p>';
+		$this->assertTrue( CrawlCove_Url_Replacer::revert( $entry, true ) );
+		$this->assertSame( '<a href="' . self::OLD . '">a</a>[b url="' . self::NEW . '"]<p>Edited.</p>', $GLOBALS['cc_posts'][7]['content'] );
+	}
+
+	public function test_a_forced_revert_never_touches_more_links_than_the_change_made() {
+		cc_add_post( 7, 'https://example.com/hello/' );
+		$GLOBALS['cc_posts'][7]['content'] = '<a href="' . self::OLD . '">a</a>';
+		CrawlCove_Url_Replacer::run( array( array( 'from' => self::OLD, 'to' => self::NEW, 'scope' => 'page', 'post_id' => 7 ) ), false, 'bloo' );
+		$entry = CrawlCove_Change_Log::all()[0];
+
+		$GLOBALS['cc_posts'][7]['content'] .= '<p>Edited.</p>';
+		$this->assertTrue( CrawlCove_Url_Replacer::can_force( $entry ) );
+
+		$GLOBALS['cc_posts'][7]['content'] .= '[b url="' . self::NEW . '"]';
+		$was = $GLOBALS['cc_posts'][7]['content'];
+		$this->assertFalse( CrawlCove_Url_Replacer::can_force( $entry ) );
+		$this->assertSame( 'ccc_content_changed', CrawlCove_Url_Replacer::revert( $entry, true )->get_error_code() );
+		$this->assertSame( $was, $GLOBALS['cc_posts'][7]['content'] );
 	}
 
 	public function test_a_shortcode_link_cannot_be_unlinked_and_is_reported() {

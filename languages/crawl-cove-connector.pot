@@ -8,8 +8,8 @@ msgstr ""
 "Last-Translator: FULL NAME <EMAIL@ADDRESS>\n"
 "MIME-Version: 1.0\n"
 "PO-Revision-Date: YEAR-MO-DA HO:MI+ZONE\n"
-"POT-Creation-Date: 2026-12-31T14:17:24+00:00\n"
-"Project-Id-Version: Crawl Cove Connector: Bulk Meta Description and SEO Title Fixes 1.0.7\n"
+"POT-Creation-Date: 2026-12-31T14:30:57+00:00\n"
+"Project-Id-Version: Crawl Cove Connector: Bulk Meta Description and SEO Title Fixes 1.0.8\n"
 "Report-Msgid-Bugs-To: https://wordpress.org/support/plugin/crawl-cove-connector\n"
 "X-Domain: crawl-cove-connector\n"
 "X-Generator: WP-CLI 3.0.1\n"
@@ -75,7 +75,7 @@ msgid "That change was made for a language this site no longer serves through a 
 msgstr ""
 
 #: admin/class-ccc-admin.php:165
-#: includes/class-ccc-image-alt.php:568
+#: includes/class-ccc-image-alt.php:569
 msgid "The page has been edited since this change, so the old alt text cannot be put back into it safely. Nothing was written."
 msgstr ""
 
@@ -466,15 +466,15 @@ msgid "No supported SEO plugin is active (Yoast SEO, Rank Math, SEOPress or AIOS
 msgstr ""
 
 #: includes/class-ccc-change-log.php:449
-#: includes/class-ccc-image-alt.php:572
-#: includes/class-ccc-image-alt.php:586
+#: includes/class-ccc-image-alt.php:573
+#: includes/class-ccc-image-alt.php:587
 #: includes/class-ccc-site-settings.php:296
 msgid "The value has changed since this change was made, so reverting it would overwrite the newer value. Nothing was written."
 msgstr ""
 
 #: includes/class-ccc-image-alt.php:38
 #: includes/class-ccc-service.php:378
-#: includes/class-ccc-url-replacer.php:120
+#: includes/class-ccc-url-replacer.php:126
 msgid "Each change must be an object."
 msgstr ""
 
@@ -498,14 +498,14 @@ msgstr ""
 
 #: includes/class-ccc-image-alt.php:332
 #: includes/class-ccc-service.php:589
-#: includes/class-ccc-url-replacer.php:773
+#: includes/class-ccc-url-replacer.php:898
 msgid "changes must be a non-empty array."
 msgstr ""
 
 #. translators: %d: maximum number of changes allowed per request
 #: includes/class-ccc-image-alt.php:336
 #: includes/class-ccc-service.php:595
-#: includes/class-ccc-url-replacer.php:777
+#: includes/class-ccc-url-replacer.php:902
 #, php-format
 msgid "At most %d changes per request."
 msgstr ""
@@ -517,7 +517,7 @@ msgstr ""
 #: includes/class-ccc-image-alt.php:382
 #: includes/class-ccc-rest.php:420
 #: includes/class-ccc-service.php:659
-#: includes/class-ccc-url-replacer.php:177
+#: includes/class-ccc-url-replacer.php:183
 msgid "This user may not edit that target."
 msgstr ""
 
@@ -525,21 +525,21 @@ msgstr ""
 msgid "Elementor shows that image from a widget setting, where the plugin cannot set its alt text. Edit the widget in Elementor."
 msgstr ""
 
-#: includes/class-ccc-image-alt.php:420
+#: includes/class-ccc-image-alt.php:421
 msgid "That image is in a synced pattern this page shows, not in the page itself. Edit the pattern in WordPress to set its alt text."
 msgstr ""
 
 #. translators: %s: names of the custom fields that hold the image
-#: includes/class-ccc-image-alt.php:424
+#: includes/class-ccc-image-alt.php:425
 #, php-format
 msgid "That image is in a custom field or in another page builder, where the plugin cannot set its alt text (%s). Edit it in WordPress."
 msgstr ""
 
-#: includes/class-ccc-image-alt.php:427
+#: includes/class-ccc-image-alt.php:428
 msgid "That image is neither in the media library nor in this page's content, so there is nothing to set."
 msgstr ""
 
-#: includes/class-ccc-image-alt.php:430
+#: includes/class-ccc-image-alt.php:431
 msgid "That image appears in this page only inside a shortcode, an attribute, a script or a comment, where the plugin cannot safely set its alt. Edit it in WordPress."
 msgstr ""
 
@@ -596,7 +596,7 @@ msgid "No term with that id."
 msgstr ""
 
 #: includes/class-ccc-service.php:415
-#: includes/class-ccc-url-replacer.php:163
+#: includes/class-ccc-url-replacer.php:169
 msgid "No post with that id."
 msgstr ""
 
@@ -712,49 +712,49 @@ msgstr ""
 msgid "Each setting must be true or false."
 msgstr ""
 
-#: includes/class-ccc-url-replacer.php:127
+#: includes/class-ccc-url-replacer.php:133
 msgid "from must be an absolute http or https URL."
 msgstr ""
 
-#: includes/class-ccc-url-replacer.php:138
+#: includes/class-ccc-url-replacer.php:144
 msgid "to must be an absolute http or https URL (or send unlink: true)."
 msgstr ""
 
-#: includes/class-ccc-url-replacer.php:145
+#: includes/class-ccc-url-replacer.php:151
 msgid "rel_strip can only be \"nofollow\"."
 msgstr ""
 
-#: includes/class-ccc-url-replacer.php:150
+#: includes/class-ccc-url-replacer.php:156
 msgid "from and to are the same URL, so there is nothing to change."
 msgstr ""
 
-#: includes/class-ccc-url-replacer.php:155
+#: includes/class-ccc-url-replacer.php:161
 msgid "scope must be \"page\" or \"site\"."
 msgstr ""
 
-#: includes/class-ccc-url-replacer.php:171
+#: includes/class-ccc-url-replacer.php:177
 msgid "That URL is a homepage or archive listing, which has no content of its own to edit. Use scope \"site\" to change the link everywhere."
 msgstr ""
 
-#: includes/class-ccc-url-replacer.php:174
+#: includes/class-ccc-url-replacer.php:180
 msgid "A page-scope change needs the url (or post_id) of the page that holds the link."
 msgstr ""
 
 #. translators: 1: number of places the link was found, 2: the limit
-#: includes/class-ccc-url-replacer.php:840
-#: includes/class-ccc-url-replacer.php:1112
+#: includes/class-ccc-url-replacer.php:965
+#: includes/class-ccc-url-replacer.php:1239
 #, php-format
 msgid "The link is in %1$d places, more than the %2$d one change may edit. Fix it page by page instead."
 msgstr ""
 
-#: includes/class-ccc-url-replacer.php:1724
+#: includes/class-ccc-url-replacer.php:1853
 msgid "The content has been edited since this change, and a removed link or nofollow cannot be put back safely. Nothing was written."
 msgstr ""
 
-#: includes/class-ccc-url-replacer.php:1727
-msgid "The content has been edited since this change, and it already linked to the new URL before it, so those links cannot be told apart from the changed ones. Nothing was written."
+#: includes/class-ccc-url-replacer.php:1857
+msgid "The content has been edited since this change, and it has other links to the new URL, which cannot be told apart from the changed ones. Nothing was written."
 msgstr ""
 
-#: includes/class-ccc-url-replacer.php:1744
+#: includes/class-ccc-url-replacer.php:1864
 msgid "The content has changed since this change was made, so reverting it would overwrite the newer edits. Nothing was written."
 msgstr ""
