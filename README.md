@@ -391,7 +391,7 @@ elsewhere, or unlink it) or a nofollowed internal link. Request:
   and `poster` values, CSS `url()`, whole JSON string values in Gutenberg
   block comments and Elementor data, a menu item's URL, and (since 1.0.8) a
   shortcode attribute that holds only the URL, such as a Divi button's
-  `button_url`, or WPBakery's `link="url:..."`. (An unquoted one gets quotes. One that cannot
+  `button_url`, or WPBakery's `link="url:..."`. (One that cannot
   hold the new URL, because of a bracket in it, is counted in `skipped`.) `/old/` never
   touches `/old/two/`, and the URL written as plain text is left alone.
 - `scope: "page"` (the default) needs `url` (or `post_id`) of the page that

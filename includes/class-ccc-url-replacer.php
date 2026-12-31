@@ -409,11 +409,14 @@ class CrawlCove_Url_Replacer {
 			return;
 		}
 		// Read in order, so that url= inside another value is not taken for an attribute.
-		$double = $json ? '\\\\"((?:[^"\\\\]|\\\\[^"])*)\\\\"' : '"([^"]*)"';
+		$double = $json ? '\\\\"((?>[^"\\\\]+|\\\\[^"])*+)\\\\"' : '"([^"]*)"';
 		$bare   = $json ? '((?:[^\s"\'\\\\]|\\\\\/)+)' : '([^\s"\']+)';
 		$attrs  = '/(?:' . $double . '|\'[^\']*\')(*SKIP)(*F)|[\w-]+\s*=\s*(?|' . $double . '|\'([^\']*)\'|' . $bare . ')/';
 		$code   = self::code_spans( $text );
-		$next   = 0;
+		$taken  = $edits;
+		$done   = 0;
+		sort( $taken );
+		$next = 0;
 		foreach ( $tags[2] as $n => $tag ) {
 			while ( isset( $code[ $next ] ) && $code[ $next ][1] <= $tag[1] ) {
 				++$next;
@@ -421,12 +424,15 @@ class CrawlCove_Url_Replacer {
 			if ( strlen( $tag[0] ) > self::MAX_SHORTCODE_LEN || ( isset( $code[ $next ] ) && $code[ $next ][0] < $tag[1] ) ) {
 				continue;
 			}
-			preg_match_all( $attrs, $tag[0], $values, PREG_OFFSET_CAPTURE | PREG_SET_ORDER );
+			if ( false === preg_match_all( $attrs, $tag[0], $values, PREG_OFFSET_CAPTURE | PREG_SET_ORDER ) ) {
+				++$skip;
+				continue;
+			}
 			foreach ( $values as $v ) {
 				$value  = end( $v );
 				$at     = $tag[1] + $value[1];
 				$old    = $value[0];
-				$quoted = '' === $old || substr( $v[0][0], -1 ) !== substr( $old, -1 );
+				$bare   = '' !== $old && substr( $v[0][0], -1 ) === substr( $old, -1 );
 				$encode = (bool) preg_match( '/(?:^|\|)url:([^|]+)/', $old, $m, PREG_OFFSET_CAPTURE );
 				if ( $encode ) {
 					$at += $m[1][1];
@@ -436,16 +442,25 @@ class CrawlCove_Url_Replacer {
 				if ( ! self::is_form( $url, $op['forms'] ) || self::keeps( $url, $op ) ) {
 					continue;
 				}
+				while ( isset( $taken[ $done ] ) && $taken[ $done ][0] + $taken[ $done ][1] <= $at ) {
+					++$done;
+				}
+				if ( isset( $taken[ $done ] ) && $taken[ $done ][0] <= $at ) {
+					continue; // A link in brackets, not a shortcode: changed with its tag.
+				}
 				$divi = 'et_pb_' === substr( $tags[1][ $n ][0], 0, 6 );
 				$new  = self::shortcode_value( $op['to'], $old, $encode, $divi );
 				if ( null === $new ) {
 					++$skip;
 					continue;
 				}
-				if ( ! $quoted && ! $encode ) {
-					// "[b url=/new/]" would close itself at the "/]".
-					$quote = $json ? '\\"' : '"';
-					$new   = $quote . $new . $quote;
+				if ( $bare && $at + strlen( $old ) === $tag[1] + strlen( $tag[0] ) ) {
+					// A "/" right before the "]" closes the shortcode: keep it as it was.
+					if ( '/' === substr( $old, -1 ) ) {
+						$new .= '/' === substr( $new, -1 ) ? '' : '/';
+					} elseif ( '/' === substr( $new, -1 ) ) {
+						$new .= ' ';
+					}
 				}
 				$edits[] = array( $at, strlen( $old ), $new, 1 );
 			}
@@ -491,13 +506,22 @@ class CrawlCove_Url_Replacer {
 	private static function code_spans( $text ) {
 		$spans = array();
 		foreach ( array( 'script', 'style' ) as $tag ) {
-			$pos = 0;
-			while ( false !== ( $from = stripos( $text, '<' . $tag, $pos ) ) ) { // phpcs:ignore Generic.CodeAnalysis.AssignmentInCondition.FoundInWhileCondition, WordPress.CodeAnalysis.AssignmentInCondition.FoundInWhileCondition
-				$pos = stripos( $text, '/' . $tag, $from );
-				if ( false === $pos ) {
+			preg_match_all( '/<' . $tag . '\b/i', $text, $open, PREG_OFFSET_CAPTURE );
+			preg_match_all( '/<\\\\?\/' . $tag . '\b/i', $text, $close, PREG_OFFSET_CAPTURE );
+			$n   = 0;
+			$end = 0;
+			foreach ( $open[0] as $o ) {
+				if ( $o[1] < $end ) {
+					continue; // Inside the one before.
+				}
+				while ( isset( $close[0][ $n ] ) && $close[0][ $n ][1] < $o[1] ) {
+					++$n;
+				}
+				if ( ! isset( $close[0][ $n ] ) ) {
 					break;
 				}
-				$spans[] = array( $from, $pos );
+				$end     = $close[0][ $n ][1];
+				$spans[] = array( $o[1], $end );
 			}
 		}
 		sort( $spans );
@@ -814,11 +838,13 @@ class CrawlCove_Url_Replacer {
 		$out     = '';
 		$count   = 0;
 		$pos     = 0;
+		$end     = 0;
 		$splices = array();
 		foreach ( $edits as $e ) {
-			if ( $e[0] < $pos ) {
+			if ( $e[0] < $end ) {
 				continue; // Overlaps an earlier edit; never happens with the passes above, but never corrupt.
 			}
+			$end = $e[0] + $e[1]; // Before the trimming below, which may leave $pos at its start.
 			// Keep only the bytes that differ: a rewritten tag usually changes
 			// one attribute, and the log stores each splice's original text,
 			// so a long tag would otherwise be stored whole.

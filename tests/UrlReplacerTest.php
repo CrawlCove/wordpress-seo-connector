@@ -62,8 +62,8 @@ class UrlReplacerTest extends TestCase {
 		$cases = array(
 			'Divi button'       => array( '[et_pb_button button_url="' . self::OLD . '" button_text="Go"][/et_pb_button]', '[et_pb_button button_url="' . $new . '" button_text="Go"][/et_pb_button]' ),
 			'single, relative'  => array( "[button url='/old-page/']Go[/button]", "[button url='$new']Go[/button]" ),
-			'bare, self-closed' => array( '[button url=/old-page/ size=2]', "[button url=\"$new\" size=2]" ),
-			'bare, last'        => array( '[button url=/old-page/]Go[/button]', "[button url=\"$new\"]Go[/button]" ),
+			'bare, self-closed' => array( '[button url=/old-page/ size=2]', "[button url=$new size=2]" ),
+			'bare, last'        => array( '[button url=/old-page/] mid [button url="/b/"]B[/button]', "[button url=$new/] mid [button url=\"/b/\"]B[/button]" ),
 			'WPBakery'          => array( "[vc_btn title=\"Go\" link=\"url:$wpb|title:Go|target:_blank\"]", '[vc_btn title="Go" link="url:' . rawurlencode( $new ) . '|title:Go|target:_blank"]' ),
 			'encoded &'         => array( '[b x="https://example.com/old-page/?q=1&amp;r=2"]', '[b x="https://example.com/new-page/?a=1&amp;b=2"]', 'https://example.com/old-page/?q=1&r=2' ),
 		);
@@ -80,7 +80,7 @@ class UrlReplacerTest extends TestCase {
 			'in another value' => '[button title="x url=\'' . self::OLD . '\'"]',
 			'shown as text'    => '[[button url="' . self::OLD . '"]]',
 			'in a bare value'  => '[button "see url=' . self::OLD . ' here"]',
-			'in a script'      => '<script>var f=[function (){ var u="' . self::OLD . '"; }];</script>',
+			'in a script'      => '<script>var a="/scripts/x.js"; var f=[function (){ var u="' . self::OLD . '"; }];</script>',
 			'a CSS selector'   => 'a[href="' . self::OLD . '"]',
 		) as $label => $text ) {
 			$this->assertSame( $text, CrawlCove_Url_Replacer::rewrite( $text, 'content', $this->op() )['text'], $label );
@@ -91,7 +91,7 @@ class UrlReplacerTest extends TestCase {
 
 	public function test_shortcodes_in_elementor_data_are_repointed() {
 		$text = '[button url="' . self::OLD . '"] [b x=/old-page/] <a href="' . self::OLD . '">a</a>';
-		$want = '[button url="' . self::NEW . '"] [b x="' . self::NEW . '"] <a href="' . self::NEW . '">a</a>';
+		$want = '[button url="' . self::NEW . '"] [b x=' . self::NEW . '] <a href="' . self::NEW . '">a</a>';
 		foreach ( array( 0, JSON_UNESCAPED_SLASHES ) as $flags ) {
 			$data = array( array( 'elType' => 'widget', 'settings' => array( 'shortcode' => $text, 'list' => array( 'a b', 'c' ) ) ) );
 			$r    = $this->roundtrip( json_encode( $data, $flags ), 'elementor', $this->op() );
@@ -99,6 +99,34 @@ class UrlReplacerTest extends TestCase {
 			$data[0]['settings']['shortcode'] = $want;
 			$this->assertSame( array( json_encode( $data, $flags ), 3 ), array( $r['text'], $r['count'] ) );
 		}
+	}
+
+	public function test_a_bare_shortcode_value_keeps_the_shortcode_open_or_closed_as_it_was() {
+		$op = $this->op( array( 'from' => 'https://example.com/old' ) );
+		$this->assertSame( '[b url=' . self::NEW . ' ]Go[/b]', $this->roundtrip( '[b url=/old]Go[/b]', 'content', $op )['text'] );
+
+		$block = '<!-- wp:acf/cta {"data":{"text":"[b url=/old size=2]"}} /-->';
+		$this->assertSame( str_replace( '/old', self::NEW, $block ), $this->roundtrip( $block, 'content', $op )['text'] );
+	}
+
+	public function test_a_link_in_brackets_is_changed_once() {
+		foreach ( array( 'https://new.example.org/old-page/', 'https://example.com/blog/old-page/' ) as $to ) {
+			$op = $this->op( array( 'to' => $to ) );
+			foreach ( array( '[see <a href="/old-page/">here</a>]', '[see <a href="/old-page/" rel="x">here</a>]' ) as $text ) {
+				$r = $this->roundtrip( $text, 'content', $op );
+				$this->assertSame( array( str_replace( '/old-page/', $to, $text ), 1 ), array( $r['text'], $r['count'] ) );
+				$r = $this->roundtrip( json_encode( array( $text ) ), 'elementor', $op );
+				$this->assertSame( array( array( str_replace( '/old-page/', $to, $text ) ), 1 ), array( json_decode( $r['text'] ), $r['count'] ) );
+			}
+		}
+		$op['to'] = 'https://example.com/?a[]=1';
+		$r        = CrawlCove_Url_Replacer::rewrite( '[see <a href="/old-page/">here</a>]', 'content', $op );
+		$this->assertSame( array( 1, 0 ), array( $r['count'], $r['skipped'] ) );
+	}
+
+	public function test_a_long_shortcode_attribute_in_json_does_not_hide_the_link() {
+		$text = '[x data="' . str_repeat( 'a', 190000 ) . '" url="/old-page/"]';
+		$this->assertSame( 1, CrawlCove_Url_Replacer::rewrite( json_encode( array( $text ) ), 'elementor', $this->op() )['count'] );
 	}
 
 	public function test_brackets_in_the_new_url_never_end_a_shortcode() {

@@ -8,7 +8,7 @@ msgstr ""
 "Last-Translator: FULL NAME <EMAIL@ADDRESS>\n"
 "MIME-Version: 1.0\n"
 "PO-Revision-Date: YEAR-MO-DA HO:MI+ZONE\n"
-"POT-Creation-Date: 2026-12-31T14:30:57+00:00\n"
+"POT-Creation-Date: 2026-12-31T14:36:46+00:00\n"
 "Project-Id-Version: Crawl Cove Connector: Bulk Meta Description and SEO Title Fixes 1.0.8\n"
 "Report-Msgid-Bugs-To: https://wordpress.org/support/plugin/crawl-cove-connector\n"
 "X-Domain: crawl-cove-connector\n"
@@ -498,14 +498,14 @@ msgstr ""
 
 #: includes/class-ccc-image-alt.php:332
 #: includes/class-ccc-service.php:589
-#: includes/class-ccc-url-replacer.php:898
+#: includes/class-ccc-url-replacer.php:924
 msgid "changes must be a non-empty array."
 msgstr ""
 
 #. translators: %d: maximum number of changes allowed per request
 #: includes/class-ccc-image-alt.php:336
 #: includes/class-ccc-service.php:595
-#: includes/class-ccc-url-replacer.php:902
+#: includes/class-ccc-url-replacer.php:928
 #, php-format
 msgid "At most %d changes per request."
 msgstr ""
@@ -741,20 +741,20 @@ msgid "A page-scope change needs the url (or post_id) of the page that holds the
 msgstr ""
 
 #. translators: 1: number of places the link was found, 2: the limit
-#: includes/class-ccc-url-replacer.php:965
-#: includes/class-ccc-url-replacer.php:1239
+#: includes/class-ccc-url-replacer.php:991
+#: includes/class-ccc-url-replacer.php:1265
 #, php-format
 msgid "The link is in %1$d places, more than the %2$d one change may edit. Fix it page by page instead."
 msgstr ""
 
-#: includes/class-ccc-url-replacer.php:1853
+#: includes/class-ccc-url-replacer.php:1879
 msgid "The content has been edited since this change, and a removed link or nofollow cannot be put back safely. Nothing was written."
 msgstr ""
 
-#: includes/class-ccc-url-replacer.php:1857
+#: includes/class-ccc-url-replacer.php:1883
 msgid "The content has been edited since this change, and it has other links to the new URL, which cannot be told apart from the changed ones. Nothing was written."
 msgstr ""
 
-#: includes/class-ccc-url-replacer.php:1864
+#: includes/class-ccc-url-replacer.php:1890
 msgid "The content has changed since this change was made, so reverting it would overwrite the newer edits. Nothing was written."
 msgstr ""

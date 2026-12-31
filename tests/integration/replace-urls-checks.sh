@@ -303,10 +303,10 @@ same "full log: every change is recorded, the newest is there" "0 refused, newes
 
 echo "-- a shortcode on an Elementor page --"
 P10="$("${WP[@]}" post create --post_type=page --post_title="Elementor shortcode" --post_status=publish --post_author="$EDITOR_ID" --porcelain)"
-put_content "$P10" "'[ccc_btn url=$OLD]Go[/ccc_btn]'"
+put_content "$P10" "'[ccc_btn url=$OLD size=2]Go[/ccc_btn]'"
 "${WP[@]}" eval "
 \$data = array( array( 'id' => 'f1b2c3d', 'elType' => 'container', 'settings' => array(), 'isInner' => false, 'elements' => array(
-  array( 'id' => 'f3d4e5f', 'elType' => 'widget', 'widgetType' => 'shortcode', 'settings' => array( 'shortcode' => '[ccc_btn url=$OLD]Go[/ccc_btn]' ), 'elements' => array() ),
+  array( 'id' => 'f3d4e5f', 'elType' => 'widget', 'widgetType' => 'shortcode', 'settings' => array( 'shortcode' => '[ccc_btn url=$OLD size=2]Go[/ccc_btn]' ), 'elements' => array() ),
   array( 'id' => 'f4d4e5f', 'elType' => 'widget', 'widgetType' => 'text-editor', 'settings' => array( 'editor' => '<p>[ccc_btn url=\"/old-page/\"]Quoted[/ccc_btn]</p>' ), 'elements' => array() ),
 ) ) );
 update_post_meta( $P10, '_elementor_edit_mode', 'builder' );
