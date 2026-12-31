@@ -125,6 +125,25 @@ echo wp_json_encode( $ids );
 PHP
 IDS="$("${WP[@]}" eval-file "$SITE/fixtures.php" "$OLD" "$EDITOR_ID")"
 id() { jq -r ".$1" <<<"$IDS"; }
+cat > "$SITE/images.php" <<'PHP'
+<?php
+// The same image where each page keeps its text: Beaver Builder's layout and its copy, an ACF field, plain content.
+list( $img, $acf, $beaver, $quiet ) = $args;
+kses_remove_filters();
+wp_set_current_user( 1 );
+$tag  = "<img src=\"$img\" alt=\"\">";
+$data = get_post_meta( $beaver, '_fl_builder_data', true );
+foreach ( $data as $node ) {
+	if ( 'module' === $node->type ) {
+		$node->settings->text .= $tag;
+	}
+}
+update_post_meta( $beaver, '_fl_builder_data', $data );
+wp_update_post( wp_slash( array( 'ID' => $beaver, 'post_content' => get_post( $beaver )->post_content . $tag ) ) );
+update_field( 'hero_text', "<p>$tag</p>", $acf );
+wp_update_post( wp_slash( array( 'ID' => $quiet, 'post_content' => $tag ) ) );
+update_post_meta( $quiet, 'same', str_replace( 'alt=""', 'alt="A door"', $tag ) );
+PHP
 cat > "$SITE/state.php" <<'PHP'
 <?php
 global $wpdb;
@@ -171,6 +190,21 @@ site "$EDITOR" true
 check "editor: the pages' fields, not the settings" 200 "$RESP_HTTP" "$LEFT" '["field=3 not_supported hero_button,hero_text,_fl_builder_data"]' "$RESP_BODY"
 site "$AUTHOR" true
 check "author: nothing about pages they may not edit" 200 "$RESP_HTTP" '.[0].left' '[]' "$RESP_BODY"
+
+echo "-- image alt text --"
+IMG="$URL/wp-content/uploads/door.png"
+alt() { req POST /image-alt "$EDITOR" "{\"dry_run\":$1,\"changes\":[{\"url\":\"$URL/?page_id=$2\",\"src\":\"$IMG\",\"alt\":\"A door\"}]}"; }
+alts() { curl -sL --max-time 20 "$1" | grep -oE '<img[^>]*door\.png[^>]*>' | grep -c 'alt="A door"'; }
+"${WP[@]}" eval-file "$SITE/images.php" "$IMG" "$(id acf)" "$(id beaver)" "$(id quiet)"
+BEFORE="$(state)"
+alt false "$(id beaver)"
+check "Beaver Builder: the copy changes, the layout is named" 200 "$RESP_HTTP" "[.[0].inline, ($LEFT)]" '[1,["field=1 not_supported _fl_builder_data"]]' "$RESP_BODY"
+same "Beaver Builder: visitors still get the old alt, as the reply says" 0 "$(alts "$URL/?page_id=$(id beaver)")"
+alt false "$(id acf)"
+check "ACF: an image only a field holds is refused with the field's name" 200 "$RESP_HTTP" '.[0] | [.error, (.message | contains("hero_text"))]' '["ccc_image_not_editable",true]' "$RESP_BODY"
+alt false "$(id quiet)"
+check "a field whose image has this alt already is not named" 200 "$RESP_HTTP" '.[0] | [.inline, .left]' '[1,[]]' "$RESP_BODY"
+same "images: no field was written" "$BEFORE" "$(state)"
 
 echo "-- limits --"
 "${WP[@]}" eval "for ( \$i = 0; \$i < 510; \$i++ ) { add_post_meta( $(id quiet), 'many', '$OLD' ); } delete_post_meta( $(id quiet), 'note' ); delete_post_meta( $(id quiet), 'near' );"

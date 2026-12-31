@@ -376,6 +376,7 @@ class CrawlCove_Image_Alt {
 		$inline  = null;
 		$pattern = 0; // Images in synced patterns, which other pages show too.
 		$seen    = 0;
+		$fields  = array(); // Images in custom fields and other page builders' data.
 		if ( $op['post_id'] ) {
 			if ( ! current_user_can( 'edit_post', $op['post_id'] ) ) {
 				return self::refusal( self::error( 'ccc_forbidden', __( 'This user may not edit that target.', 'crawl-cove-connector' ), 403 ) );
@@ -404,11 +405,23 @@ class CrawlCove_Image_Alt {
 				$pattern += $in['count'] + $in['held'];
 				$seen    += $in['found'];
 			}
+			$fields = CrawlCove_Url_Replacer::left_in_fields(
+				$op['post_id'],
+				$op['src'],
+				function ( $text, $json ) use ( $op ) {
+					$in = $json ? self::rewrite_elementor( $text, $op['forms'], $op['alt'] ) : self::rewrite( $text, $op['forms'], $op['alt'] );
+					return $in['count'] + $in['held'];
+				}
+			);
 		}
 
 		$found_inline = $inline && $inline['found'] > 0;
 		if ( ! $attachment_id && ! $found_inline && $seen ) {
 			return self::refusal( self::error( 'ccc_image_not_editable', __( 'That image is in a synced pattern this page shows, not in the page itself. Edit the pattern in WordPress to set its alt text.', 'crawl-cove-connector' ), 409 ) );
+		}
+		if ( ! $attachment_id && ! $found_inline && $fields ) {
+			/* translators: %s: names of the custom fields that hold the image */
+			return self::refusal( self::error( 'ccc_image_not_editable', sprintf( __( 'That image is in a custom field or in another page builder, where the plugin cannot set its alt text (%s). Edit it in WordPress.', 'crawl-cove-connector' ), implode( ', ', $fields[0]['names'] ) ), 409 ) );
 		}
 		if ( ! $attachment_id && ! $found_inline ) {
 			return self::refusal( self::error( 'ccc_image_not_found', __( 'That image is neither in the media library nor in this page\'s content, so there is nothing to set.', 'crawl-cove-connector' ), 404 ) );
@@ -417,20 +430,24 @@ class CrawlCove_Image_Alt {
 			return self::refusal( self::error( 'ccc_image_not_editable', __( 'That image appears in this page only inside a shortcode, an attribute, a script or a comment, where the plugin cannot safely set its alt. Edit it in WordPress.', 'crawl-cove-connector' ), 409 ) );
 		}
 
-		$result           = array(
+		$result = array(
 			'ok'         => true,
 			'dry_run'    => (bool) $dry_run,
 			'post_id'    => $op['post_id'],
 			'attachment' => $attachment,
 			'inline'     => $inline ? $inline['count'] : 0,
-			'left'       => ! $pattern ? array() : array(
+			'left'       => $fields,
+		);
+		if ( $pattern ) {
+			array_unshift(
+				$result['left'],
 				array(
 					'where'  => 'pattern',
 					'count'  => $pattern,
 					'reason' => 'shared',
-				),
-			),
-		);
+				)
+			);
+		}
 		$write_attachment = $attachment && isset( $attachment['changed'] ) && $attachment['changed'];
 		if ( $dry_run || ( ! $write_attachment && ! $places ) ) {
 			return $result;

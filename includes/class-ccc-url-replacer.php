@@ -1180,6 +1180,26 @@ class CrawlCove_Url_Replacer {
 	}
 
 	/**
+	 * What one post's other fields hold and keep, for a change that is not
+	 * about links (image alt text).
+	 *
+	 * @param int      $post_id Post id.
+	 * @param string   $url     The address to look for.
+	 * @param callable $counter Given a string and whether it is JSON, how many it holds.
+	 * @return array[] As the `left` of a reply.
+	 */
+	public static function left_in_fields( $post_id, $url, $counter ) {
+		$left = array();
+		$op   = array(
+			'post_id' => (int) $post_id,
+			'from'    => $url,
+			'counter' => $counter,
+		);
+		self::fields( $op, array( get_post_type( $post_id ) ), $left );
+		return self::left( $left );
+	}
+
+	/**
 	 * The same for what every page shows: the theme's own settings (a header
 	 * button) and ACF options pages. Only for a user who may change those.
 	 *
@@ -1219,7 +1239,7 @@ class CrawlCove_Url_Replacer {
 	 * a list of either, stored as PHP or JSON. Read only.
 	 *
 	 * @param mixed $value Stored value, or a setting WordPress already unserialized.
-	 * @param array $op    Validated item.
+	 * @param array $op    Validated item, or { counter } as in left_in_fields().
 	 * @return int
 	 */
 	public static function found_in_field( $value, array $op ) {
@@ -1248,12 +1268,14 @@ class CrawlCove_Url_Replacer {
 			} elseif ( is_string( $item ) ) {
 				// JSON is scanned as text: anybody who may write a draft can
 				// store some, and decoding takes 70 times its size in memory.
-				if ( preg_match( '/^\s*(\[\s*[\[{"]|\{\s*")/', $item ) ) {
-					$where = 'elementor';
-				} else {
-					$where = false === strpos( $item, '<' ) && false === stripos( $item, 'url(' ) ? 'menu' : 'field';
+				$json = 1 === preg_match( '/^\s*(\[\s*[\[{"]|\{\s*")/', $item );
+				if ( isset( $op['counter'] ) ) {
+					$count += call_user_func( $op['counter'], $item, $json );
+					continue;
 				}
-				$count += self::found( $item, array( 'where' => $where ), $op );
+				$plain  = false === strpos( $item, '<' ) && false === stripos( $item, 'url(' );
+				$where  = $plain ? 'menu' : 'field';
+				$count += self::found( $item, array( 'where' => $json ? 'elementor' : $where ), $op );
 			}
 		}
 		if ( $queue ) {

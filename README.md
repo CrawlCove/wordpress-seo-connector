@@ -518,6 +518,10 @@ when the page also shows the image through a synced pattern: that copy keeps
 its alt, because other pages show it too, and is edited in WordPress. When a
 pattern is the only place and the image is not in the media library, the item
 answers `ccc_image_not_editable`.
+Since 1.0.8 `left` also has `{"where": "field", "count": 1, "reason": "not_supported",
+"names": ["hero_text"]}` for an `<img>` in a custom field or another page builder's
+data, which keeps its alt, as for `/replace-urls`. When that is the only place and the image is not in
+the media library, the item answers `ccc_image_not_editable` with the field names in `message`.
 `post_id` is 0 when `url` is a homepage or archive (attachment only). An
 image found in neither place answers `ok: false`, `ccc_image_not_found`.
 On an Elementor page, an image from outside the media library that a widget

@@ -9,6 +9,9 @@
   the plain copy of the page and reported it as done. The `left` list now has these
   links with the reason `not_supported` and the names of the fields. They are
   only read, never written.
+- **`/image-alt` does the same** for an image inside a custom field or another page
+  builder's text. An image that is only there is refused with the field's name, not as
+  "not found".
 
 ## 1.0.7 (2026-12-30)
 
