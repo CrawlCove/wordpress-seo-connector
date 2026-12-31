@@ -392,7 +392,8 @@ elsewhere, or unlink it) or a nofollowed internal link. Request:
   block comments and Elementor data, a menu item's URL, and (since 1.0.8) a
   shortcode attribute that holds only the URL, such as a Divi button's
   `button_url`, or WPBakery's `link="url:..."`. (One that cannot
-  hold the new URL, because of a bracket in it, is counted in `skipped`.) `/old/` never
+  hold the new URL, because of a bracket in it, is counted in `skipped`.
+  A shortcode inside a Gutenberg block's own settings is not found.) `/old/` never
   touches `/old/two/`, and the URL written as plain text is left alone.
 - `scope: "page"` (the default) needs `url` (or `post_id`) of the page that
   holds the link and `edit_post` on it; it edits that post's content and its

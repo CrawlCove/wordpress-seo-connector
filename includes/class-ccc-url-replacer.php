@@ -410,7 +410,7 @@ class CrawlCove_Url_Replacer {
 		}
 		// Read in order, so that url= inside another value is not taken for an attribute.
 		$double = $json ? '\\\\"((?>[^"\\\\]+|\\\\[^"])*+)\\\\"' : '"([^"]*)"';
-		$bare   = $json ? '((?:[^\s"\'\\\\]|\\\\\/)+)' : '([^\s"\']+)';
+		$bare   = $json ? '((?>[^\s"\'\\\\]+|\\\\\/)++)' : '([^\s"\']+)';
 		$attrs  = '/(?:' . $double . '|\'[^\']*\')(*SKIP)(*F)|[\w-]+\s*=\s*(?|' . $double . '|\'([^\']*)\'|' . $bare . ')/';
 		$code   = self::code_spans( $text );
 		$taken  = $edits;
@@ -438,7 +438,11 @@ class CrawlCove_Url_Replacer {
 					$at += $m[1][1];
 					$old = $m[1][0];
 				}
-				$url = $encode ? rawurldecode( $old ) : self::decode_attr( $old, $json );
+				$url  = $encode ? rawurldecode( $old ) : self::decode_attr( $old, $json );
+				$last = $bare && ! $encode && $at + strlen( $old ) === $tag[1] + strlen( $tag[0] );
+				if ( $last && '/' === substr( $url, -1 ) && ! self::is_form( $url, $op['forms'] ) ) {
+					$url = substr( $url, 0, -1 ); // That "/" closes the shortcode.
+				}
 				if ( ! self::is_form( $url, $op['forms'] ) || self::keeps( $url, $op ) ) {
 					continue;
 				}
@@ -454,7 +458,7 @@ class CrawlCove_Url_Replacer {
 					++$skip;
 					continue;
 				}
-				if ( $bare && $at + strlen( $old ) === $tag[1] + strlen( $tag[0] ) ) {
+				if ( $last ) {
 					// A "/" right before the "]" closes the shortcode: keep it as it was.
 					if ( '/' === substr( $old, -1 ) ) {
 						$new .= '/' === substr( $new, -1 ) ? '' : '/';

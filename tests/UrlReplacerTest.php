@@ -109,6 +109,15 @@ class UrlReplacerTest extends TestCase {
 		$this->assertSame( str_replace( '/old', self::NEW, $block ), $this->roundtrip( $block, 'content', $op )['text'] );
 	}
 
+	public function test_a_forced_undo_finds_a_bare_value_that_closes_its_shortcode() {
+		cc_add_post( 7, 'https://example.com/hello/' );
+		$GLOBALS['cc_posts'][7]['content'] = '[b url=/old-page/] text';
+		CrawlCove_Url_Replacer::run( array( array( 'from' => self::OLD, 'to' => 'https://example.com/new', 'scope' => 'page', 'post_id' => 7 ) ), false, 'bloo' );
+		$GLOBALS['cc_posts'][7]['content'] .= ' edited';
+		$this->assertTrue( CrawlCove_Url_Replacer::revert( CrawlCove_Change_Log::all()[0], true ) );
+		$this->assertSame( '[b url=' . self::OLD . '] text edited', $GLOBALS['cc_posts'][7]['content'] );
+	}
+
 	public function test_a_link_in_brackets_is_changed_once() {
 		foreach ( array( 'https://new.example.org/old-page/', 'https://example.com/blog/old-page/' ) as $to ) {
 			$op = $this->op( array( 'to' => $to ) );
@@ -126,6 +135,8 @@ class UrlReplacerTest extends TestCase {
 
 	public function test_a_long_shortcode_attribute_in_json_does_not_hide_the_link() {
 		$text = '[x data="' . str_repeat( 'a', 190000 ) . '" url="/old-page/"]';
+		$this->assertSame( 1, CrawlCove_Url_Replacer::rewrite( json_encode( array( $text ) ), 'elementor', $this->op() )['count'] );
+		$text = '[x data=' . str_repeat( 'a', 100000 ) . ' url=/old-page/ y=1]';
 		$this->assertSame( 1, CrawlCove_Url_Replacer::rewrite( json_encode( array( $text ) ), 'elementor', $this->op() )['count'] );
 	}
 
