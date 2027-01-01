@@ -286,6 +286,11 @@ same "block settings: stored as core would write the new page" "$("${WP[@]}" eva
 same "block settings: visitors get the new address twice" "0 2" "$(old_links "$URL/?page_id=$(id quiet)") $(curl -sL "$URL/?page_id=$(id quiet)" | grep -oF "href=\"$NEW\"" | wc -l)"
 req POST /revert "$EDITOR" "{\"change_id\":$S1}"
 same "block settings: undo puts every byte back" "200 $CONTENT" "$RESP_HTTP $("${WP[@]}" post get "$(id quiet)" --field=post_content)"
+CONTENT="$("${WP[@]}" eval 'echo serialize_block( array( "blockName" => "ccc/text", "attrs" => array( "content" => array( "desktop" => array( "value" => "<img src=\"" . home_url( "/wp-content/uploads/cat.png" ) . "\" alt=\"\">" ) ) ), "innerBlocks" => array(), "innerHTML" => "", "innerContent" => array() ) );')"
+put "$(id quiet)" "$CONTENT"
+IMG="$URL/wp-content/uploads/cat.png"
+alt false "$(id quiet)"
+check "block settings: an image there is refused as not editable, not as missing" 200 "$RESP_HTTP" '.[0].error' 'ccc_image_not_editable' "$RESP_BODY"
 put "$(id quiet)" x
 
 echo "-- Breakdance: the page is JSON inside a JSON string --"

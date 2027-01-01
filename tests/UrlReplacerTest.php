@@ -281,6 +281,34 @@ class UrlReplacerTest extends TestCase {
 		$this->assertSame( $this->block( array( 't' => '<p>é <a href="' . self::OLD . '">x</a> y</p>' ) ), $this->roundtrip( $this->block( array( 't' => $a ) ), 'content', $op )['text'] );
 	}
 
+	public function test_a_link_in_block_settings_is_counted_or_named_once() {
+		$op  = array( 'to' => 'https://example.com/a,[1]/' ) + $this->op(); // As a forced revert may write.
+		$see = array(
+			'<i style="background:url(' . self::OLD . ')"></i>'  => array( 0, 1, array() ),
+			"[b url='" . self::OLD . "']"                         => array( 0, 1, array() ),
+			'[b url="' . self::OLD . '"]'                         => array( 0, 1, array() ),
+			'[x_btn link="custom;My page;' . self::OLD . '"]'     => array( 0, 0, array( 'x_btn' => 1 ) ),
+			'[x_btn text="<b>' . self::OLD . '</b>"]'             => array( 0, 0, array() ),
+		);
+		foreach ( $see as $text => $want ) {
+			$r = CrawlCove_Url_Replacer::rewrite( $this->block( array( 't' => $text ) ), 'content', $op );
+			$this->assertSame( $want, array( $r['count'], $r['skipped'], $r['held'] ), $text );
+		}
+		// A serializer that does not escape as WordPress does.
+		$raw = '<!-- wp:x ' . json_encode( array( 't' => '<a href="' . self::OLD . '">x</a>' ), JSON_UNESCAPED_SLASHES ) . ' /-->';
+		$this->assertSame( 1, $this->roundtrip( $raw, 'content', $this->op() )['count'] );
+	}
+
+	public function test_a_block_of_several_mb_does_not_hide_the_others() {
+		if ( ! ini_get( 'pcre.jit' ) ) {
+			$this->markTestSkipped( 'Without JIT, PCRE stops after pcre.backtrack_limit steps.' );
+		}
+		$memory = memory_get_peak_usage();
+		$text   = $this->block( array( 't' => '<p>' . str_repeat( "line }\n", 300000 ) . '</p><a href="' . self::OLD . '">x</a>' ) ) . $this->block( array( 'url' => self::OLD ) );
+		$this->assertSame( 2, $this->roundtrip( $text, 'content', $this->op() )['count'] );
+		$this->assertLessThan( 60e6, memory_get_peak_usage() - $memory );
+	}
+
 	public function test_an_undo_of_a_1_0_9_change_leaves_links_in_block_settings() {
 		$op = array( 'rules' => 2 ) + $this->op();
 		$this->assertSame( 0, CrawlCove_Url_Replacer::rewrite( $this->block( array( 't' => '<a href="' . self::OLD . '">x</a>' ) ), 'content', $op )['count'] );
@@ -349,7 +377,7 @@ class UrlReplacerTest extends TestCase {
 	public function test_an_undo_of_an_older_change_leaves_a_button_that_version_could_not_see() {
 		cc_add_post( 7, 'https://example.com/hello/' );
 		$page = function ( $text ) {
-			return '<!-- wp:acf/x ' . json_encode( array( 'text' => str_repeat( 'word ', 6000 ), 'url' => self::NEW ) ) . ' /-->' . $text;
+			return '<!-- wp:acf/x ' . json_encode( array( 'text' => str_repeat( 'word ', 60000 ), 'url' => self::NEW ) ) . ' /-->' . $text;
 		};
 		$GLOBALS['cc_posts'][7]['content'] = $page( '<a href="' . self::OLD . '">a</a>' );
 		CrawlCove_Url_Replacer::run( array( array( 'from' => self::OLD, 'to' => self::NEW, 'scope' => 'page', 'post_id' => 7 ) ), false, 'bloo' );

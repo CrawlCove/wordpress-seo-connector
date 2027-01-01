@@ -264,4 +264,19 @@ class ImageAltTest extends TestCase {
 		$r    = CrawlCove_Image_Alt::rewrite_elementor( $json, array( self::IMG ), 'new' );
 		$this->assertSame( array( 0, true ), array( $r['count'], $r['held'] > 0 ) );
 	}
+
+	public function test_an_image_only_in_a_blocks_settings_is_found_but_not_set() {
+		$block = function ( $value ) {
+			$json = json_encode( array( 'x' => array( 'value' => $value ), 'alt' => '' ), JSON_UNESCAPED_SLASHES );
+			return '<!-- wp:divi/x ' . strtr( $json, array( '<' => '\\u003c', '>' => '\\u003e', '\\"' => '\\u0022' ) ) . ' /-->';
+		};
+		$forms = CrawlCove_Url_Replacer::forms( self::IMG );
+		foreach ( array( self::IMG => 1, '<p>é <img src="' . self::IMG . '" alt=""></p>' => 1, 'See ' . self::IMG => 0 ) as $value => $n ) {
+			$r = CrawlCove_Image_Alt::rewrite( $block( $value ), $forms, 'A door' );
+			$this->assertSame( array( 0, $n, $n, $block( $value ) ), array( $r['count'], $r['held'], $r['found'], $r['text'] ), $value );
+		}
+		// Next to the real image (a cover block's url) it is not a second one.
+		$r = CrawlCove_Image_Alt::rewrite( $block( self::IMG ) . '<img src="' . self::IMG . '">', $forms, 'A door' );
+		$this->assertSame( array( 1, 0, 1 ), array( $r['count'], $r['held'], $r['found'] ) );
+	}
 }

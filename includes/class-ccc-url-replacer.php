@@ -55,6 +55,14 @@ class CrawlCove_Url_Replacer {
 	 */
 	const STATUSES = array( 'publish', 'future', 'draft', 'pending', 'private' );
 
+	/**
+	 * A block's delimiter with its settings, read as core's parser does. A lazy
+	 * ".*?" gives up on a block of 1 MB, and on every other one with it.
+	 * Unlike core's it stops at the next "<!--", which WordPress escapes inside
+	 * settings; else many unclosed ones would each read to the end of the page.
+	 */
+	const BLOCK_SETTINGS = '/<!--\s+\/?wp:[^\s]+\s+(\{(?:[^}<]++|<(?!!--)|\}++(?=\})|(?![<]|\}\s+\/?-->).)*+\})\s+\/?-->/s';
+
 	const ELEMENTOR_KEY = '_elementor_data';
 	const MENU_KEY      = '_menu_item_url';
 
@@ -385,25 +393,32 @@ class CrawlCove_Url_Replacer {
 		}
 
 		$json = ( 'elementor' === $where );
-		self::rewrite_tags( $text, $json, $op, $edits, $skip );
-		if ( ! $json && preg_match_all( '/<!--\s+\/?wp:[^\s]+\s+(\{.*?\})\s+\/?-->/s', $text, $m, PREG_OFFSET_CAPTURE ) ) {
+		$page = $text;
+		if ( ! $json && preg_match_all( self::BLOCK_SETTINGS, $text, $m, PREG_OFFSET_CAPTURE ) ) {
+			$parts = array();
+			$end   = 0;
 			// Gutenberg block attributes live in the comment delimiters.
 			foreach ( $m[1] as $span ) {
 				if ( ! $op['unlink'] ) {
 					self::rewrite_json_strings( $text, $span[1], strlen( $span[0] ), true, $op, $edits );
 				}
 				if ( ! isset( $op['rules'] ) || $op['rules'] >= 3 ) {
-					self::rewrite_block_html( $span[0], $span[1], $op, $edits, $skip );
+					self::rewrite_block_html( $span[0], $span[1], $op, $edits, $skip, $held );
+					// Done: blank for the passes over the page, or a link there counts twice.
+					$parts[] = substr( $text, $end, $span[1] - $end ) . str_repeat( ' ', strlen( $span[0] ) );
+					$end     = $span[1] + strlen( $span[0] );
 				}
 			}
+			$page = implode( '', $parts ) . substr( $text, $end );
 		}
+		self::rewrite_tags( $page, $json, $op, $edits, $skip );
 		if ( ! $op['unlink'] ) {
-			self::rewrite_css_urls( $text, $op, $edits, $skip );
+			self::rewrite_css_urls( $page, $op, $edits, $skip );
 			if ( $json ) {
 				self::rewrite_json_strings( $text, 0, strlen( $text ), false, $op, $edits );
 			}
 			if ( ! isset( $op['rules'] ) || $op['rules'] >= 1 ) {
-				self::rewrite_shortcodes( $text, $json, $op, $edits, $skip, $held );
+				self::rewrite_shortcodes( $page, $json, $op, $edits, $skip, $held );
 			}
 		}
 		return self::splice( $text, $edits, $skip ) + array( 'held' => $held );
@@ -876,14 +891,15 @@ class CrawlCove_Url_Replacer {
 	 * @param array  $op    Validated item.
 	 * @param array  $edits Edits collected so far (by reference).
 	 * @param int    $skip  Matches deliberately left alone (by reference).
+	 * @param array  $held  As for rewrite_shortcodes() (by reference).
 	 */
-	private static function rewrite_block_html( $span, $start, array $op, array &$edits, &$skip ) {
+	private static function rewrite_block_html( $span, $start, array $op, array &$edits, &$skip, array &$held ) {
 		if ( ! preg_match_all( '/"((?:[^"\\\\]++|\\\\.)*+)"/s', $span, $m, PREG_OFFSET_CAPTURE ) ) {
 			return;
 		}
 		foreach ( $m[1] as $s ) {
 			$raw = $s[0];
-			if ( false === stripos( $raw, '\\u003c' ) && false === strpos( $raw, '[' ) ) {
+			if ( false === stripos( $raw, '\\u003c' ) && false === strpbrk( $raw, '<[' ) && false === stripos( $raw, 'url(' ) ) {
 				continue;
 			}
 			$html = json_decode( '"' . $raw . '"' );
@@ -891,7 +907,6 @@ class CrawlCove_Url_Replacer {
 				continue;
 			}
 			$found = array();
-			$held  = array(); // Named by the pass over the whole text.
 			self::rewrite_tags( $html, false, $op, $found, $skip );
 			if ( ! $op['unlink'] ) {
 				self::rewrite_css_urls( $html, $op, $found, $skip );
@@ -901,14 +916,14 @@ class CrawlCove_Url_Replacer {
 				continue;
 			}
 			sort( $found );
-			preg_match_all( '/\\\\(?:u[dD][89abAB][0-9a-fA-F]{2}\\\\u[0-9a-fA-F]{4}|u[0-9a-fA-F]{4}|.)/', $raw, $escapes, PREG_OFFSET_CAPTURE );
-			$next  = 0;
+			$pos   = 0; // In the stored text: up to here every escape is counted.
 			$shift = 0; // How much longer the stored text is so far.
 			$end   = 0;
-			$at    = function ( $offset ) use ( $escapes, &$next, &$shift ) {
-				while ( isset( $escapes[0][ $next ] ) && $escapes[0][ $next ][1] - $shift < $offset ) {
-					$escape = $escapes[0][ $next++ ][0];
-					$shift += strlen( $escape ) - strlen( json_decode( '"' . $escape . '"' ) );
+			$at    = function ( $offset ) use ( $raw, &$pos, &$shift ) {
+				$escape = '/\\\\(?:u[dD][89abAB][0-9a-fA-F]{2}\\\\u[0-9a-fA-F]{4}|u[0-9a-fA-F]{4}|.)/';
+				while ( preg_match( $escape, $raw, $m, PREG_OFFSET_CAPTURE, $pos ) && $m[0][1] - $shift < $offset ) {
+					$pos    = $m[0][1] + strlen( $m[0][0] );
+					$shift += strlen( $m[0][0] ) - strlen( json_decode( '"' . $m[0][0] . '"' ) );
 				}
 				return $offset + $shift;
 			};

@@ -143,9 +143,43 @@ class CrawlCove_Image_Alt {
 			$held  += $result['count'];
 			$result = CrawlCove_Url_Replacer::splice( (string) $text, array(), 0 );
 		}
+		if ( ! $found ) {
+			$found = self::in_block_settings( (string) $text, $forms, $alt );
+			$held  = $found;
+		}
 		$result['held']  = $held;
 		$result['found'] = $found;
 		return $result;
+	}
+
+	/**
+	 * How many images a page holds only in its blocks' settings: an address on
+	 * its own, or HTML (Divi 5). They are found so that the reply does not say
+	 * the page lacks the image; their alt is not set.
+	 *
+	 * @param string $text  post_content.
+	 * @param array  $forms The image URL's matching forms.
+	 * @param string $alt   New alt (plain text).
+	 * @return int
+	 */
+	private static function in_block_settings( $text, array $forms, $alt ) {
+		$count = 0;
+		preg_match_all( CrawlCove_Url_Replacer::BLOCK_SETTINGS, $text, $blocks );
+		foreach ( $blocks[1] as $json ) {
+			preg_match_all( '/"(?:[^"\\\\]++|\\\\.)*+"/s', $json, $strings );
+			foreach ( $strings[0] as $raw ) {
+				$value = json_decode( $raw );
+				if ( ! is_string( $value ) ) {
+					continue;
+				}
+				if ( CrawlCove_Url_Replacer::is_form( $value, $forms ) ) {
+					++$count;
+				} elseif ( false !== stripos( $value, '<img' ) ) {
+					$count += self::rewrite( $value, $forms, $alt )['found'];
+				}
+			}
+		}
+		return $count;
 	}
 
 	/**

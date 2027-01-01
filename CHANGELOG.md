@@ -7,6 +7,9 @@
   escapes it. By its documentation Divi 5 stores its pages that way (not tested: it is
   a paid theme). `/replace-urls` did not find such links and said nothing. They can now be repointed or unlinked, and lose their
   `nofollow`, with exact Undo. The same goes for shortcodes there.
+- **`/image-alt` finds an image that only a block's settings hold.** Its alt is not
+  set, and the reply now says the image is in a place the plugin cannot edit. Before, it
+  said the page does not have the image.
 
 ## 1.0.9 (2027-01-01)
 
