@@ -5,7 +5,7 @@ real WordPress site built by `tests/integration/` (SQLite, `php -S`), with the
 real plugin installed, pushed to over the REST API and read back. Nothing here
 is assumed from a plugin's documentation.
 
-Last full run: 1 Jan 2027, connector 1.0.9 on WordPress 7.2, with the SQLite
+Last full run: 1 Jan 2027, connector 1.0.10 on WordPress 7.2, with the SQLite
 database driver 3.2.1. The same suites also pass on MySQL 5.7, MySQL 8.4 and
 MariaDB 11.4 (`tests/integration/mysql-dropin.sh`, run by the compat workflow).
 
@@ -32,9 +32,10 @@ refused with a reason. The Tools page says the same.
 | Polylang (Rank Math, Yoast homepage) | 3.9.3 | `polylang-checks.sh`, `polylang-yoast-home-checks.sh` | 41 | pass |
 | TranslatePress | 3.4.5 | `translatepress-checks.sh` | 9 | pass |
 | Elementor layouts (links, alt text) | 4.4.6 | `replace-urls-checks.sh`, `image-alt-checks.sh` | 146 | pass |
-| ACF fields and Beaver Builder layouts (links and images there are reported, not changed) | 6.8.13.1, 2.12.0.2 | `custom-fields-checks.sh` | 39 | pass |
-| Breakdance pages (links there are reported, not changed) | 3.0.7 | by hand on 1 Jan 2027; its saved format is pinned in `custom-fields-checks.sh` | in the 39 above | pass |
-| Divi 4 buttons, WPBakery links and Enfold buttons (stand-ins that read their links the same way; all are commercial) | | `custom-fields-checks.sh` | in the 39 above | pass |
+| ACF fields and Beaver Builder layouts (links and images there are reported, not changed) | 6.8.13.1, 2.12.0.2 | `custom-fields-checks.sh` | 44 | pass |
+| Blocks that keep HTML in their settings (a test block, written by core's `serialize_block()`; Divi 5 itself is commercial and not tested) | | `custom-fields-checks.sh` | in the 44 above | pass |
+| Breakdance pages (links there are reported, not changed) | 3.0.7 | by hand on 1 Jan 2027; its saved format is pinned in `custom-fields-checks.sh` | in the 44 above | pass |
+| Divi 4 buttons, WPBakery links and Enfold buttons (stand-ins that read their links the same way; all are commercial) | | `custom-fields-checks.sh` | in the 44 above | pass |
 | WP Super Cache purge, and one call per page to nine others (stand-ins) | 3.1.7 | `caching-checks.sh` | 39 | pass |
 | Breeze, Cache Enabler, WP-Optimize, Nginx Helper, Hummingbird, SiteGround, Kinsta: the real plugin is asked to purge the page | current, 30 Dec 2026 | by hand | 7 | pass |
 | Upgrade from 1.0.0 (`ccc_` to `crawlcove_` options) | | `migrate-checks.sh` | 15 | pass |
