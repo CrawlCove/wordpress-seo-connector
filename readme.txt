@@ -4,7 +4,7 @@ Tags: seo, meta description, bulk edit, yoast, rank math
 Requires at least: 6.2
 Tested up to: 7.2
 Requires PHP: 7.4
-Stable tag: 1.0.8
+Stable tag: 1.0.9
 License: GPLv2 or later
 License URI: https://www.gnu.org/licenses/gpl-2.0.html
 
@@ -63,7 +63,7 @@ Yes. A link fix repoints the link to the final URL, or removes the link, in post
 
 = Does it work with Elementor, Divi, WPBakery or Beaver Builder? =
 
-Titles, meta descriptions and the other SEO fields work with any page builder, because they live in your SEO plugin. Link fixes also reach Elementor layouts, Divi 4 buttons and WPBakery links. Links inside Beaver Builder or Bricks layouts, custom fields (ACF) and theme settings are not changed, so edit those in WordPress.
+Titles, meta descriptions and the other SEO fields work with any page builder, because they live in your SEO plugin. Link fixes also reach Elementor layouts, Divi 4 buttons, WPBakery links and Enfold buttons. Links inside Beaver Builder, Bricks or Breakdance layouts, custom fields (ACF) and theme settings are not changed, so edit those in WordPress.
 
 = How do I fix missing image alt text? =
 
@@ -108,26 +108,28 @@ Deleting the plugin (Plugins → Delete) removes everything it stored, including
 
 == Changelog ==
 
+= 1.0.9 =
+* Fix: old http:// links on an https site and links in Enfold buttons are changed, with undo.
+* Fix: the app is told about shortcodes and Breakdance pages that keep a link.
+
 = 1.0.8 =
 * Feature: links in Divi buttons, WPBakery elements and other shortcodes are changed, with undo.
-* Fix: the app is told about links and images the plugin cannot change, in custom fields (ACF), Beaver Builder, Bricks or theme settings.
+* Fix: the app is told about links and images it cannot change: custom fields (ACF), Beaver Builder, Bricks, theme settings.
 
 = 1.0.7 =
 * Feature: Tools → Crawl Cove creates the application password with one button.
 * Fix: nine more page caches show a pushed change at once, SiteGround, WP Engine, Kinsta and Cloudflare among them.
 * Fix: image alt text inside Elementor text and HTML widgets is changed, with undo.
-* Fix: the app is told when Rank Math's setup is not finished, or why a login is refused.
+* Fix: the app is told when Rank Math's setup is unfinished.
 
 = 1.0.6 =
 * Feature: a link fix for the whole site also reaches footers, widgets, synced patterns and category descriptions.
 * Fix: changes made at the same moment are all kept, each with its own undo.
 * Fix: sites on an accented domain (müller.de) can connect.
 
-= 1.0.5 =
+= 1.0.0 to 1.0.5 =
 * Fix: a change is only made when it can be undone.
-* Fix: link and image fixes find addresses with accents, Cyrillic, Japanese and other scripts.
-
-= 1.0.0 to 1.0.4 =
+* Fix: link and image fixes find addresses in any script.
 * GitHub copies update from WordPress.org.
 * Fix: the Revert and Remove key buttons on Tools → Crawl Cove work again.
 

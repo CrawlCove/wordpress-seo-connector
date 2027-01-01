@@ -383,7 +383,8 @@ elsewhere, or unlink it) or a nofollowed internal link. Request:
   backslashes, backticks or spaces (`ccc_bad_url`; a forced revert writes
   `from` back, so it gets the same rules). `from` also matches its
   root-relative form (`/old/`) when it is on this site, except the bare
-  homepage `/`. Accented and non-Latin characters match in any spelling
+  homepage `/`, and (since 1.0.9) the same address on the other scheme
+  (`http://` for an `https://` `from`, and the reverse), unless it has a port. Accented and non-Latin characters match in any spelling
   (`/k%C3%B6ln/`, `/k%c3%b6ln/`, `/köln/`); encoded ASCII such as `%2F` is
   compared as it is. Attributes are read in order the way a browser does, so
   `href=` inside another attribute's value is never taken for a link. Only exact
@@ -391,7 +392,8 @@ elsewhere, or unlink it) or a nofollowed internal link. Request:
   and `poster` values, CSS `url()`, whole JSON string values in Gutenberg
   block comments and Elementor data, a menu item's URL, and (since 1.0.8) a
   shortcode attribute that holds only the URL, such as a Divi button's
-  `button_url`, or WPBakery's `link="url:..."`. (One that cannot
+  `button_url`, WPBakery's `link="url:..."`, or (since 1.0.9) Enfold's
+  `link='manually,...'`. (One that cannot
   hold the new URL, because of a bracket in it, is counted in `skipped`.
   A shortcode inside a Gutenberg block's own settings is not found.) `/old/` never
   touches `/old/two/`, and the URL written as plain text is left alone.
@@ -450,7 +452,12 @@ up to five field or setting names: `{"where": "field", "count": 2, "reason":
 `changed: true`: Beaver Builder keeps a plain copy of the page in the post content, which
 changes, while visitors see the layout, which does not. Fields are named only for posts
 this user may edit, settings only for administrators. A field may be one the theme
-no longer shows. `fields_checked` (since 1.0.8) is `false` when that search was cut short:
+no longer shows. Since 1.0.9 `not_supported` can also have the `where` of the text
+itself (`content`, `elementor`, `widget` and so on): a shortcode there holds the URL
+among other things, in a form this plugin does not know, such as
+`link='custom;https://example.com/old/;_blank'`. `names` then has the shortcodes' names.
+For `unlink` these count as `cannot_unlink`. Breakdance's data (`_breakdance_data`) is
+named as a field since 1.0.9 too. `fields_checked` (since 1.0.8) is `false` when that search was cut short:
 a request spends about 10 seconds on it, as each site-wide change reads the whole
 `postmeta` table, and a change reads at most 500 fields. A `nofollow` that a page
 builder keeps as a setting of its own is not reported for `rel_strip`.

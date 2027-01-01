@@ -1,5 +1,17 @@
 # Changelog
 
+## 1.0.9 (2027-01-01)
+
+- **Links written as `http://` are changed on an `https://` site.** A site that
+  moved to https often still has its own old `http://` links in its pages.
+  `/replace-urls` and `/image-alt` answered "not found" for them. Same host only,
+  and Undo puts the `http://` form back.
+- **Enfold's links are changed.** Its shortcodes store `link='manually,<address>'`.
+- **Shortcodes that keep the old link are named.** When a shortcode holds the
+  address in a form the plugin does not know, the reply's `left` list has it with the
+  reason `not_supported` and the shortcode's name. Before, nothing was said.
+  Links in Breakdance's page data are named the same way.
+
 ## 1.0.8 (2026-12-31)
 
 - **Links in shortcodes are changed.** Divi buttons, WPBakery links and other
