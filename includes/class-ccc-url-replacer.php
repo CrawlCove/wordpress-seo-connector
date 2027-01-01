@@ -31,7 +31,8 @@ class CrawlCove_Url_Replacer {
 	/**
 	 * Which links a change finds, kept in its log entry: an undo of an edited
 	 * page must not touch a link the change itself could not see. 0: before
-	 * 1.0.8. 1: shortcodes too. 2 (1.0.9): also Enfold's "manually,<url>".
+	 * 1.0.8. 1: shortcodes too. 2 (1.0.9): also Enfold's "manually,<url>",
+	 * and a setting next to a text of over 10 KB.
 	 */
 	const RULES = 2;
 
@@ -519,20 +520,21 @@ class CrawlCove_Url_Replacer {
 		$group = 1 === preg_match( '/^%(?:5B|7B)/i', $value );
 		$value = $group ? rawurldecode( $value ) : $value;
 		// "\/" and "\u00f6" belong to an address; any other backslash, a quote or a "|" ends it.
-		$address = '~(?<![\s>(])(?<!\\\\[nrt])(?<!url\(["\'])(?<!url\(\\\\")(?<!url\(&quot;)https?(?::(?:\\\\*/){2}|%3A%2F%2F)'
-			. '(?:&(?:amp|\#0?38);|\\\\+/|\\\\u(?!00(?:2[27]|3[ce]))[0-9a-f]{4}|(?!&(?:quot|\#0?3[49]);|%22|%7C)[^\s"\'<>|\\\\])++(?![\s<]|\\\\[nrt])~i';
+		$address = '~(?<![\s>(/])(?<!\\\\[nrt])(?<!url\(["\'])(?<!url\(\\\\")(?<!url\(&quot;)https?(?::(?:\\\\*/){2}|%3A%2F%2F)'
+			. '(?:&(?:amp|\#0?38);|\\\\+/|\\\\u(?!00(?:2[27]|3[ce]))[0-9a-f]{4}|(?!&(?:quot|\#0?3[49]);|%22|%7C|[,;]https?(?::|%3A))[^\s"\'<>|\\\\])++(?![\s<]|\\\\[nrt])~i';
 		preg_match_all( $address, $value, $m, PREG_OFFSET_CAPTURE );
 		foreach ( $m[0] as $a ) {
-			if ( preg_match( '/[?&][^?&=\s]*=$/', substr( $value, max( 0, $a[1] - 100 ), min( 100, $a[1] ) ) ) ) {
+			if ( preg_match( '/\?[^\s"\'<>|]*=$/', substr( $value, max( 0, $a[1] - 100 ), min( 100, $a[1] ) ) ) ) {
 				continue; // A parameter of another address, such as a share link.
 			}
 			$url = preg_match( '/^https?%/i', $a[0] ) ? rawurldecode( $a[0] ) : self::decode_attr( preg_replace( '~\\\\+/~', '/', $a[0] ), true );
-			$hit = self::is_form( $url, $op['forms'] ) ? $url : '';
+			$url = strlen( $url ) <= self::MAX_URL_LEN * 3 ? self::spell( $url ) : '';
+			$hit = in_array( $url, $op['forms'], true ) ? $url : '';
 			// These may be in an address, or end one.
-			if ( '' === $hit && strlen( $url ) <= self::MAX_URL_LEN && preg_match_all( '/[,;)}\]]/', $url, $ends, PREG_OFFSET_CAPTURE ) ) {
+			if ( '' === $hit && preg_match_all( '/[,;)}\]]/', $url, $ends, PREG_OFFSET_CAPTURE ) ) {
 				foreach ( $ends[0] as $end ) {
 					$part = substr( $url, 0, $end[1] );
-					if ( self::is_form( $part, $op['forms'] ) ) {
+					if ( in_array( $part, $op['forms'], true ) ) {
 						$hit = $part;
 						break;
 					}
@@ -828,8 +830,9 @@ class CrawlCove_Url_Replacer {
 	 */
 	private static function rewrite_json_strings( $text, $start, $len, $block, array $op, array &$edits ) {
 		$span = substr( $text, $start, $len );
-		// Possessive: otherwise PCRE gives up on a text of about 10 KB, and every link on the page with it.
-		if ( ! preg_match_all( '/"((?:[^"\\\\]++|\\\\.)*+)"/s', $span, $m, PREG_OFFSET_CAPTURE ) ) {
+		// Possessive ("++", "*+"): otherwise PCRE gives up on a text of about 10 KB, and every link on the page with it.
+		$strings = isset( $op['rules'] ) && $op['rules'] < 2 ? '/"((?:[^"\\\\]|\\\\.)*)"/s' : '/"((?:[^"\\\\]++|\\\\.)*+)"/s';
+		if ( ! preg_match_all( $strings, $span, $m, PREG_OFFSET_CAPTURE ) ) {
 			return;
 		}
 		foreach ( $m[1] as $s ) {
@@ -1540,7 +1543,7 @@ class CrawlCove_Url_Replacer {
 		$done  = 0;
 		$pos   = 0;
 		$size  = strlen( $json );
-		while ( preg_match( '/"\[?\{\\\\"/', $json, $m, PREG_OFFSET_CAPTURE, $pos ) ) {
+		while ( preg_match( '/"(?:\s|\\\\[nrt]|\[)*+\{(?:\s|\\\\[nrt])*+\\\\"/', $json, $m, PREG_OFFSET_CAPTURE, $pos ) ) {
 			$start = $m[0][1] + 1;
 			$pos   = $start;
 			while ( $pos < $size && '"' !== $json[ $pos ] ) {
@@ -1551,6 +1554,8 @@ class CrawlCove_Url_Replacer {
 				$inner[] = $text;
 				$out    .= substr( $json, $done, $start - $done );
 				$done    = $pos;
+			} else {
+				self::$fields_checked = false; // Broken, so what it holds is not known.
 			}
 			if ( $pos >= $size ) {
 				break;

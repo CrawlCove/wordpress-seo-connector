@@ -193,6 +193,9 @@ class UrlReplacerTest extends TestCase {
 			'[x_btn o="{&quot;url&quot;:&quot;' . self::OLD . '&quot;}"]'              => 1,
 			"[x_btn a='1," . self::OLD . "' b='2," . self::OLD . "']"                  => 2,
 			'[x_btn rows="' . rawurlencode( json_encode( array( array( 'link' => 'url:' . rawurlencode( self::OLD ) . '|title:x' ), array( 'u' => self::OLD ) ) ) ) . '"]' => 2,
+			"[x_btn list='" . self::OLD . ',' . self::OLD . ';https://example.com/a/,' . self::OLD . "']" => 3,
+			"[x_btn o='type=custom&amp;url=" . self::OLD . "']"                        => 1,
+			"[x_btn go='/go/" . self::OLD . "']"                                       => 0,
 			'[x_btn text="(' . self::OLD . ')"]'                                       => 0,
 			'[x_btn go="/login/?redirect_to=' . rawurlencode( self::OLD ) . '"]'       => 0,
 			"[x_btn css='.a{background:url(" . self::OLD . ")}']"                      => 0,
@@ -291,6 +294,10 @@ class UrlReplacerTest extends TestCase {
 		$this->assertSame( 2, CrawlCove_Url_Replacer::found_in_field( json_encode( array( 'tree_json_string' => $tree ) ), $op ) );
 		$this->assertSame( array( array( '{"tree_json_string":""}', true ), array( $tree, true ) ), $seen );
 
+		foreach ( array( json_encode( json_decode( $tree ), JSON_PRETTY_PRINT ), ' [[' . $tree . ']]' ) as $spaced ) {
+			$this->assertSame( 2, CrawlCove_Url_Replacer::found_in_field( json_encode( array( 'x' => $spaced ) ), $this->op() ) );
+		}
+
 		// Right already, or only rel changes: not left behind.
 		$http = CrawlCove_Url_Replacer::validate( array( 'from' => 'http://example.com/old-page/', 'to' => self::OLD, 'scope' => 'site' ) );
 		$this->assertSame( 0, CrawlCove_Url_Replacer::found_in_field( json_encode( array( 'tree_json_string' => $tree ) ), $http ) );
@@ -309,6 +316,24 @@ class UrlReplacerTest extends TestCase {
 		$GLOBALS['cc_posts'][7]['content'] .= '<p>Edited.</p>';
 		$this->assertTrue( CrawlCove_Url_Replacer::revert( $entry, true ) );
 		$this->assertSame( '<a href="' . self::OLD . '">a</a>' . $keep . '<p>Edited.</p>', $GLOBALS['cc_posts'][7]['content'] );
+	}
+
+	public function test_an_undo_of_an_older_change_leaves_a_button_that_version_could_not_see() {
+		cc_add_post( 7, 'https://example.com/hello/' );
+		$page = function ( $text ) {
+			return '<!-- wp:acf/x ' . json_encode( array( 'text' => str_repeat( 'word ', 6000 ), 'url' => self::NEW ) ) . ' /-->' . $text;
+		};
+		$GLOBALS['cc_posts'][7]['content'] = $page( '<a href="' . self::OLD . '">a</a>' );
+		CrawlCove_Url_Replacer::run( array( array( 'from' => self::OLD, 'to' => self::NEW, 'scope' => 'page', 'post_id' => 7 ) ), false, 'bloo' );
+		$entry = CrawlCove_Change_Log::all()[0];
+		$this->assertSame( 1, $entry['targets'][0]['to_before'] );
+		unset( $entry['rules'] );
+		$entry['shortcodes']              = true;
+		$entry['targets'][0]['to_before'] = 0; // What 1.0.8 stored.
+
+		$GLOBALS['cc_posts'][7]['content'] = $page( 'The link is gone.' );
+		CrawlCove_Url_Replacer::revert( $entry, true );
+		$this->assertSame( $page( 'The link is gone.' ), $GLOBALS['cc_posts'][7]['content'] );
 	}
 
 	public function test_a_change_logged_before_shortcodes_were_read_leaves_them_alone() {

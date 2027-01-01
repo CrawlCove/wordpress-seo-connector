@@ -8,7 +8,7 @@ msgstr ""
 "Last-Translator: FULL NAME <EMAIL@ADDRESS>\n"
 "MIME-Version: 1.0\n"
 "PO-Revision-Date: YEAR-MO-DA HO:MI+ZONE\n"
-"POT-Creation-Date: 2027-01-01T14:23:40+00:00\n"
+"POT-Creation-Date: 2027-01-01T14:27:52+00:00\n"
 "Project-Id-Version: Crawl Cove Connector: Bulk Meta Description and SEO Title Fixes 1.0.9\n"
 "Report-Msgid-Bugs-To: https://wordpress.org/support/plugin/crawl-cove-connector\n"
 "X-Domain: crawl-cove-connector\n"
@@ -474,7 +474,7 @@ msgstr ""
 
 #: includes/class-ccc-image-alt.php:38
 #: includes/class-ccc-service.php:378
-#: includes/class-ccc-url-replacer.php:133
+#: includes/class-ccc-url-replacer.php:134
 msgid "Each change must be an object."
 msgstr ""
 
@@ -498,14 +498,14 @@ msgstr ""
 
 #: includes/class-ccc-image-alt.php:332
 #: includes/class-ccc-service.php:589
-#: includes/class-ccc-url-replacer.php:1004
+#: includes/class-ccc-url-replacer.php:1007
 msgid "changes must be a non-empty array."
 msgstr ""
 
 #. translators: %d: maximum number of changes allowed per request
 #: includes/class-ccc-image-alt.php:336
 #: includes/class-ccc-service.php:595
-#: includes/class-ccc-url-replacer.php:1008
+#: includes/class-ccc-url-replacer.php:1011
 #, php-format
 msgid "At most %d changes per request."
 msgstr ""
@@ -517,7 +517,7 @@ msgstr ""
 #: includes/class-ccc-image-alt.php:382
 #: includes/class-ccc-rest.php:420
 #: includes/class-ccc-service.php:659
-#: includes/class-ccc-url-replacer.php:190
+#: includes/class-ccc-url-replacer.php:191
 msgid "This user may not edit that target."
 msgstr ""
 
@@ -596,7 +596,7 @@ msgid "No term with that id."
 msgstr ""
 
 #: includes/class-ccc-service.php:415
-#: includes/class-ccc-url-replacer.php:176
+#: includes/class-ccc-url-replacer.php:177
 msgid "No post with that id."
 msgstr ""
 
@@ -712,49 +712,49 @@ msgstr ""
 msgid "Each setting must be true or false."
 msgstr ""
 
-#: includes/class-ccc-url-replacer.php:140
+#: includes/class-ccc-url-replacer.php:141
 msgid "from must be an absolute http or https URL."
 msgstr ""
 
-#: includes/class-ccc-url-replacer.php:151
+#: includes/class-ccc-url-replacer.php:152
 msgid "to must be an absolute http or https URL (or send unlink: true)."
 msgstr ""
 
-#: includes/class-ccc-url-replacer.php:158
+#: includes/class-ccc-url-replacer.php:159
 msgid "rel_strip can only be \"nofollow\"."
 msgstr ""
 
-#: includes/class-ccc-url-replacer.php:163
+#: includes/class-ccc-url-replacer.php:164
 msgid "from and to are the same URL, so there is nothing to change."
 msgstr ""
 
-#: includes/class-ccc-url-replacer.php:168
+#: includes/class-ccc-url-replacer.php:169
 msgid "scope must be \"page\" or \"site\"."
 msgstr ""
 
-#: includes/class-ccc-url-replacer.php:184
+#: includes/class-ccc-url-replacer.php:185
 msgid "That URL is a homepage or archive listing, which has no content of its own to edit. Use scope \"site\" to change the link everywhere."
 msgstr ""
 
-#: includes/class-ccc-url-replacer.php:187
+#: includes/class-ccc-url-replacer.php:188
 msgid "A page-scope change needs the url (or post_id) of the page that holds the link."
 msgstr ""
 
 #. translators: 1: number of places the link was found, 2: the limit
-#: includes/class-ccc-url-replacer.php:1074
-#: includes/class-ccc-url-replacer.php:1348
+#: includes/class-ccc-url-replacer.php:1077
+#: includes/class-ccc-url-replacer.php:1351
 #, php-format
 msgid "The link is in %1$d places, more than the %2$d one change may edit. Fix it page by page instead."
 msgstr ""
 
-#: includes/class-ccc-url-replacer.php:2002
+#: includes/class-ccc-url-replacer.php:2007
 msgid "The content has been edited since this change, and a removed link or nofollow cannot be put back safely. Nothing was written."
 msgstr ""
 
-#: includes/class-ccc-url-replacer.php:2006
+#: includes/class-ccc-url-replacer.php:2011
 msgid "The content has been edited since this change, and it has other links to the new URL, which cannot be told apart from the changed ones. Nothing was written."
 msgstr ""
 
-#: includes/class-ccc-url-replacer.php:2013
+#: includes/class-ccc-url-replacer.php:2018
 msgid "The content has changed since this change was made, so reverting it would overwrite the newer edits. Nothing was written."
 msgstr ""
