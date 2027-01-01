@@ -71,6 +71,10 @@ add_shortcode( 'vc_btn', function ( $a ) {
 } );
 // Enfold's (commercial too): link='manually,<url>', as its documentation shows it.
 add_shortcode( 'av_button', function ( $a ) { return '<a class="avia" href="' . esc_url( explode( ',', $a['link'], 2 )[1] ) . '">' . esc_html( $a['label'] ) . '</a>'; } );
+// A block that keeps its HTML in its settings and has no saved markup, as Divi 5's modules do.
+add_action( 'init', function () {
+	register_block_type( 'ccc/text', array( 'attributes' => array( 'content' => array( 'type' => 'object' ) ), 'render_callback' => function ( $a ) { return do_shortcode( $a['content']['desktop']['value'] ); } ) );
+} );
 // A builder nobody here has heard of.
 add_shortcode( 'x_button', function ( $a ) { return '<a class="x" href="' . esc_url( explode( ';', $a['go'] )[1] ) . '">x</a>'; } );
 add_filter( 'the_content', function ( $html ) {
@@ -264,6 +268,24 @@ check "unknown form: the text link changes, the shortcode is named" 200 "$RESP_H
 same "unknown form: the page still has that old link, as the reply says" 1 "$(old_links "$URL/?page_id=$(id quiet)")"
 page "$EDITOR" false "$(id quiet)" "$TO"
 check "unknown form alone: nothing changed, and the reply says where it is" 200 "$RESP_HTTP" "[.[0].changed, ($LEFT)]" '[false,["content=1 not_supported x_button"]]' "$RESP_BODY"
+put "$(id quiet)" x
+
+echo "-- HTML inside a block's settings --"
+cat > "$SITE/block.php" <<'PHP'
+<?php
+$html = '<p>Жук 🪲 -- "x" &amp; <a href="' . $args[0] . '">old</a></p>[av_button label="Go" link="manually,' . $args[0] . '"]';
+echo serialize_block( array( 'blockName' => 'ccc/text', 'attrs' => array( 'content' => array( 'desktop' => array( 'value' => $html ) ) ), 'innerBlocks' => array(), 'innerHTML' => '', 'innerContent' => array() ) );
+PHP
+CONTENT="$("${WP[@]}" eval-file "$SITE/block.php" "$OLD")"
+put "$(id quiet)" "$CONTENT"
+same "fixture: core escaped the HTML, and visitors see two old links" "1 2" "$(grep -cF 'u003ca href=\u0022' <<<"$CONTENT") $(old_links "$URL/?page_id=$(id quiet)")"
+page "$EDITOR" false "$(id quiet)" "$TO"
+check "block settings: link and shortcode change, nothing is left" 200 "$RESP_HTTP" '.[0] | [.count, .skipped, .left]' '[2,0,[]]' "$RESP_BODY"
+S1="$(echo "$RESP_BODY" | jq -r '.[0].change_id')"
+same "block settings: stored as core would write the new page" "$("${WP[@]}" eval-file "$SITE/block.php" "$NEW")" "$("${WP[@]}" post get "$(id quiet)" --field=post_content)"
+same "block settings: visitors get the new address twice" "0 2" "$(old_links "$URL/?page_id=$(id quiet)") $(curl -sL "$URL/?page_id=$(id quiet)" | grep -oF "href=\"$NEW\"" | wc -l)"
+req POST /revert "$EDITOR" "{\"change_id\":$S1}"
+same "block settings: undo puts every byte back" "200 $CONTENT" "$RESP_HTTP $("${WP[@]}" post get "$(id quiet)" --field=post_content)"
 put "$(id quiet)" x
 
 echo "-- Breakdance: the page is JSON inside a JSON string --"

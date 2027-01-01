@@ -1,5 +1,13 @@
 # Changelog
 
+## 1.0.10 (2027-01-01)
+
+- **Links in the text a block keeps in its settings are changed.** Some blocks save no
+  markup of their own but keep their HTML in the block's settings, where WordPress
+  escapes it. By its documentation Divi 5 stores its pages that way (not tested: it is
+  a paid theme). `/replace-urls` did not find such links and said nothing. They can now be repointed or unlinked, and lose their
+  `nofollow`, with exact Undo. The same goes for shortcodes there.
+
 ## 1.0.9 (2027-01-01)
 
 - **Links are found on pages with a long text.** On an Elementor page, or in a

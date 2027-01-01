@@ -32,9 +32,10 @@ class CrawlCove_Url_Replacer {
 	 * Which links a change finds, kept in its log entry: an undo of an edited
 	 * page must not touch a link the change itself could not see. 0: before
 	 * 1.0.8. 1: shortcodes too. 2 (1.0.9): also Enfold's "manually,<url>",
-	 * and a setting next to a text of over 10 KB.
+	 * and a setting next to a text of over 10 KB. 3 (1.0.10): also HTML and
+	 * shortcodes inside a block's settings.
 	 */
-	const RULES = 2;
+	const RULES = 3;
 
 	/**
 	 * Longest shortcode opening tag to read. Page builders' own are a few KB;
@@ -385,6 +386,17 @@ class CrawlCove_Url_Replacer {
 
 		$json = ( 'elementor' === $where );
 		self::rewrite_tags( $text, $json, $op, $edits, $skip );
+		if ( ! $json && preg_match_all( '/<!--\s+\/?wp:[^\s]+\s+(\{.*?\})\s+\/?-->/s', $text, $m, PREG_OFFSET_CAPTURE ) ) {
+			// Gutenberg block attributes live in the comment delimiters.
+			foreach ( $m[1] as $span ) {
+				if ( ! $op['unlink'] ) {
+					self::rewrite_json_strings( $text, $span[1], strlen( $span[0] ), true, $op, $edits );
+				}
+				if ( ! isset( $op['rules'] ) || $op['rules'] >= 3 ) {
+					self::rewrite_block_html( $span[0], $span[1], $op, $edits, $skip );
+				}
+			}
+		}
 		if ( ! $op['unlink'] ) {
 			self::rewrite_css_urls( $text, $op, $edits, $skip );
 			if ( $json ) {
@@ -392,12 +404,6 @@ class CrawlCove_Url_Replacer {
 			}
 			if ( ! isset( $op['rules'] ) || $op['rules'] >= 1 ) {
 				self::rewrite_shortcodes( $text, $json, $op, $edits, $skip, $held );
-			}
-			if ( ! $json && preg_match_all( '/<!--\s+\/?wp:[^\s]+\s+(\{.*?\})\s+\/?-->/s', $text, $m, PREG_OFFSET_CAPTURE ) ) {
-				// Gutenberg block attributes live in the comment delimiters.
-				foreach ( $m[1] as $span ) {
-					self::rewrite_json_strings( $text, $span[1], strlen( $span[0] ), true, $op, $edits );
-				}
 			}
 		}
 		return self::splice( $text, $edits, $skip ) + array( 'held' => $held );
@@ -856,6 +862,76 @@ class CrawlCove_Url_Replacer {
 				$enc = str_replace( '--', '\\u002d\\u002d', $enc );
 			}
 			$edits[] = array( $start + $s[1], strlen( $raw ), $enc, 1 );
+		}
+	}
+
+	/**
+	 * Rewrite the links in HTML or shortcodes that a block keeps in its
+	 * settings (Divi 5's text, ACF blocks). WordPress escapes quotes and
+	 * brackets there, so each text is decoded, goes through the normal passes,
+	 * and every edit is put back on the stored bytes it came from.
+	 *
+	 * @param string $span  The block's JSON.
+	 * @param int    $start Where it starts in the stored value.
+	 * @param array  $op    Validated item.
+	 * @param array  $edits Edits collected so far (by reference).
+	 * @param int    $skip  Matches deliberately left alone (by reference).
+	 */
+	private static function rewrite_block_html( $span, $start, array $op, array &$edits, &$skip ) {
+		if ( ! preg_match_all( '/"((?:[^"\\\\]++|\\\\.)*+)"/s', $span, $m, PREG_OFFSET_CAPTURE ) ) {
+			return;
+		}
+		foreach ( $m[1] as $s ) {
+			$raw = $s[0];
+			if ( false === stripos( $raw, '\\u003c' ) && false === strpos( $raw, '[' ) ) {
+				continue;
+			}
+			$html = json_decode( '"' . $raw . '"' );
+			if ( ! is_string( $html ) ) {
+				continue;
+			}
+			$found = array();
+			$held  = array(); // Named by the pass over the whole text.
+			self::rewrite_tags( $html, false, $op, $found, $skip );
+			if ( ! $op['unlink'] ) {
+				self::rewrite_css_urls( $html, $op, $found, $skip );
+				self::rewrite_shortcodes( $html, false, $op, $found, $skip, $held );
+			}
+			if ( ! $found ) {
+				continue;
+			}
+			sort( $found );
+			preg_match_all( '/\\\\(?:u[dD][89abAB][0-9a-fA-F]{2}\\\\u[0-9a-fA-F]{4}|u[0-9a-fA-F]{4}|.)/', $raw, $escapes, PREG_OFFSET_CAPTURE );
+			$next  = 0;
+			$shift = 0; // How much longer the stored text is so far.
+			$end   = 0;
+			$at    = function ( $offset ) use ( $escapes, &$next, &$shift ) {
+				while ( isset( $escapes[0][ $next ] ) && $escapes[0][ $next ][1] - $shift < $offset ) {
+					$escape = $escapes[0][ $next++ ][0];
+					$shift += strlen( $escape ) - strlen( json_decode( '"' . $escape . '"' ) );
+				}
+				return $offset + $shift;
+			};
+			foreach ( $found as $e ) {
+				if ( $e[0] < $end ) {
+					continue; // Never happens, but the offsets must be asked in order.
+				}
+				$end  = $e[0] + $e[1];
+				$from = $at( $e[0] );
+				// As serialize_block_attributes() writes it.
+				$new     = strtr(
+					substr( (string) wp_json_encode( $e[2], JSON_UNESCAPED_SLASHES | JSON_UNESCAPED_UNICODE ), 1, -1 ),
+					array(
+						'\\\\' => '\\u005c',
+						'--'   => '\\u002d\\u002d',
+						'<'    => '\\u003c',
+						'>'    => '\\u003e',
+						'&'    => '\\u0026',
+						'\\"'  => '\\u0022',
+					)
+				);
+				$edits[] = array( $start + $s[1] + $from, $at( $end ) - $from, $new, $e[3] );
+			}
 		}
 	}
 

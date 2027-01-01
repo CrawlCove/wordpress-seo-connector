@@ -4,7 +4,7 @@ Tags: seo, meta description, bulk edit, yoast, rank math
 Requires at least: 6.2
 Tested up to: 7.2
 Requires PHP: 7.4
-Stable tag: 1.0.9
+Stable tag: 1.0.10
 License: GPLv2 or later
 License URI: https://www.gnu.org/licenses/gpl-2.0.html
 
@@ -108,6 +108,9 @@ Deleting the plugin (Plugins → Delete) removes everything it stored, including
 
 == Changelog ==
 
+= 1.0.10 =
+* Fix: links in text that a block keeps in its settings are changed.
+
 = 1.0.9 =
 * Fix: button links on Elementor pages with a long text are changed.
 * Fix: old http:// links on an https site and links in Enfold buttons are changed.
@@ -125,12 +128,10 @@ Deleting the plugin (Plugins → Delete) removes everything it stored, including
 
 = 1.0.6 =
 * Feature: a link fix for the whole site also reaches footers, widgets, synced patterns and category descriptions.
-* Fix: changes made at the same moment are all kept, each with its own undo.
 
 = 1.0.0 to 1.0.5 =
 * Fix: a change is only made when it can be undone.
 * Fix: link and image fixes find addresses in any script.
-* GitHub copies update from WordPress.org.
 * Fix: the Revert and Remove key buttons on Tools → Crawl Cove work again.
 
 = 0.1.0 to 0.11.4 =

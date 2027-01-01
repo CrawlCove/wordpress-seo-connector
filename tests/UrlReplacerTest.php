@@ -258,6 +258,34 @@ class UrlReplacerTest extends TestCase {
 		}
 	}
 
+	/** A block as WordPress core writes it (serialize_block_attributes()). */
+	private function block( array $attributes ) {
+		$json = json_encode( $attributes, JSON_UNESCAPED_SLASHES | JSON_UNESCAPED_UNICODE );
+		return '<!-- wp:divi/text ' . strtr( $json, array( '\\\\' => '\\u005c', '--' => '\\u002d\\u002d', '<' => '\\u003c', '>' => '\\u003e', '&' => '\\u0026', '\\"' => '\\u0022' ) ) . ' /-->';
+	}
+
+	public function test_links_in_the_html_a_block_keeps_in_its_settings_are_changed() {
+		$old  = 'https://example.com/old/?a=1&b=2';
+		$html = 'Жук 🪲 "x" \\ -- <p>See <a class="c" rel="nofollow" href="https://example.com/old/?a=1&amp;b=2">é</a>, <a href="/old/?a=1&amp;b=2">2</a> and https://example.com/old/</p>[b url="' . $old . '"]<i style="background:url(\'' . $old . '\')"></i>';
+		$op   = $this->op( array( 'from' => $old, 'to' => 'https://example.com/new--x/?c=3&d=4' ) );
+		$want = str_replace( array( 'https://example.com/old/?a=1&amp;b=2', '/old/?a=1&amp;b=2', "url('" . $old, '[b url="' . $old ), array( 'https://example.com/new--x/?c=3&amp;d=4', 'https://example.com/new--x/?c=3&amp;d=4', "url('https://example.com/new--x/?c=3&d=4", '[b url="https://example.com/new--x/?c=3&d=4' ), $html );
+		$r    = $this->roundtrip( $this->block( array( 'content' => array( 'desktop' => array( 'value' => $html ), 'n' => 1 ) ) ), 'content', $op );
+		$this->assertSame( array( $this->block( array( 'content' => array( 'desktop' => array( 'value' => $want ), 'n' => 1 ) ) ), 4, 0, array() ), array( $r['text'], $r['count'], $r['skipped'], $r['held'] ) );
+	}
+
+	public function test_a_link_in_block_settings_can_be_unlinked_and_lose_its_nofollow() {
+		$a  = '<p>é <a rel="nofollow" href="' . self::OLD . '">x</a> y</p>';
+		$op = CrawlCove_Url_Replacer::validate( array( 'from' => self::OLD, 'unlink' => true, 'scope' => 'site' ) );
+		$this->assertSame( $this->block( array( 't' => '<p>é x y</p>' ) ), $this->roundtrip( $this->block( array( 't' => $a ) ), 'content', $op )['text'] );
+		$op = CrawlCove_Url_Replacer::validate( array( 'from' => self::OLD, 'to' => self::OLD, 'rel_strip' => 'nofollow', 'scope' => 'site' ) );
+		$this->assertSame( $this->block( array( 't' => '<p>é <a href="' . self::OLD . '">x</a> y</p>' ) ), $this->roundtrip( $this->block( array( 't' => $a ) ), 'content', $op )['text'] );
+	}
+
+	public function test_an_undo_of_a_1_0_9_change_leaves_links_in_block_settings() {
+		$op = array( 'rules' => 2 ) + $this->op();
+		$this->assertSame( 0, CrawlCove_Url_Replacer::rewrite( $this->block( array( 't' => '<a href="' . self::OLD . '">x</a>' ) ), 'content', $op )['count'] );
+	}
+
 	public function test_a_reply_names_the_shortcode_that_keeps_the_link() {
 		cc_add_post( 7, 'https://example.com/hello/' );
 		$GLOBALS['cc_posts'][7]['content'] = '<a href="' . self::OLD . '">a</a>[x_btn link="custom;' . self::OLD . '"]';

@@ -39,6 +39,11 @@ $plain = function ( $text, $to ) use ( $old ) {
 	return str_replace( array( "$old/", "$old " ), $old, $text );
 };
 
+// As WordPress writes a block's settings.
+$block = function ( $text ) {
+	return '<!-- wp:x ' . strtr( json_encode( array( 'a' => $text ), JSON_UNESCAPED_SLASHES | JSON_UNESCAPED_UNICODE ), array( '\\\\' => '\\u005c', '--' => '\\u002d\\u002d', '<' => '\\u003c', '>' => '\\u003e', '&' => '\\u0026', '\\"' => '\\u0022' ) ) . ' /-->';
+};
+
 $cases = 0;
 $bad   = 0;
 $until = microtime( true ) + $seconds;
@@ -48,10 +53,11 @@ while ( $bad < 5 && microtime( true ) < $until ) {
 		$text .= $bits[ mt_rand( 0, count( $bits ) - 1 ) ];
 	}
 	list( $op, $reverse, $to ) = $ops[ mt_rand( 0, count( $ops ) - 1 ) ];
-	foreach ( array( 'content', 'elementor' ) as $where ) {
-		$in  = 'content' === $where ? $text : json_encode( array( 'a' => $text, 'l' => array( 'x y', $old ) ), mt_rand( 0, 1 ) ? JSON_UNESCAPED_SLASHES : 0 );
+	foreach ( array( 'content', 'elementor', 'block' ) as $kind ) {
+		$where = 'block' === $kind ? 'content' : $kind;
+		$in  = 'block' === $kind ? $block( $text ) : ( 'content' === $where ? $text : json_encode( array( 'a' => $text, 'l' => array( 'x y', $old ) ), mt_rand( 0, 1 ) ? JSON_UNESCAPED_SLASHES : 0 ) );
 		$r   = CrawlCove_Url_Replacer::rewrite( $in, $where, $op );
-		$out = 'content' === $where ? $r['text'] : ( json_decode( $r['text'], true )['a'] ?? null );
+		$out = 'block' === $kind ? ( json_decode( substr( $r['text'], 10, -4 ), true )['a'] ?? null ) : ( 'content' === $where ? $r['text'] : ( json_decode( $r['text'], true )['a'] ?? null ) );
 		$why = '';
 		++$cases;
 		if ( CrawlCove_Url_Replacer::unsplice( $r['text'], $r['splices'] ) !== $in ) {
@@ -69,7 +75,7 @@ while ( $bad < 5 && microtime( true ) < $until ) {
 		}
 		if ( $why ) {
 			++$bad;
-			echo "$why ($where, to $to)\n  in:  $in\n  out: {$r['text']}\n";
+			echo "$why ($kind, to $to)\n  in:  $in\n  out: {$r['text']}\n";
 		}
 	}
 }

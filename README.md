@@ -394,8 +394,8 @@ elsewhere, or unlink it) or a nofollowed internal link. Request:
   shortcode attribute that holds only the URL, such as a Divi button's
   `button_url`, WPBakery's `link="url:..."`, or (since 1.0.9) Enfold's
   `link='manually,...'`. (One that cannot
-  hold the new URL, because of a bracket in it, is counted in `skipped`.
-  A shortcode inside a Gutenberg block's own settings is not found.) `/old/` never
+  hold the new URL, because of a bracket in it, is counted in `skipped`.) Since 1.0.10 the same
+  goes for HTML and shortcodes that a block keeps in its own settings. `/old/` never
   touches `/old/two/`, and the URL written as plain text is left alone.
 - `scope: "page"` (the default) needs `url` (or `post_id`) of the page that
   holds the link and `edit_post` on it; it edits that post's content and its
