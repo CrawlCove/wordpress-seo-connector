@@ -110,7 +110,7 @@ Deleting the plugin (Plugins → Delete) removes everything it stored, including
 
 = 1.0.9 =
 * Fix: button links on Elementor pages with a long text are changed.
-* Fix: so are old http:// links on an https site and links in Enfold buttons.
+* Fix: old http:// links on an https site and links in Enfold buttons are changed.
 * Fix: the app is told about shortcodes and Breakdance pages that keep a link.
 
 = 1.0.8 =
