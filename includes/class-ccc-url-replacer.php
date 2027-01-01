@@ -31,8 +31,7 @@ class CrawlCove_Url_Replacer {
 	/**
 	 * Which links a change finds, kept in its log entry: an undo of an edited
 	 * page must not touch a link the change itself could not see. 0: before
-	 * 1.0.8. 1: shortcodes too. 2 (1.0.9): also the site's own address on the
-	 * other scheme, and Enfold's "manually,<url>".
+	 * 1.0.8. 1: shortcodes too. 2 (1.0.9): also Enfold's "manually,<url>".
 	 */
 	const RULES = 2;
 
@@ -225,11 +224,11 @@ class CrawlCove_Url_Replacer {
 	 *
 	 * Given as spell() writes them; test a stored URL with is_form().
 	 *
-	 * @param string $from  Absolute URL.
-	 * @param int    $rules As RULES.
+	 * @param string $from         Absolute URL.
+	 * @param bool   $other_scheme Whether the other scheme counts. Not for an undo: a change writes one.
 	 * @return string[]
 	 */
-	public static function forms( $from, $rules = self::RULES ) {
+	public static function forms( $from, $other_scheme = true ) {
 		$host      = self::ascii_host( (string) wp_parse_url( $from, PHP_URL_HOST ) );
 		$from      = self::spell( $from );
 		$forms     = array( $from );
@@ -244,7 +243,7 @@ class CrawlCove_Url_Replacer {
 			if ( '/' !== $relative && ( null === wp_parse_url( $from, PHP_URL_PORT ) || wp_parse_url( $from, PHP_URL_PORT ) === wp_parse_url( home_url(), PHP_URL_PORT ) ) ) {
 				$forms[] = $relative;
 			}
-			if ( $rules >= 2 && null === wp_parse_url( $from, PHP_URL_PORT ) ) {
+			if ( $other_scheme && null === wp_parse_url( $from, PHP_URL_PORT ) && null === wp_parse_url( home_url(), PHP_URL_PORT ) ) {
 				$forms[] = 0 === stripos( $from, 'https:' ) ? 'http' . substr( $from, 5 ) : 'https' . substr( $from, 4 );
 			}
 		}
@@ -504,8 +503,9 @@ class CrawlCove_Url_Replacer {
 
 	/**
 	 * Where a shortcode value holds the URL among other things, as in
-	 * "custom;<url>;_blank" or JSON. Not where it is words on the page (a
-	 * space or a tag next to it) or a piece of a longer address.
+	 * "custom;<url>;_blank", JSON, or a WPBakery group (JSON, encoded whole).
+	 * Not where it is words on the page (a space, a tag or a bracket next to
+	 * it), in CSS, which has its own pass, or a piece of a longer address.
 	 *
 	 * @param string $value Attribute value, as stored.
 	 * @param array  $op    Validated item.
@@ -516,12 +516,30 @@ class CrawlCove_Url_Replacer {
 		if ( false === stripos( $value, 'http' ) ) {
 			return $out;
 		}
-		$address = '~(?<![\s>])https?(?::(?:\\\\*/){2}|%3A%2F%2F)(?:&(?:amp|\#0?38);|\\\\+/|(?!&(?:quot|\#0?3[49]);|%22|%7C)[^\s"\'<>|\\\\;,)}\]])++(?![\s<])~i';
+		$group = 1 === preg_match( '/^%(?:5B|7B)/i', $value );
+		$value = $group ? rawurldecode( $value ) : $value;
+		// "\/" and "\u00f6" belong to an address; any other backslash, a quote or a "|" ends it.
+		$address = '~(?<![\s>(])(?<!\\\\[nrt])(?<!url\(["\'])(?<!url\(\\\\")(?<!url\(&quot;)https?(?::(?:\\\\*/){2}|%3A%2F%2F)'
+			. '(?:&(?:amp|\#0?38);|\\\\+/|\\\\u(?!00(?:2[27]|3[ce]))[0-9a-f]{4}|(?!&(?:quot|\#0?3[49]);|%22|%7C)[^\s"\'<>|\\\\])++(?![\s<]|\\\\[nrt])~i';
 		preg_match_all( $address, $value, $m, PREG_OFFSET_CAPTURE );
 		foreach ( $m[0] as $a ) {
-			$url = preg_match( '/^https?%/i', $a[0] ) ? rawurldecode( $a[0] ) : self::decode_attr( preg_replace( '~\\\\+/~', '/', $a[0] ), false );
-			if ( self::is_form( $url, $op['forms'] ) && ! self::keeps( $url, $op ) ) {
-				$out[] = $a[1];
+			if ( preg_match( '/[?&][^?&=\s]*=$/', substr( $value, max( 0, $a[1] - 100 ), min( 100, $a[1] ) ) ) ) {
+				continue; // A parameter of another address, such as a share link.
+			}
+			$url = preg_match( '/^https?%/i', $a[0] ) ? rawurldecode( $a[0] ) : self::decode_attr( preg_replace( '~\\\\+/~', '/', $a[0] ), true );
+			$hit = self::is_form( $url, $op['forms'] ) ? $url : '';
+			// These may be in an address, or end one.
+			if ( '' === $hit && strlen( $url ) <= self::MAX_URL_LEN && preg_match_all( '/[,;)}\]]/', $url, $ends, PREG_OFFSET_CAPTURE ) ) {
+				foreach ( $ends[0] as $end ) {
+					$part = substr( $url, 0, $end[1] );
+					if ( self::is_form( $part, $op['forms'] ) ) {
+						$hit = $part;
+						break;
+					}
+				}
+			}
+			if ( '' !== $hit && ! self::keeps( $hit, $op ) ) {
+				$out[] = $group ? 0 : $a[1];
 			}
 		}
 		return $out;
@@ -604,7 +622,8 @@ class CrawlCove_Url_Replacer {
 		if ( ! preg_match( '/^<[a-zA-Z][a-zA-Z0-9-]*/', $tag, $m ) || '>' !== substr( $tag, -1 ) ) {
 			return null;
 		}
-		$double = $json ? '\\\\"((?:[^"\\\\]|\\\\[^"])*)\\\\"' : '"([^"]*)"';
+		// Possessive ("++", "*+"): otherwise PCRE gives up on a value of about 10 KB.
+		$double = $json ? '\\\\"((?:[^"\\\\]++|\\\\[^"])*+)\\\\"' : '"([^"]*)"';
 		$re     = '/\G(\s+)([^\s"\'>\/=\\\\]+)(?:(\s*=\s*)(?:' . $double . '|\'([^\']*)\'|([^\s"\'=<>`\\\\]+)))?/';
 		$pos    = strlen( $m[0] );
 		$end    = strlen( $tag ) - 1;
@@ -809,7 +828,8 @@ class CrawlCove_Url_Replacer {
 	 */
 	private static function rewrite_json_strings( $text, $start, $len, $block, array $op, array &$edits ) {
 		$span = substr( $text, $start, $len );
-		if ( ! preg_match_all( '/"((?:[^"\\\\]|\\\\.)*)"/s', $span, $m, PREG_OFFSET_CAPTURE ) ) {
+		// Possessive: otherwise PCRE gives up on a text of about 10 KB, and every link on the page with it.
+		if ( ! preg_match_all( '/"((?:[^"\\\\]++|\\\\.)*+)"/s', $span, $m, PREG_OFFSET_CAPTURE ) ) {
 			return;
 		}
 		foreach ( $m[1] as $s ) {
@@ -1485,6 +1505,12 @@ class CrawlCove_Url_Replacer {
 				// JSON is scanned as text: anybody who may write a draft can
 				// store some, and decoding takes 70 times its size in memory.
 				$json = 1 === preg_match( '/^\s*(\[\s*[\[{"]|\{\s*")/', $item );
+				if ( $json ) {
+					list( $item, $inner ) = self::json_in_json( $item );
+					foreach ( $inner as $text ) {
+						$queue[] = $text;
+					}
+				}
 				if ( isset( $op['counter'] ) ) {
 					$count += call_user_func( $op['counter'], $item, $json );
 					continue;
@@ -1492,18 +1518,45 @@ class CrawlCove_Url_Replacer {
 				$plain  = false === strpos( $item, '<' ) && ! preg_match( '/\[[a-zA-Z][\w-]*\s/', $item ) && false === stripos( $item, 'url(' );
 				$where  = $plain ? 'menu' : 'field';
 				$count += self::found( $item, array( 'where' => $json ? 'elementor' : $where ), $op );
-				// Breakdance keeps its page as JSON inside a JSON string.
-				if ( $json && preg_match_all( '~(?:\\\\+"\s*:\s*\\\\+|=\s*\\\\{2,})"(https?:(?:\\\\+/|[^"\\\\\s])+)\\\\+"~i', $item, $m ) ) {
-					foreach ( $m[1] as $url ) {
-						$count += self::is_form( preg_replace( '~\\\\+/~', '/', $url ), $op['forms'] ) ? 1 : 0;
-					}
-				}
 			}
 		}
 		if ( $queue ) {
 			self::$fields_checked = false;
 		}
 		return $count;
+	}
+
+	/**
+	 * Take out the JSON strings that hold JSON themselves, which is how
+	 * Breakdance keeps a page. Not with one pattern: PCRE gives up on a string
+	 * of several MB.
+	 *
+	 * @param string $json JSON text.
+	 * @return array { the text without them, what they held (decoded once) }
+	 */
+	private static function json_in_json( $json ) {
+		$out   = '';
+		$inner = array();
+		$done  = 0;
+		$pos   = 0;
+		$size  = strlen( $json );
+		while ( preg_match( '/"\[?\{\\\\"/', $json, $m, PREG_OFFSET_CAPTURE, $pos ) ) {
+			$start = $m[0][1] + 1;
+			$pos   = $start;
+			while ( $pos < $size && '"' !== $json[ $pos ] ) {
+				$pos += '\\' === $json[ $pos ] ? 2 : strcspn( $json, '"\\', $pos );
+			}
+			$text = $pos < $size ? json_decode( substr( $json, $start - 1, $pos - $start + 2 ) ) : null;
+			if ( is_string( $text ) ) {
+				$inner[] = $text;
+				$out    .= substr( $json, $done, $start - $done );
+				$done    = $pos;
+			}
+			if ( $pos >= $size ) {
+				break;
+			}
+		}
+		return array( $out . substr( $json, $done ), $inner );
 	}
 
 	/**
@@ -1714,8 +1767,9 @@ class CrawlCove_Url_Replacer {
 		$upper  = self::spell( $needle );
 		$plain  = self::written_out( $upper );
 		$json   = substr( (string) wp_json_encode( $plain, JSON_UNESCAPED_SLASHES ), 1, -1 );
-		// The last two are how WPBakery stores a link.
-		return array_values( array_unique( array( $needle, $upper, strtolower( $upper ), $plain, $json, rawurlencode( $plain ), rawurlencode( $upper ) ) ) );
+		// The last ones are how WPBakery stores a link, and a link in a group.
+		$once = rawurlencode( $plain );
+		return array_values( array_unique( array( $needle, $upper, strtolower( $upper ), $plain, $json, $once, rawurlencode( $upper ), rawurlencode( $once ) ) ) );
 	}
 
 	/**
@@ -2014,7 +2068,7 @@ class CrawlCove_Url_Replacer {
 	private static function reverse( array $op, $rules = self::RULES ) {
 		return array(
 			'rules'     => $rules,
-			'forms'     => self::forms( $op['to'], $rules ),
+			'forms'     => self::forms( $op['to'], false ),
 			'from'      => $op['to'],
 			'to'        => $op['from'],
 			'unlink'    => false,

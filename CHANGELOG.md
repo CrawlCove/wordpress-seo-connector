@@ -2,6 +2,10 @@
 
 ## 1.0.9 (2027-01-01)
 
+- **Links are found on pages with a long text.** On an Elementor page, or in a
+  block's settings, one text of more than about 10 KB hid the links stored as
+  settings, such as a button's. `/replace-urls` then said "not found", or changed the
+  other links and reported the page as done while the button kept the old address.
 - **Links written as `http://` are changed on an `https://` site.** A site that
   moved to https often still has its own old `http://` links in its pages.
   `/replace-urls` and `/image-alt` answered "not found" for them. Same host only,
@@ -10,7 +14,7 @@
 - **Shortcodes that keep the old link are named.** When a shortcode holds the
   address in a form the plugin does not know, the reply's `left` list has it with the
   reason `not_supported` and the shortcode's name. Before, nothing was said.
-  Links in Breakdance's page data are named the same way.
+  Links and images in Breakdance's page data are named the same way.
 
 ## 1.0.8 (2026-12-31)
 

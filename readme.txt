@@ -109,7 +109,8 @@ Deleting the plugin (Plugins → Delete) removes everything it stored, including
 == Changelog ==
 
 = 1.0.9 =
-* Fix: old http:// links on an https site and links in Enfold buttons are changed, with undo.
+* Fix: button links on Elementor pages with a long text are changed.
+* Fix: so are old http:// links on an https site and links in Enfold buttons.
 * Fix: the app is told about shortcodes and Breakdance pages that keep a link.
 
 = 1.0.8 =
@@ -125,7 +126,6 @@ Deleting the plugin (Plugins → Delete) removes everything it stored, including
 = 1.0.6 =
 * Feature: a link fix for the whole site also reaches footers, widgets, synced patterns and category descriptions.
 * Fix: changes made at the same moment are all kept, each with its own undo.
-* Fix: sites on an accented domain (müller.de) can connect.
 
 = 1.0.0 to 1.0.5 =
 * Fix: a change is only made when it can be undone.

@@ -384,7 +384,7 @@ elsewhere, or unlink it) or a nofollowed internal link. Request:
   `from` back, so it gets the same rules). `from` also matches its
   root-relative form (`/old/`) when it is on this site, except the bare
   homepage `/`, and (since 1.0.9) the same address on the other scheme
-  (`http://` for an `https://` `from`, and the reverse), unless it has a port. Accented and non-Latin characters match in any spelling
+  (`http://` for an `https://` `from`, and the reverse), unless it or the site has a port. Accented and non-Latin characters match in any spelling
   (`/k%C3%B6ln/`, `/k%c3%b6ln/`, `/köln/`); encoded ASCII such as `%2F` is
   compared as it is. Attributes are read in order the way a browser does, so
   `href=` inside another attribute's value is never taken for a link. Only exact
@@ -456,8 +456,9 @@ no longer shows. Since 1.0.9 `not_supported` can also have the `where` of the te
 itself (`content`, `elementor`, `widget` and so on): a shortcode there holds the URL
 among other things, in a form this plugin does not know, such as
 `link='custom;https://example.com/old/;_blank'`. `names` then has the shortcodes' names.
-For `unlink` these count as `cannot_unlink`. Breakdance's data (`_breakdance_data`) is
-named as a field since 1.0.9 too. `fields_checked` (since 1.0.8) is `false` when that search was cut short:
+For `unlink` these count as `cannot_unlink`. A longer address that goes on after a comma or
+semicolon can be named by mistake. Breakdance's data (`_breakdance_data`) is named as a
+field since 1.0.9 too. `fields_checked` (since 1.0.8) is `false` when that search was cut short:
 a request spends about 10 seconds on it, as each site-wide change reads the whole
 `postmeta` table, and a change reads at most 500 fields. A `nofollow` that a page
 builder keeps as a setting of its own is not reported for `rel_strip`.

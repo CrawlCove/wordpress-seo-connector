@@ -114,6 +114,7 @@ P3="$("${WP[@]}" post create --post_type=page --post_title="Elementor page" --po
   array( 'id' => 'b2c3d4e', 'elType' => 'column', 'settings' => array( '_column_size' => 100 ), 'isInner' => false, 'elements' => array(
     array( 'id' => 'c3d4e5f', 'elType' => 'widget', 'widgetType' => 'button', 'settings' => array( 'text' => 'Elementor button', 'link' => array( 'url' => '$OLD', 'is_external' => '', 'nofollow' => '', 'custom_attributes' => '' ) ), 'elements' => array() ),
     array( 'id' => 'd4e5f6a', 'elType' => 'widget', 'widgetType' => 'text-editor', 'settings' => array( 'editor' => '<p><a href=\"$OLD\">elementor inline</a></p>' ), 'elements' => array() ),
+    array( 'id' => 'e5f6a7b', 'elType' => 'widget', 'widgetType' => 'text-editor', 'settings' => array( 'editor' => '<p>' . str_repeat( 'A long text. ', 2500 ) . '</p>' ), 'elements' => array() ), // Until 1.0.9 a text over 10 KB hid every link around it.
   ) ),
 ) ) );
 update_post_meta( $P3, '_elementor_edit_mode', 'builder' );

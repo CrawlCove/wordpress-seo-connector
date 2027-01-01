@@ -266,6 +266,25 @@ page "$EDITOR" false "$(id quiet)" "$TO"
 check "unknown form alone: nothing changed, and the reply says where it is" 200 "$RESP_HTTP" "[.[0].changed, ($LEFT)]" '[false,["content=1 not_supported x_button"]]' "$RESP_BODY"
 put "$(id quiet)" x
 
+echo "-- Breakdance: the page is JSON inside a JSON string --"
+cat > "$SITE/breakdance.php" <<'PHP'
+<?php
+// As Breakdance 3.0.7 saves it (set_meta() in plugin/data/api/meta.php).
+list( $id, $old, $img ) = $args;
+$tree = wp_json_encode( array( 'root' => array( 'children' => array(
+	array( 'data' => array( 'properties' => array( 'link' => array( 'type' => 'url', 'url' => $old ) ) ) ),
+	array( 'data' => array( 'properties' => array( 'text' => "<p><img src=\"$img\" alt=\"\">See <a href=\"$old\">old</a> or $old</p>" ) ) ),
+) ) ), JSON_UNESCAPED_SLASHES );
+update_post_meta( $id, '_breakdance_data', wp_slash( wp_json_encode( array( 'tree_json_string' => $tree ) ) ) );
+PHP
+"${WP[@]}" eval-file "$SITE/breakdance.php" "$(id quiet)" "$OLD" "$URL/wp-content/uploads/cat.png"
+page "$EDITOR" true "$(id quiet)" "$TO"
+check "Breakdance: its two links are named" 200 "$RESP_HTTP" "$LEFT" '["field=2 not_supported _breakdance_data"]' "$RESP_BODY"
+IMG="$URL/wp-content/uploads/cat.png"
+alt true "$(id quiet)"
+check "Breakdance: an image only it holds is refused with the field's name" 200 "$RESP_HTTP" '.[0] | [.error, (.message | contains("_breakdance_data"))]' '["ccc_image_not_editable",true]' "$RESP_BODY"
+"${WP[@]}" post meta delete "$(id quiet)" _breakdance_data --quiet
+
 echo "-- the site's own address written as http:// --"
 # Only without a port, so the site address is filtered for these calls.
 cat > "$SITE/scheme.php" <<'PHP'

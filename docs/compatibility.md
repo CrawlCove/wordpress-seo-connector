@@ -32,9 +32,9 @@ refused with a reason. The Tools page says the same.
 | Polylang (Rank Math, Yoast homepage) | 3.9.3 | `polylang-checks.sh`, `polylang-yoast-home-checks.sh` | 41 | pass |
 | TranslatePress | 3.4.5 | `translatepress-checks.sh` | 9 | pass |
 | Elementor layouts (links, alt text) | 4.4.6 | `replace-urls-checks.sh`, `image-alt-checks.sh` | 146 | pass |
-| ACF fields and Beaver Builder layouts (links and images there are reported, not changed) | 6.8.13.1, 2.12.0.2 | `custom-fields-checks.sh` | 37 | pass |
-| Breakdance pages (links there are reported, not changed) | 3.0.7 | by hand, 1 Jan 2027; its format is pinned in `UrlReplacerTest` | | pass |
-| Divi 4 buttons, WPBakery links and Enfold buttons (stand-ins that read their links the same way; all are commercial) | | `custom-fields-checks.sh` | in the 37 above | pass |
+| ACF fields and Beaver Builder layouts (links and images there are reported, not changed) | 6.8.13.1, 2.12.0.2 | `custom-fields-checks.sh` | 39 | pass |
+| Breakdance pages (links there are reported, not changed) | 3.0.7 | by hand on 1 Jan 2027; its saved format is pinned in `custom-fields-checks.sh` | in the 39 above | pass |
+| Divi 4 buttons, WPBakery links and Enfold buttons (stand-ins that read their links the same way; all are commercial) | | `custom-fields-checks.sh` | in the 39 above | pass |
 | WP Super Cache purge, and one call per page to nine others (stand-ins) | 3.1.7 | `caching-checks.sh` | 39 | pass |
 | Breeze, Cache Enabler, WP-Optimize, Nginx Helper, Hummingbird, SiteGround, Kinsta: the real plugin is asked to purge the page | current, 30 Dec 2026 | by hand | 7 | pass |
 | Upgrade from 1.0.0 (`ccc_` to `crawlcove_` options) | | `migrate-checks.sh` | 15 | pass |
