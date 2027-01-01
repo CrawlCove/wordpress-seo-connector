@@ -21,7 +21,7 @@ mt_srand( $seed );
 
 $old  = 'https://example.com/old/';
 $tos  = array( 'https://example.com/new/', 'https://new.example.org/old/', 'https://example.com/n?a=1&b=2', 'https://example.com/new', 'https://example.com/%D1%91lka/' );
-$bits = array( "[b url=\"$old\"]", "[b url='$old' x=1]", "[b x=2 url=$old size=2]", "[b url=$old]", "[et_pb_button button_url=\"$old\" t=\"a b\"]", '[v link="url:' . rawurlencode( $old ) . '|title:x"]', "<a href=\"$old\">", "<a href='$old' rel=nofollow>", "<img src=\"$old\">", '</a>', '[', ']', '[[', ']]', '"', "'", '<', '>', ' ', "\n", '[/b]', 'text', '<script>', '</script>', '<style>', '/style', "url($old)", 'x="', '=', $old, "url=$old", '\\', '/', '|', 'é', '<div data-x="', '<!-- wp:p {"u":"' . $old . '"} -->', '&amp;' );
+$bits = array( "[b url=\"$old\"]", "[b url='$old' x=1]", "[b x=2 url=$old size=2]", "[b url=$old]", "[et_pb_button button_url=\"$old\" t=\"a b\"]", '[v link="url:' . rawurlencode( $old ) . '|title:x"]', "[av_button link='manually,$old' t='x']", "[av_button link=manually,$old]", "[x l='custom;$old;_blank']", "[x l=\"a|$old\"]", '<a href="http://example.com/old/">', '[b url="http://example.com/old/"]', "<a href=\"$old\">", "<a href='$old' rel=nofollow>", "<img src=\"$old\">", '</a>', '[', ']', '[[', ']]', '"', "'", '<', '>', ' ', "\n", '[/b]', 'text', '<script>', '</script>', '<style>', '/style', "url($old)", 'x="', '=', $old, "url=$old", '\\', '/', '|', 'é', '<div data-x="', '<!-- wp:p {"u":"' . $old . '"} -->', '&amp;' );
 $ops  = array();
 foreach ( $tos as $to ) {
 	$ops[] = array(
@@ -32,7 +32,7 @@ foreach ( $tos as $to ) {
 }
 // Every way the new address may be written, back to the old one, and what a bare value may gain.
 $plain = function ( $text, $to ) use ( $old ) {
-	$ways = array( rawurlencode( $to ) => rawurlencode( $old ), str_replace( '&', '&amp;', $to ) => $old, str_replace( '&', '\\u0026', $to ) => $old, rawurldecode( $to ) => $old, $to => $old );
+	$ways = array( 'http://example.com/old/' => $old, rawurlencode( $to ) => rawurlencode( $old ), str_replace( '&', '&amp;', $to ) => $old, str_replace( '&', '\\u0026', $to ) => $old, rawurldecode( $to ) => $old, $to => $old );
 	foreach ( $ways as $way => $was ) {
 		$text = str_replace( $way, $was, $text );
 	}
@@ -62,6 +62,8 @@ while ( $bad < 5 && microtime( true ) < $until ) {
 			$why = 'more than the address changed';
 		} elseif ( CrawlCove_Url_Replacer::rewrite( $r['text'], $where, $op )['count'] ) {
 			$why = 'a second run still finds the old address';
+		} elseif ( CrawlCove_Url_Replacer::rewrite( $r['text'], $where, $op )['held'] !== $r['held'] ) {
+			$why = 'a second run names other links as left';
 		} elseif ( CrawlCove_Url_Replacer::rewrite( $r['text'], $where, $reverse )['count'] < $r['count'] ) {
 			$why = 'a forced undo misses a link';
 		}

@@ -69,6 +69,10 @@ add_shortcode( 'vc_btn', function ( $a ) {
 	}
 	return '<a class="wpb" href="' . esc_url( $link['url'] ) . '">' . esc_html( $link['title'] ) . '</a>';
 } );
+// Enfold's (commercial too): link='manually,<url>', as its documentation shows it.
+add_shortcode( 'av_button', function ( $a ) { return '<a class="avia" href="' . esc_url( explode( ',', $a['link'], 2 )[1] ) . '">' . esc_html( $a['label'] ) . '</a>'; } );
+// A builder nobody here has heard of.
+add_shortcode( 'x_button', function ( $a ) { return '<a class="x" href="' . esc_url( explode( ';', $a['go'] )[1] ) . '">x</a>'; } );
 add_filter( 'the_content', function ( $html ) {
 	$b = function_exists( 'get_field' ) ? get_field( 'hero_button' ) : null;
 	return $html . ( $b ? '<a class="hero" href="' . esc_url( $b['url'] ) . '">' . esc_html( $b['title'] ) . '</a>' . get_field( 'hero_text' ) : '' );
@@ -237,6 +241,47 @@ same "the page links to the new address twice" "0 2" "$(old_links "$URL/?page_id
 req POST /revert "$ADMIN" "{\"change_id\":$S1}"
 check "undo: ok" 200 "$RESP_HTTP" '.ok' 'true' "$RESP_BODY"
 same "undo: every byte is back" "$CONTENT" "$("${WP[@]}" post get "$(id quiet)" --field=post_content)"
+
+echo "-- Enfold's links, and a form this plugin does not know --"
+put() { "${WP[@]}" eval-file "$SITE/put.php" "$1" "$2"; }
+cat > "$SITE/put.php" <<'PHP'
+<?php
+kses_remove_filters();
+wp_update_post( wp_slash( array( 'ID' => $args[0], 'post_content' => $args[1] ) ) );
+PHP
+CONTENT="<p><a href=\"$OLD\">text</a></p>[av_button label='Enfold' link='manually,$OLD' link_target='' ]"
+put "$(id quiet)" "$CONTENT"
+same "fixture: text link and button go to the old page" 2 "$(old_links "$URL/?page_id=$(id quiet)")"
+page "$EDITOR" false "$(id quiet)" "$TO"
+check "Enfold: text link and button change, nothing is left" 200 "$RESP_HTTP" '.[0] | [.count, .skipped, .left]' '[2,0,[]]' "$RESP_BODY"
+S1="$(echo "$RESP_BODY" | jq -r '.[0].change_id')"
+same "Enfold: visitors get the new address twice" "0 2" "$(old_links "$URL/?page_id=$(id quiet)") $(curl -sL "$URL/?page_id=$(id quiet)" | grep -oF "href=\"$NEW\"" | wc -l)"
+req POST /revert "$EDITOR" "{\"change_id\":$S1}"
+same "Enfold: undo puts every byte back" "200 $CONTENT" "$RESP_HTTP $("${WP[@]}" post get "$(id quiet)" --field=post_content)"
+put "$(id quiet)" "<p><a href=\"$OLD\">text</a></p>[x_button go='custom;$OLD;_blank']"
+page "$EDITOR" false "$(id quiet)" "$TO"
+check "unknown form: the text link changes, the shortcode is named" 200 "$RESP_HTTP" "[.[0].count, ($LEFT)]" '[1,["content=1 not_supported x_button"]]' "$RESP_BODY"
+same "unknown form: the page still has that old link, as the reply says" 1 "$(old_links "$URL/?page_id=$(id quiet)")"
+page "$EDITOR" false "$(id quiet)" "$TO"
+check "unknown form alone: nothing changed, and the reply says where it is" 200 "$RESP_HTTP" "[.[0].changed, ($LEFT)]" '[false,["content=1 not_supported x_button"]]' "$RESP_BODY"
+put "$(id quiet)" x
+
+echo "-- the site's own address written as http:// --"
+# Only without a port, so the site address is filtered for these calls.
+cat > "$SITE/scheme.php" <<'PHP'
+<?php
+add_filter( 'option_home', function () { return 'https://shop.example'; } );
+kses_remove_filters();
+$id   = (int) $args[0];
+$text = '<a href="http://shop.example/old/">a</a><a href="/old/">b</a><a href="http://other.example/old/">c</a><img src="http://shop.example/old/">';
+wp_update_post( wp_slash( array( 'ID' => $id, 'post_content' => $text ) ) );
+$r     = CrawlCove_Url_Replacer::run( array( array( 'post_id' => $id, 'from' => 'https://shop.example/old/', 'to' => 'https://shop.example/new/', 'scope' => 'site' ) ), false, 'x' )[0];
+$after = get_post( $id )->post_content;
+$back  = CrawlCove_Url_Replacer::revert( CrawlCove_Change_Log::find( $r['change_id'] ), false );
+echo wp_json_encode( array( $r['count'], substr_count( $after, 'https://shop.example/new/' ), substr_count( $after, 'http://other.example/old/' ), true === $back && get_post( $id )->post_content === $text ) );
+PHP
+same "three copies change, another site's stays, undo is exact" '[3,3,1,true]' "$("${WP[@]}" --user=admin eval-file "$SITE/scheme.php" "$(id quiet)")"
+put "$(id quiet)" x
 
 echo "-- limits --"
 "${WP[@]}" eval "for ( \$i = 0; \$i < 510; \$i++ ) { add_post_meta( $(id quiet), 'many', '$OLD' ); } delete_post_meta( $(id quiet), 'note' ); delete_post_meta( $(id quiet), 'near' );"

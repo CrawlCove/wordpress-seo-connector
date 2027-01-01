@@ -29,6 +29,14 @@ class CrawlCove_Url_Replacer {
 	const MAX_URL_LEN = 2048;
 
 	/**
+	 * Which links a change finds, kept in its log entry: an undo of an edited
+	 * page must not touch a link the change itself could not see. 0: before
+	 * 1.0.8. 1: shortcodes too. 2 (1.0.9): also the site's own address on the
+	 * other scheme, and Enfold's "manually,<url>".
+	 */
+	const RULES = 2;
+
+	/**
 	 * Longest shortcode opening tag to read. Page builders' own are a few KB;
 	 * reading one of several MB takes 100 times its size in memory.
 	 */
@@ -212,14 +220,16 @@ class CrawlCove_Url_Replacer {
 	/**
 	 * The exact strings that count as "a link to $from": the URL itself and,
 	 * when it is on this site, its root-relative form ("/old-page/"), which
-	 * hand-written HTML and menus often use.
+	 * hand-written HTML and menus often use, and the same address on the other
+	 * scheme, which a site that moved to https still holds.
 	 *
 	 * Given as spell() writes them; test a stored URL with is_form().
 	 *
-	 * @param string $from Absolute URL.
+	 * @param string $from  Absolute URL.
+	 * @param int    $rules As RULES.
 	 * @return string[]
 	 */
-	public static function forms( $from ) {
+	public static function forms( $from, $rules = self::RULES ) {
 		$host      = self::ascii_host( (string) wp_parse_url( $from, PHP_URL_HOST ) );
 		$from      = self::spell( $from );
 		$forms     = array( $from );
@@ -233,6 +243,9 @@ class CrawlCove_Url_Replacer {
 			// port; a bare "/" would match any JSON value that is just a slash.
 			if ( '/' !== $relative && ( null === wp_parse_url( $from, PHP_URL_PORT ) || wp_parse_url( $from, PHP_URL_PORT ) === wp_parse_url( home_url(), PHP_URL_PORT ) ) ) {
 				$forms[] = $relative;
+			}
+			if ( $rules >= 2 && null === wp_parse_url( $from, PHP_URL_PORT ) ) {
+				$forms[] = 0 === stripos( $from, 'https:' ) ? 'http' . substr( $from, 5 ) : 'https' . substr( $from, 4 );
 			}
 		}
 		return $forms;
@@ -354,19 +367,20 @@ class CrawlCove_Url_Replacer {
 	 *
 	 * @param string $text  Stored value.
 	 * @param string $where 'menu' (the whole value is one URL), 'elementor' (_elementor_data JSON), or any other location, which holds HTML.
-	 * @param array  $op    Validated item: forms, to, unlink, rel_strip.
-	 * @return array { text, count, skipped, splices: list of [ offset in new text, inserted length, original text ] }
+	 * @param array  $op    Validated item: forms, to, unlink, rel_strip, and rules when it undoes an older change.
+	 * @return array { text, count, skipped, splices: list of [ offset in new text, inserted length, original text ], held: links that stay, per shortcode }
 	 */
 	public static function rewrite( $text, $where, array $op ) {
 		$text  = (string) $text;
 		$edits = array(); // [ offset, length, replacement ] on the original text.
 		$skip  = 0;
+		$held  = array();
 
 		if ( 'menu' === $where ) {
 			if ( ! $op['unlink'] && self::is_form( $text, $op['forms'] ) && ! self::keeps( $text, $op ) ) {
 				$edits[] = array( 0, strlen( $text ), $op['to'], 1 );
 			}
-			return self::splice( $text, $edits, $skip );
+			return self::splice( $text, $edits, $skip ) + array( 'held' => $held );
 		}
 
 		$json = ( 'elementor' === $where );
@@ -376,9 +390,8 @@ class CrawlCove_Url_Replacer {
 			if ( $json ) {
 				self::rewrite_json_strings( $text, 0, strlen( $text ), false, $op, $edits );
 			}
-			// A change logged before 1.0.8 did not touch shortcodes, so its undo must not.
-			if ( ! isset( $op['shortcodes'] ) || $op['shortcodes'] ) {
-				self::rewrite_shortcodes( $text, $json, $op, $edits, $skip );
+			if ( ! isset( $op['rules'] ) || $op['rules'] >= 1 ) {
+				self::rewrite_shortcodes( $text, $json, $op, $edits, $skip, $held );
 			}
 			if ( ! $json && preg_match_all( '/<!--\s+\/?wp:[^\s]+\s+(\{.*?\})\s+\/?-->/s', $text, $m, PREG_OFFSET_CAPTURE ) ) {
 				// Gutenberg block attributes live in the comment delimiters.
@@ -387,12 +400,13 @@ class CrawlCove_Url_Replacer {
 				}
 			}
 		}
-		return self::splice( $text, $edits, $skip );
+		return self::splice( $text, $edits, $skip ) + array( 'held' => $held );
 	}
 
 	/**
 	 * Rewrite shortcode attributes whose whole value is the URL (a Divi
-	 * button's button_url) or WPBakery's link value, "url:<encoded>|title:...".
+	 * button's button_url), WPBakery's link value, "url:<encoded>|title:...",
+	 * or Enfold's, "manually,<url>".
 	 * The shortcode need not be registered: Divi registers its own only when
 	 * it shows a page.
 	 *
@@ -401,8 +415,9 @@ class CrawlCove_Url_Replacer {
 	 * @param array  $op    Validated item.
 	 * @param array  $edits Edits collected so far (by reference).
 	 * @param int    $skip  Matches deliberately left alone (by reference).
+	 * @param array  $held  Links in a form that is not known here, so they stay: shortcode name => count (by reference).
 	 */
-	private static function rewrite_shortcodes( $text, $json, array $op, array &$edits, &$skip ) {
+	private static function rewrite_shortcodes( $text, $json, array $op, array &$edits, &$skip, array &$held ) {
 		// "[[x]]" is shown as text. In JSON a bare '"' ends the string, so no shortcode reaches past one.
 		$scan = $json ? '/(?<!\[)\[([a-zA-Z][\w-]*)(\s(?>[^\[\]"\\\\]+|\\\\.)*+)\]/' : '/(?<!\[)\[([a-zA-Z][\w-]*)(\s[^\[\]]*)\]/';
 		if ( ! preg_match_all( $scan, $text, $tags, PREG_OFFSET_CAPTURE ) ) {
@@ -415,8 +430,15 @@ class CrawlCove_Url_Replacer {
 		$code   = self::code_spans( $text );
 		$taken  = $edits;
 		$done   = 0;
+		$next   = 0;
 		sort( $taken );
-		$next = 0;
+		// Whether an earlier pass changed what is at an offset. Asked in order.
+		$covered = function ( $at ) use ( $taken, &$done ) {
+			while ( isset( $taken[ $done ] ) && $taken[ $done ][0] + $taken[ $done ][1] <= $at ) {
+				++$done;
+			}
+			return isset( $taken[ $done ] ) && $taken[ $done ][0] <= $at;
+		};
 		foreach ( $tags[2] as $n => $tag ) {
 			while ( isset( $code[ $next ] ) && $code[ $next ][1] <= $tag[1] ) {
 				++$next;
@@ -437,19 +459,28 @@ class CrawlCove_Url_Replacer {
 				if ( $encode ) {
 					$at += $m[1][1];
 					$old = $m[1][0];
+				} elseif ( 0 === strpos( $old, 'manually,' ) && ( ! isset( $op['rules'] ) || $op['rules'] >= 2 ) ) {
+					$at += 9;
+					$old = (string) substr( $old, 9 );
 				}
 				$url  = $encode ? rawurldecode( $old ) : self::decode_attr( $old, $json );
 				$last = $bare && ! $encode && $at + strlen( $old ) === $tag[1] + strlen( $tag[0] );
 				if ( $last && '/' === substr( $url, -1 ) && ! self::is_form( $url, $op['forms'] ) ) {
 					$url = substr( $url, 0, -1 ); // That "/" closes the shortcode.
 				}
-				if ( ! self::is_form( $url, $op['forms'] ) || self::keeps( $url, $op ) ) {
+				if ( ! self::is_form( $url, $op['forms'] ) ) {
+					foreach ( self::addresses_in( $old, $op ) as $inside ) {
+						if ( ! $covered( $at + $inside ) ) {
+							$name          = $tags[1][ $n ][0];
+							$held[ $name ] = ( isset( $held[ $name ] ) ? $held[ $name ] : 0 ) + 1;
+						}
+					}
 					continue;
 				}
-				while ( isset( $taken[ $done ] ) && $taken[ $done ][0] + $taken[ $done ][1] <= $at ) {
-					++$done;
+				if ( self::keeps( $url, $op ) ) {
+					continue;
 				}
-				if ( isset( $taken[ $done ] ) && $taken[ $done ][0] <= $at ) {
+				if ( $covered( $at ) ) {
 					continue; // A link in brackets, not a shortcode: changed with its tag.
 				}
 				$divi = 'et_pb_' === substr( $tags[1][ $n ][0], 0, 6 );
@@ -469,6 +500,31 @@ class CrawlCove_Url_Replacer {
 				$edits[] = array( $at, strlen( $old ), $new, 1 );
 			}
 		}
+	}
+
+	/**
+	 * Where a shortcode value holds the URL among other things, as in
+	 * "custom;<url>;_blank" or JSON. Not where it is words on the page (a
+	 * space or a tag next to it) or a piece of a longer address.
+	 *
+	 * @param string $value Attribute value, as stored.
+	 * @param array  $op    Validated item.
+	 * @return int[] Offsets in $value.
+	 */
+	private static function addresses_in( $value, array $op ) {
+		$out = array();
+		if ( false === stripos( $value, 'http' ) ) {
+			return $out;
+		}
+		$address = '~(?<![\s>])https?(?::(?:\\\\*/){2}|%3A%2F%2F)(?:&(?:amp|\#0?38);|\\\\+/|(?!&(?:quot|\#0?3[49]);|%22|%7C)[^\s"\'<>|\\\\;,)}\]])++(?![\s<])~i';
+		preg_match_all( $address, $value, $m, PREG_OFFSET_CAPTURE );
+		foreach ( $m[0] as $a ) {
+			$url = preg_match( '/^https?%/i', $a[0] ) ? rawurldecode( $a[0] ) : self::decode_attr( preg_replace( '~\\\\+/~', '/', $a[0] ), false );
+			if ( self::is_form( $url, $op['forms'] ) && ! self::keeps( $url, $op ) ) {
+				$out[] = $a[1];
+			}
+		}
+		return $out;
 	}
 
 	/**
@@ -973,6 +1029,9 @@ class CrawlCove_Url_Replacer {
 					$still  = self::found( $r['text'], $t, $op ) - $r['skipped'];
 					$left[] = array( $t['where'], $still, 'cannot_unlink' );
 				}
+				foreach ( $r['held'] as $shortcode => $n ) {
+					$left[] = array( $t['where'], $n, 'not_supported', $shortcode );
+				}
 				if ( ! $r['count'] ) {
 					continue;
 				}
@@ -1037,17 +1096,17 @@ class CrawlCove_Url_Replacer {
 				// Logged before anything is written: no undo record, no change.
 				$entry = CrawlCove_Change_Log::record_entry(
 					array(
-						'kind'       => 'replace_urls',
-						'post_id'    => $op['post_id'],
-						'field'      => 'links',
-						'from'       => $op['from'],
-						'to'         => $op['to'],
-						'scope'      => $op['scope'],
-						'unlink'     => $op['unlink'],
-						'rel_strip'  => $op['rel_strip'],
-						'targets'    => $stored,
+						'kind'      => 'replace_urls',
+						'post_id'   => $op['post_id'],
+						'field'     => 'links',
+						'from'      => $op['from'],
+						'to'        => $op['to'],
+						'scope'     => $op['scope'],
+						'unlink'    => $op['unlink'],
+						'rel_strip' => $op['rel_strip'],
+						'targets'   => $stored,
 
-						'shortcodes' => true, // Links in them are changed, since 1.0.8.
+						'rules'     => self::RULES,
 					),
 					$source
 				);
@@ -1156,7 +1215,7 @@ class CrawlCove_Url_Replacer {
 			$op['to']     = 'about:blank'; // Never written; only matches are counted.
 		}
 		$r = self::rewrite( $value, self::format( $target ), $op );
-		return $r['count'] + $r['skipped'];
+		return $r['count'] + $r['skipped'] + array_sum( $r['held'] );
 	}
 
 	/**
@@ -1433,6 +1492,12 @@ class CrawlCove_Url_Replacer {
 				$plain  = false === strpos( $item, '<' ) && ! preg_match( '/\[[a-zA-Z][\w-]*\s/', $item ) && false === stripos( $item, 'url(' );
 				$where  = $plain ? 'menu' : 'field';
 				$count += self::found( $item, array( 'where' => $json ? 'elementor' : $where ), $op );
+				// Breakdance keeps its page as JSON inside a JSON string.
+				if ( $json && preg_match_all( '~(?:\\\\+"\s*:\s*\\\\+|=\s*\\\\{2,})"(https?:(?:\\\\+/|[^"\\\\\s])+)\\\\+"~i', $item, $m ) ) {
+					foreach ( $m[1] as $url ) {
+						$count += self::is_form( preg_replace( '~\\\\+/~', '/', $url ), $op['forms'] ) ? 1 : 0;
+					}
+				}
 			}
 		}
 		if ( $queue ) {
@@ -1930,11 +1995,9 @@ class CrawlCove_Url_Replacer {
 		if ( ! empty( $t['to_before'] ) ) {
 			return null;
 		}
-		$op   = array(
-			'from' => $entry['from'],
-			'to'   => $entry['to'],
-		);
-		$back = self::rewrite( $value, self::format( $t ), self::reverse( $op ) + array( 'shortcodes' => ! empty( $entry['shortcodes'] ) ) );
+		// Version 1.0.8 wrote shortcodes: true, older ones nothing.
+		$rules = isset( $entry['rules'] ) ? (int) $entry['rules'] : (int) ! empty( $entry['shortcodes'] );
+		$back  = self::rewrite( $value, self::format( $t ), self::reverse( $entry, $rules ) );
 		if ( $back['skipped'] ) {
 			return null;
 		}
@@ -1944,12 +2007,14 @@ class CrawlCove_Url_Replacer {
 	/**
 	 * The op that turns a change's new URL back into its old one.
 	 *
-	 * @param array $op Has from and to.
+	 * @param array $op    Has from and to.
+	 * @param int   $rules As RULES.
 	 * @return array Op for rewrite().
 	 */
-	private static function reverse( array $op ) {
+	private static function reverse( array $op, $rules = self::RULES ) {
 		return array(
-			'forms'     => self::forms( $op['to'] ),
+			'rules'     => $rules,
+			'forms'     => self::forms( $op['to'], $rules ),
 			'from'      => $op['to'],
 			'to'        => $op['from'],
 			'unlink'    => false,
