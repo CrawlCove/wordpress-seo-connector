@@ -78,7 +78,8 @@ class CrawlCove_Head {
 	/**
 	 * Set the title and description in a page's head.
 	 *
-	 * The first tag of each kind gets the value, further ones are removed, and a missing tag is added before </head>. Comments, scripts,
+	 * The first tag of each kind gets the value, further ones are removed, and a missing tag is added before </head> (or <body>, as
+	 * HTML lets a theme leave out </head>). Comments, scripts,
 	 * styles, templates and inline SVG (which has its own <title>) are skipped.
 	 *
 	 * @param string $html        The page, or its first part.
@@ -93,7 +94,7 @@ class CrawlCove_Head {
 		);
 		// Opening tags only; a closing tag is found with stripos(), because PCRE
 		// gives up on an inline script of a megabyte.
-		$tag_re = '~<!--|<(script|style|noscript|template|svg|title)\b[^>]*+>|<(meta)\b(?:[^>"\']++|"[^"]*+"|\'[^\']*+\')*+>|</(head)\s*>~i';
+		$tag_re = '~<!--|<(script|style|noscript|template|svg|title)\b[^>]*+>|<(meta)\b(?:[^>"\']++|"[^"]*+"|\'[^\']*+\')*+>|</(head)\s*>|<(body)\b~i';
 		$out    = '';
 		$from   = 0;
 		$next   = 0;
@@ -106,7 +107,7 @@ class CrawlCove_Head {
 
 			$next = $at + strlen( $text );
 			$name = strtolower( (string) end( $match )[0] );
-			if ( 'head' === $name ) {
+			if ( 'head' === $name || 'body' === $name ) {
 				$add = '';
 				foreach ( $tags as $kind => $tag ) {
 					$add .= $seen[ $kind ] || '' === $tag ? '' : $tag . "\n";

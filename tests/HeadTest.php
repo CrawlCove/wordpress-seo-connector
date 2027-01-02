@@ -56,6 +56,10 @@ class HeadTest extends TestCase {
 		$this->assertSame( str_replace( 'content="Old">', 'content="N" />', $html ), CrawlCove_Head::rewrite( $html, '', 'N' ) );
 	}
 
+	public function test_a_theme_that_never_closes_its_head() {
+		$this->assertSame( '<head>' . self::T . self::D . "\n<body class=\"a\"><header></header>", $this->both( '<head><title>Old</title><body class="a"><header></header>' ) );
+	}
+
 	public function test_no_complete_head_means_no_change() {
 		$this->assertNull( $this->both( '{"a":"<title>x</title>"}' ) );
 		$this->assertNull( $this->both( '<html><head><title>Old</title>' ) );

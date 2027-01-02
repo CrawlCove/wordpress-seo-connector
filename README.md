@@ -338,7 +338,7 @@ The values live in `_crawlcove_title` and `_crawlcove_description` (post and ter
 meta) and, for a latest-posts homepage, the options `crawlcove_home_title` and
 `crawlcove_home_description`. Only a page with a stored value is touched: its HTML
 is buffered, the first `<title>` and meta description in the head are replaced, further ones
-are removed, and a missing one is added before `</head>`. Feeds, embeds, searches and page 2
+are removed, and a missing one is added before `</head>` (or `<body>`, for a theme that leaves `</head>` out). Feeds, embeds, searches and page 2
 onwards stay as they are. With Polylang, the homepage value is for the default language only.
 
 The values are served while the connector is active and no SEO plugin is. They are not copied
