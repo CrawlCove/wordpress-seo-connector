@@ -166,6 +166,7 @@ function metadata_exists( $type, $post_id, $key ) {
 	return isset( $GLOBALS['cc_meta'][ $post_id ] ) && array_key_exists( $key, $GLOBALS['cc_meta'][ $post_id ] );
 }
 function wp_slash( $value ) { return addslashes( $value ); }
+function esc_html( $text ) { return htmlspecialchars( (string) $text, ENT_QUOTES, 'UTF-8', false ); }
 function esc_attr( $text ) { return htmlspecialchars( (string) $text, ENT_QUOTES ); }
 /** Stub: url => attachment id, from $GLOBALS['cc_attachments']. */
 function attachment_url_to_postid( $url ) {
@@ -658,6 +659,7 @@ class PLL_MO {
 
 require __DIR__ . '/../includes/class-ccc-app-passwords.php';
 require __DIR__ . '/../includes/class-ccc-adapter.php';
+require __DIR__ . '/../includes/class-ccc-head.php';
 require __DIR__ . '/../includes/class-ccc-change-log.php';
 require __DIR__ . '/../includes/class-ccc-connection.php';
 require __DIR__ . '/../includes/class-ccc-page-cache.php';

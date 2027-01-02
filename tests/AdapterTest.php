@@ -12,8 +12,40 @@ class AdapterTest extends TestCase {
 
 	#[RunInSeparateProcess]
 	#[PreserveGlobalState( false )]
-	public function test_detect_returns_null_without_seo_plugin() {
+	public function test_detect_falls_back_to_builtin_without_seo_plugin() {
+		$this->assertSame( 'builtin', CrawlCove_Adapter::detect()->id );
+	}
+
+	#[RunInSeparateProcess]
+	#[PreserveGlobalState( false )]
+	public function test_detect_stays_away_from_an_unsupported_seo_plugin() {
+		define( 'SLIM_SEO_VER', '4.11.8' );
 		$this->assertNull( CrawlCove_Adapter::detect() );
+		$this->assertSame( 'Slim SEO', CrawlCove_Adapter::unsupported_plugin() );
+		$this->assertStringContainsString( 'Slim SEO', CrawlCove_Change_Log::no_seo_plugin()->get_error_message() );
+	}
+
+	public function test_builtin_stores_title_and_description_for_post_term_and_home() {
+		$a = new CrawlCove_Adapter( 'builtin', '_crawlcove_title', '_crawlcove_description' );
+		foreach ( array( 5, -7, 0 ) as $target ) {
+			foreach ( array( 'title', 'description' ) as $field ) {
+				$a->set_value( $target, $field, 'It\'s "x" \\ 50%' );
+				$this->assertSame( 'It\'s "x" \\ 50%', $a->get_value( $target, $field ) );
+				$a->set_value( $target, $field, '' );
+				$this->assertSame( '', $a->get_value( $target, $field ) );
+			}
+		}
+		$this->assertArrayNotHasKey( 'crawlcove_home_title', $GLOBALS['cc_options'] );
+	}
+
+	public function test_builtin_refuses_fields_it_has_no_place_for() {
+		cc_add_post( 5, 'https://example.test/a/' );
+		$a   = new CrawlCove_Adapter( 'builtin', '_crawlcove_title', '_crawlcove_description' );
+		$out = CrawlCove_Service::apply( array( array( 'post_id' => 5, 'title' => 'New', 'canonical' => 'https://example.test/b/' ) ), false, $a, 'x' );
+		$this->assertTrue( $out[0]['applied']['title']['changed'] );
+		$this->assertSame( 'ccc_no_seo_plugin', $out[0]['applied']['canonical']['error'] );
+		$old = CrawlCove_Change_Log::record( 5, 'canonical', '', 'https://example.test/b/', 'x' );
+		$this->assertSame( 'ccc_no_seo_plugin', CrawlCove_Change_Log::revert( $old['id'], $a, true )->get_error_code() );
 	}
 
 	#[RunInSeparateProcess]

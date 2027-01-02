@@ -35,6 +35,7 @@ class AdminTest extends TestCase {
 		$src = file_get_contents( __DIR__ . '/../admin/class-ccc-admin.php' );
 		$this->assertStringNotContainsString( 'fixes cannot be applied without one', $src );
 		$this->assertStringContainsString( 'link, image alt text and site hardening fixes work without one', $src );
+		$this->assertStringContainsString( 'so keep it active', $src );
 	}
 
 	public function test_unknown_key_is_shown_as_stored() {

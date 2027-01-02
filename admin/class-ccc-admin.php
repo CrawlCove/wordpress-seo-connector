@@ -413,7 +413,10 @@ class CrawlCove_Admin {
 					<tr>
 						<td><?php esc_html_e( 'SEO plugin detected', 'crawl-cove-connector' ); ?></td>
 						<td>
-							<?php if ( $adapter ) : ?>
+							<?php if ( $adapter && 'builtin' === $adapter->id ) : ?>
+								<strong><?php esc_html_e( 'None', 'crawl-cove-connector' ); ?></strong>
+								<?php esc_html_e( '(this plugin adds the titles and descriptions you push to your pages itself, so keep it active; canonical, index and social fields need Yoast SEO, Rank Math, SEOPress or AIOSEO)', 'crawl-cove-connector' ); ?>
+							<?php elseif ( $adapter ) : ?>
 								<strong><?php echo esc_html( $adapter->label() ); ?></strong>
 								<?php echo esc_html( $adapter->plugin_version ? ' v' . $adapter->plugin_version : '' ); ?>
 								<?php $problem = $adapter->problem(); ?>
@@ -422,8 +425,8 @@ class CrawlCove_Admin {
 									<?php echo esc_html( $problem->get_error_message() ); ?>
 								<?php endif; ?>
 							<?php else : ?>
-								<strong><?php esc_html_e( 'None', 'crawl-cove-connector' ); ?></strong>
-								<?php esc_html_e( '(titles, descriptions, canonical, index and social fields need Yoast SEO, Rank Math, SEOPress or AIOSEO; link, image alt text and site hardening fixes work without one)', 'crawl-cove-connector' ); ?>
+								<strong><?php echo esc_html( CrawlCove_Adapter::unsupported_plugin() ); ?></strong>
+								<?php esc_html_e( '(not supported: titles, descriptions, canonical, index and social fields need Yoast SEO, Rank Math, SEOPress or AIOSEO; link, image alt text and site hardening fixes work without one)', 'crawl-cove-connector' ); ?>
 							<?php endif; ?>
 						</td>
 					</tr>

@@ -411,8 +411,8 @@ class CrawlCove_Change_Log {
 			}
 			return $done;
 		}
-		if ( ! $adapter instanceof CrawlCove_Adapter ) {
-			return new WP_Error( 'ccc_no_seo_plugin', __( 'No supported SEO plugin is active (Yoast SEO, Rank Math, SEOPress or AIOSEO), so there is nothing to write to.', 'crawl-cove-connector' ), array( 'status' => 409 ) );
+		if ( ! $adapter instanceof CrawlCove_Adapter || ! $adapter->supports_field( $entry['field'] ) ) {
+			return self::no_seo_plugin();
 		}
 		// The homepage (post_id 0) always "exists" — it has no post to check.
 		$target_id = (int) $entry['post_id'];
@@ -467,6 +467,24 @@ class CrawlCove_Change_Log {
 		self::mark_reverted( $change_id );
 
 		return true;
+	}
+
+	/**
+	 * Nothing on this site can store the value: another SEO plugin is in
+	 * charge, or a canonical, robots or social value needs one.
+	 *
+	 * @return WP_Error
+	 */
+	public static function no_seo_plugin() {
+		$other = CrawlCove_Adapter::unsupported_plugin();
+		return new WP_Error(
+			'ccc_no_seo_plugin',
+			'' === $other
+				? __( 'This field needs Yoast SEO, Rank Math, SEOPress or AIOSEO, and none of them is active.', 'crawl-cove-connector' )
+				/* translators: %s: name of an SEO plugin, such as "Slim SEO" */
+				: sprintf( __( '%s is active and this plugin cannot write to it. Supported: Yoast SEO, Rank Math, SEOPress and AIOSEO.', 'crawl-cove-connector' ), $other ),
+			array( 'status' => 409 )
+		);
 	}
 
 	/**

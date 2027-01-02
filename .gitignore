@@ -39,3 +39,4 @@ tests/integration/.site-migrate/
 tests/integration/.site-dirupdate/
 tests/integration/.server-migrate.log
 /tests/integration/.opcache.*/
+tests/integration/.site-no-seo-plugin/

@@ -1,8 +1,8 @@
 <?php
 /**
  * Uninstall: remove everything the plugin stored. Applied fixes stay (SEO
- * meta, repointed links, alt text): those are the site owner's reviewed
- * choices, not plugin state. The one file the plugin writes, the
+ * plugin fields, repointed links, alt text): those are the site owner's
+ * reviewed choices, not plugin state. The one file the plugin writes, the
  * uploads_no_index block in uploads/.htaccess, is removed with it, since the
  * setting it belongs to goes too.
  *
@@ -23,6 +23,8 @@ $crawlcove_options = array(
 	'crawlcove_last_connection',
 	'crawlcove_site_settings',
 	'crawlcove_indexnow_key',
+	'crawlcove_home_title',
+	'crawlcove_home_description',
 	'ccc_change_log',
 	'ccc_change_seq',
 	'ccc_last_connection',
@@ -46,6 +48,17 @@ function crawlcove_uninstall_uploads_block() {
 	}
 }
 
+/**
+ * Remove the titles and descriptions this plugin printed itself on a site
+ * without an SEO plugin: nothing shows them once it is gone.
+ */
+function crawlcove_uninstall_head_values() {
+	foreach ( array( '_crawlcove_title', '_crawlcove_description' ) as $key ) {
+		delete_metadata( 'post', 0, $key, '', true );
+		delete_metadata( 'term', 0, $key, '', true );
+	}
+}
+
 if ( is_multisite() ) {
 	$crawlcove_offset = 0;
 	do {
@@ -59,6 +72,7 @@ if ( is_multisite() ) {
 		foreach ( $crawlcove_site_ids as $crawlcove_site_id ) {
 			switch_to_blog( $crawlcove_site_id );
 			crawlcove_uninstall_uploads_block();
+			crawlcove_uninstall_head_values();
 			foreach ( $crawlcove_options as $crawlcove_option ) {
 				delete_option( $crawlcove_option );
 			}
@@ -69,6 +83,7 @@ if ( is_multisite() ) {
 	} while ( $crawlcove_more );
 } else {
 	crawlcove_uninstall_uploads_block();
+	crawlcove_uninstall_head_values();
 	foreach ( $crawlcove_options as $crawlcove_option ) {
 		delete_option( $crawlcove_option );
 	}

@@ -24,6 +24,7 @@ define( 'CRAWLCOVE_PLUGIN_DIR', plugin_dir_path( __FILE__ ) );
 require_once CRAWLCOVE_PLUGIN_DIR . 'includes/class-ccc-migrate.php';
 require_once CRAWLCOVE_PLUGIN_DIR . 'includes/class-ccc-app-passwords.php';
 require_once CRAWLCOVE_PLUGIN_DIR . 'includes/class-ccc-adapter.php';
+require_once CRAWLCOVE_PLUGIN_DIR . 'includes/class-ccc-head.php';
 require_once CRAWLCOVE_PLUGIN_DIR . 'includes/class-ccc-change-log.php';
 require_once CRAWLCOVE_PLUGIN_DIR . 'includes/class-ccc-connection.php';
 require_once CRAWLCOVE_PLUGIN_DIR . 'includes/class-ccc-term-resolver.php';
@@ -44,6 +45,7 @@ add_action( 'plugins_loaded', array( 'CrawlCove_Migrate', 'run' ), 0 );
 add_action( 'rest_api_init', array( 'CrawlCove_Rest', 'register_routes' ) );
 add_action( 'plugins_loaded', array( 'CrawlCove_Site_Settings', 'enforce' ) );
 add_action( 'plugins_loaded', array( 'CrawlCove_IndexNow', 'enforce' ) );
+add_action( 'template_redirect', array( 'CrawlCove_Head', 'start' ), 99 );
 
 // No load_plugin_textdomain() call: since WP 4.6, translations for a
 // wordpress.org-hosted plugin whose Text Domain matches its slug are loaded

@@ -14,7 +14,8 @@ defined( 'ABSPATH' ) || exit;
 class CrawlCove_Adapter {
 
 	/**
-	 * 'yoast', 'rankmath', 'seopress' or 'aioseo'.
+	 * 'yoast', 'rankmath', 'seopress', 'aioseo', or 'builtin' on a site with
+	 * no SEO plugin, where CrawlCove_Head prints the values.
 	 *
 	 * @var string
 	 */
@@ -65,7 +66,10 @@ class CrawlCove_Adapter {
 	 * over SEOPress, which wins over AIOSEO, if more than one is somehow
 	 * active — matching the order the crawler reports.
 	 *
-	 * @return CrawlCove_Adapter|null Null when no supported SEO plugin is active.
+	 * With no SEO plugin at all this plugin stores the title and description
+	 * itself. With one it does not support, it stays out of the way.
+	 *
+	 * @return CrawlCove_Adapter|null Null when an unsupported SEO plugin is active.
 	 */
 	public static function detect() {
 		if ( defined( 'WPSEO_VERSION' ) ) {
@@ -81,7 +85,48 @@ class CrawlCove_Adapter {
 		if ( function_exists( 'aioseo' ) && defined( 'AIOSEO_VERSION' ) ) {
 			return new self( 'aioseo', '_aioseo_title', '_aioseo_description', AIOSEO_VERSION );
 		}
-		return null;
+		if ( '' !== self::unsupported_plugin() ) {
+			return null;
+		}
+		return new self( 'builtin', '_crawlcove_title', '_crawlcove_description' );
+	}
+
+	/**
+	 * Name of an active SEO plugin that has no adapter here. It prints its own
+	 * titles and descriptions, so ours would fight with them. Constants and
+	 * classes read in each plugin's source on 2 Jan 2027.
+	 *
+	 * @return string '' for none.
+	 */
+	public static function unsupported_plugin() {
+		$marks = array(
+			'THE_SEO_FRAMEWORK_VERSION' => 'The SEO Framework',
+			'SITESEO_VERSION'           => 'SiteSEO',
+			'SURERANK_VERSION'          => 'SureRank',
+			'SLIM_SEO_VER'              => 'Slim SEO',
+			'SEO_SIMPLE_PACK'           => 'SEO SIMPLE PACK',
+			'BOLDGRID_SEO_VERSION'      => 'BoldGrid Easy SEO',
+			'SQ_VERSION'                => 'Squirrly SEO',
+			'SMARTCRAWL_VERSION'        => 'SmartCrawl',
+			'SEO_Ultimate'              => 'SEO Ultimate',
+		);
+		foreach ( $marks as $mark => $name ) {
+			if ( defined( $mark ) || class_exists( $mark, false ) ) {
+				return $name;
+			}
+		}
+		return '';
+	}
+
+	/**
+	 * Whether this adapter can store a field. Without an SEO plugin only the
+	 * title and description have a place.
+	 *
+	 * @param string $field Field name.
+	 * @return bool
+	 */
+	public function supports_field( $field ) {
+		return 'builtin' !== $this->id || 'title' === $field || 'description' === $field;
 	}
 
 	/**
@@ -95,6 +140,7 @@ class CrawlCove_Adapter {
 			'rankmath' => 'Rank Math',
 			'seopress' => 'SEOPress',
 			'aioseo'   => 'All in One SEO',
+			'builtin'  => 'Crawl Cove Connector',
 		);
 		return isset( $labels[ $this->id ] ) ? $labels[ $this->id ] : $this->id;
 	}
@@ -512,7 +558,7 @@ class CrawlCove_Adapter {
 	 * @return bool
 	 */
 	public function supports_home() {
-		return in_array( $this->id, array( 'yoast', 'rankmath', 'seopress' ), true );
+		return in_array( $this->id, array( 'yoast', 'rankmath', 'seopress', 'builtin' ), true );
 	}
 
 	/**
@@ -552,7 +598,7 @@ class CrawlCove_Adapter {
 	 * @return bool
 	 */
 	public function supports_term() {
-		return in_array( $this->id, array( 'yoast', 'rankmath', 'seopress' ), true );
+		return in_array( $this->id, array( 'yoast', 'rankmath', 'seopress', 'builtin' ), true );
 	}
 
 	/**
@@ -645,6 +691,9 @@ class CrawlCove_Adapter {
 			$key    = ( 'title' === $field ) ? 'homepage_title' : 'homepage_description';
 			return isset( $titles[ $key ] ) ? (string) $titles[ $key ] : '';
 		}
+		if ( 'builtin' === $this->id ) {
+			return (string) get_option( 'crawlcove_home_' . $field, '' );
+		}
 		if ( 'seopress' === $this->id ) {
 			$titles = (array) get_option( 'seopress_titles_option_name', array() );
 			$key    = ( 'title' === $field ) ? 'seopress_titles_home_site_title' : 'seopress_titles_home_site_desc';
@@ -697,6 +746,14 @@ class CrawlCove_Adapter {
 			$mo->import_from_db( $language );
 			$mo->add_entry( $mo->make_entry( $original, $value ) );
 			$mo->export_to_db( $language );
+			return;
+		}
+		if ( 'builtin' === $this->id ) {
+			if ( '' === $value ) {
+				delete_option( 'crawlcove_home_' . $field );
+			} else {
+				update_option( 'crawlcove_home_' . $field, $value );
+			}
 			return;
 		}
 		$options = array(
@@ -800,7 +857,7 @@ class CrawlCove_Adapter {
 			$value = \WPSEO_Taxonomy_Meta::get_term_meta( $term_id, $taxonomy, $meta );
 			return false === $value ? '' : (string) $value;
 		}
-		if ( 'rankmath' === $this->id || 'seopress' === $this->id ) {
+		if ( in_array( $this->id, array( 'rankmath', 'seopress', 'builtin' ), true ) ) {
 			// Both plugins reuse their per-post title and description
 			// meta key names for terms too, confirmed against real
 			// SEOPress source on 24 Sept 2026: its own term edit screen
@@ -862,7 +919,7 @@ class CrawlCove_Adapter {
 			self::rebuild_yoast_term_indexable( $term_id );
 			return;
 		}
-		if ( 'rankmath' === $this->id || 'seopress' === $this->id ) {
+		if ( in_array( $this->id, array( 'rankmath', 'seopress', 'builtin' ), true ) ) {
 			$key = ( 'title' === $field ) ? $this->title_key : $this->description_key;
 			if ( '' === $value ) {
 				delete_term_meta( $term_id, $key );

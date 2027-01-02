@@ -223,7 +223,7 @@ class CrawlCove_Rest {
 				'plugin_version' => CRAWLCOVE_VERSION,
 				'wp_version'     => get_bloginfo( 'version' ),
 				'site_url'       => home_url(),
-				'seo_plugin'     => $adapter ? $adapter->id : 'none',
+				'seo_plugin'     => $adapter && 'builtin' !== $adapter->id ? $adapter->id : 'none',
 				'seo_version'    => $adapter ? $adapter->plugin_version : '',
 				'can_apply'      => (bool) $adapter,
 				'seo_problem'    => $problem ? array(
@@ -238,14 +238,18 @@ class CrawlCove_Rest {
 
 	/**
 	 * The fix kinds this install can apply, so the desktop app offers only
-	 * those. title and description need a supported SEO plugin; replace_urls,
-	 * site_settings, image_alt and indexnow work on any site.
+	 * those. canonical, robots and social need a supported SEO plugin. title and
+	 * description work with one of those or with no SEO plugin at all. The
+	 * rest work on any site.
 	 *
 	 * @param CrawlCove_Adapter|null $adapter Detected SEO adapter.
 	 * @return string[]
 	 */
 	public static function capabilities( $adapter ) {
-		$caps   = $adapter ? array( 'title', 'description', 'canonical', 'robots', 'social' ) : array();
+		$caps = $adapter ? array( 'title', 'description' ) : array();
+		if ( $adapter && $adapter->supports_field( 'canonical' ) ) {
+			array_push( $caps, 'canonical', 'robots', 'social' );
+		}
 		$caps[] = 'replace_urls';
 		$caps[] = 'site_settings';
 		$caps[] = 'image_alt';
@@ -437,11 +441,7 @@ class CrawlCove_Rest {
 	private static function require_adapter() {
 		$adapter = CrawlCove_Adapter::detect();
 		if ( ! $adapter ) {
-			return new WP_Error(
-				'ccc_no_seo_plugin',
-				__( 'No supported SEO plugin is active (Yoast SEO, Rank Math, SEOPress or AIOSEO), so there is nothing to write to.', 'crawl-cove-connector' ),
-				array( 'status' => 409 )
-			);
+			return CrawlCove_Change_Log::no_seo_plugin();
 		}
 		return $adapter;
 	}

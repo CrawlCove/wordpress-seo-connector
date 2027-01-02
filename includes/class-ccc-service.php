@@ -678,6 +678,17 @@ class CrawlCove_Service {
 					);
 					continue;
 				}
+				if ( ! $adapter->supports_field( $field ) ) {
+					$refused           = CrawlCove_Change_Log::no_seo_plugin();
+					$applied[ $field ] = array(
+						'from'    => '',
+						'to'      => $to,
+						'changed' => false,
+						'error'   => $refused->get_error_code(),
+						'message' => $refused->get_error_message(),
+					);
+					continue;
+				}
 				$from = $adapter->get_value( $post_id, $field, $lang );
 				$step = array(
 					'from'    => $from,

@@ -186,7 +186,8 @@ jobs:
       - name: WordPress 6.2 (Requires at least), no third-party plugin needed
         run: |
           cd tests/integration/.cache && mv wordpress-min.zip wordpress.zip && cd -
-          for s in shared-places site-settings indexnow migrate; do
+          export CCC_CORE_ONLY=1
+          for s in no-seo-plugin shared-places site-settings indexnow migrate; do
             echo "== $s"
             bash "tests/integration/$s-checks.sh" > "/tmp/$s.log" 2>&1 || { tail -n 60 "/tmp/$s.log"; exit 1; }
             echo "ok ($(grep -c '^  ok' "/tmp/$s.log") checks)"
