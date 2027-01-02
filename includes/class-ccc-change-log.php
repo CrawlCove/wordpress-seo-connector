@@ -111,9 +111,10 @@ class CrawlCove_Change_Log {
 	 *                             language's), or a saver that rewrites the
 	 *                             text. revert() compares the current value
 	 *                             against this. Null = same as $to.
+	 * @param string      $seo     Adapter id that stored it; revert() needs the same one.
 	 * @return array|WP_Error The stored entry, including its id; see store().
 	 */
-	public static function record( $post_id, $field, $from, $to, $source, $lang = '', $after = null ) {
+	public static function record( $post_id, $field, $from, $to, $source, $lang = '', $after = null, $seo = '' ) {
 		$fields = array(
 			'post_id' => (int) $post_id,
 			'lang'    => $lang,
@@ -123,6 +124,9 @@ class CrawlCove_Change_Log {
 		);
 		if ( null !== $after && (string) $after !== (string) $to ) {
 			$fields['after'] = (string) $after;
+		}
+		if ( '' !== $seo ) {
+			$fields['seo'] = $seo;
 		}
 
 		return self::record_entry( $fields, $source );
@@ -440,6 +444,13 @@ class CrawlCove_Change_Log {
 		if ( '' !== $lang && ! ( $adapter->supports_language_home() && function_exists( 'pll_languages_list' ) && in_array( $lang, (array) pll_languages_list(), true ) ) ) {
 			return new WP_Error( 'ccc_language_unavailable', __( 'That change was made for a language this site no longer serves through a supported SEO plugin, so it cannot be reverted from here.', 'crawl-cove-connector' ), array( 'status' => 409 ) );
 		}
+		// The old value may hold another SEO plugin's template code, such as
+		// %%title%%, which this one would print as it is. Entries from before
+		// 1.1.0 do not say, but none of them came from the built-in one.
+		$seo = isset( $entry['seo'] ) ? $entry['seo'] : '';
+		if ( '' === $seo ? 'builtin' === $adapter->id : $seo !== $adapter->id ) {
+			return self::other_seo_plugin();
+		}
 		$current = self::current_value( $entry, $adapter );
 		if ( ! $force ) {
 			$expected = isset( $entry['after'] ) ? (string) $entry['after'] : (string) $entry['to'];
@@ -485,6 +496,15 @@ class CrawlCove_Change_Log {
 				: sprintf( __( '%s is active and this plugin cannot write to it. Supported: Yoast SEO, Rank Math, SEOPress and AIOSEO.', 'crawl-cove-connector' ), $other ),
 			array( 'status' => 409 )
 		);
+	}
+
+	/**
+	 * The change was saved in an SEO plugin this site no longer uses.
+	 *
+	 * @return WP_Error
+	 */
+	public static function other_seo_plugin() {
+		return new WP_Error( 'ccc_seo_plugin_changed', __( 'This site used another SEO plugin when that change was made, so it cannot be reverted here. Nothing was written.', 'crawl-cove-connector' ), array( 'status' => 409 ) );
 	}
 
 	/**

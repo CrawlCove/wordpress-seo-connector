@@ -45,7 +45,7 @@ add_action( 'plugins_loaded', array( 'CrawlCove_Migrate', 'run' ), 0 );
 add_action( 'rest_api_init', array( 'CrawlCove_Rest', 'register_routes' ) );
 add_action( 'plugins_loaded', array( 'CrawlCove_Site_Settings', 'enforce' ) );
 add_action( 'plugins_loaded', array( 'CrawlCove_IndexNow', 'enforce' ) );
-add_action( 'template_redirect', array( 'CrawlCove_Head', 'start' ), 99 );
+add_filter( 'template_include', array( 'CrawlCove_Head', 'start' ), PHP_INT_MAX );
 
 // No load_plugin_textdomain() call: since WP 4.6, translations for a
 // wordpress.org-hosted plugin whose Text Domain matches its slug are loaded

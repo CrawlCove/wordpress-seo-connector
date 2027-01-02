@@ -338,8 +338,10 @@ The values live in `_crawlcove_title` and `_crawlcove_description` (post and ter
 meta) and, for a latest-posts homepage, the options `crawlcove_home_title` and
 `crawlcove_home_description`. Only a page with a stored value is touched: its HTML
 is buffered, the first `<title>` and meta description in the head are replaced, further ones
-are removed, and a missing one is added before `</head>` (or `<body>`, for a theme that leaves `</head>` out). Feeds, embeds, searches and page 2
-onwards stay as they are. With Polylang, the homepage value is for the default language only.
+are removed, and a missing one is added before `</head>` (or `<body>`, for a theme that leaves `</head>` out). Feeds, embeds, searches, error pages and page 2
+onwards stay as they are. So do pages another plugin builds from its own query var (a store
+finder's `/stores/london/`, WooCommerce's `/my-account/lost-password/`): WordPress reports those as the
+homepage or the parent page. With Polylang or WPML, the homepage value is for the default language only.
 
 The values are served while the connector is active and no SEO plugin is. They are not copied
 into an SEO plugin installed later, and deleting the connector deletes them.
@@ -643,7 +645,8 @@ field (a title and a description on the same post are two entries), and
 `/changes` returns the log newest first. Each entry has `id`, `post_id`,
 `lang`, `field`, `from`, `to`, `source`, `time` and `reverted`, plus `after`
 when the SEO plugin read the value back differently from `to` right after
-the write (a cleared value showing its fallback); clients should ignore keys
+the write (a cleared value showing its fallback) and, since 1.1.0, `seo`, the
+SEO plugin it was saved in (`builtin` for none); clients should ignore keys
 they do not know. A `/replace-urls` entry also has `kind: "replace_urls"`,
 `field: "links"`, `scope`, `unlink`, `rel_strip` and `targets` (each
 `post_id`, `where`, `count`, plus revert data); its `to` is empty for an
@@ -698,7 +701,8 @@ The app should show `current` and offer "Revert anyway", which re-sends with
 `"force": true`. A per-language homepage entry (`lang` set) that the site can
 no longer write (Polylang deactivated, or the site moved off Yoast) answers
 409 `ccc_language_unavailable` even with `force`; show its `message`, there
-is nothing to retry. Undoing pushes newest first always works without `force`:
+is nothing to retry. The same goes for `ccc_seo_plugin_changed` (since 1.1.0): the
+change was made while the site used another SEO plugin, so reactivate that one to undo it. Undoing pushes newest first always works without `force`:
 reverting the later change puts its `from` back, which is the earlier
 change's `to`. On the Tools page a live entry with a later live change on the
 same target, field and language says "replaced by a later change" instead of

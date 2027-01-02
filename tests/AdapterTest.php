@@ -44,6 +44,16 @@ class AdapterTest extends TestCase {
 		$out = CrawlCove_Service::apply( array( array( 'post_id' => 5, 'title' => 'New', 'canonical' => 'https://example.test/b/' ) ), false, $a, 'x' );
 		$this->assertTrue( $out[0]['applied']['title']['changed'] );
 		$this->assertSame( 'ccc_no_seo_plugin', $out[0]['applied']['canonical']['error'] );
+		$this->assertTrue( CrawlCove_Change_Log::revert( $out[0]['applied']['title']['change_id'], $a ) );
+		// Another plugin's template code must never reach a public page, forced or not.
+		foreach ( array( '', 'yoast' ) as $seo ) {
+			$a->set_value( 5, 'title', 'Pushed' );
+			$old = CrawlCove_Change_Log::record( 5, 'title', '%%title%% %%sep%% Shop', 'Pushed', 'x', '', null, $seo );
+			$this->assertSame( 'ccc_seo_plugin_changed', CrawlCove_Change_Log::revert( $old['id'], $a, true )->get_error_code() );
+			$this->assertSame( 'Pushed', $a->get_value( 5, 'title' ) );
+		}
+		$yoast = new CrawlCove_Adapter( 'rankmath', 'rank_math_title', 'rank_math_description' );
+		$this->assertSame( 'ccc_seo_plugin_changed', CrawlCove_Change_Log::revert( $old['id'], $yoast, true )->get_error_code() );
 		$old = CrawlCove_Change_Log::record( 5, 'canonical', '', 'https://example.test/b/', 'x' );
 		$this->assertSame( 'ccc_no_seo_plugin', CrawlCove_Change_Log::revert( $old['id'], $a, true )->get_error_code() );
 	}

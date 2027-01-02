@@ -159,6 +159,10 @@ class CrawlCove_Admin {
 				return __( 'The post this change belongs to no longer exists.', 'crawl-cove-connector' );
 			case 'ccc_term_gone':
 				return __( 'The term this change belongs to no longer exists.', 'crawl-cove-connector' );
+			case 'ccc_no_seo_plugin':
+				return CrawlCove_Change_Log::no_seo_plugin()->get_error_message();
+			case 'ccc_seo_plugin_changed':
+				return CrawlCove_Change_Log::other_seo_plugin()->get_error_message();
 			case 'ccc_language_unavailable':
 				return __( 'That change was made for a language this site no longer serves through a supported SEO plugin, so it cannot be reverted from here.', 'crawl-cove-connector' );
 			case 'ccc_content_changed':

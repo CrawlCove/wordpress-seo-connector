@@ -13,6 +13,9 @@
 - **An SEO plugin the connector does not support is named** in the refusal and on
   Tools → Crawl Cove: The SEO Framework, SiteSEO, SureRank, Slim SEO, SEO SIMPLE PACK,
   BoldGrid Easy SEO, Squirrly, SmartCrawl and SEO Ultimate. Before, the page said "None".
+- **Undo refuses a change made while the site used another SEO plugin**
+  (`ccc_seo_plugin_changed`), forced or not. The old value can hold that plugin's template
+  code, such as `%%title%%`, which the plugin in use now would print as it is.
 
 ## 1.0.10 (2027-01-01)
 

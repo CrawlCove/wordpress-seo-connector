@@ -55,6 +55,18 @@ add_filter( 'wp_is_application_passwords_available', '__return_true' );
 if ( get_option( 'ccc_test_fake_slim_seo' ) ) {
 	define( 'SLIM_SEO_VER', '4.11.8' );
 }
+// A plugin with pages of its own, built on a query var the way store finders do.
+add_filter( 'query_vars', function ( $vars ) { return array_merge( $vars, array( 'store_city' ) ); } );
+add_filter( 'pre_get_document_title', function ( $title ) { return get_query_var( 'store_city' ) ? 'Store page' : $title; } );
+// Each of these broke an earlier version of class-ccc-head.php (review, 2 Jan 2027).
+add_filter( 'esc_html', function ( $text ) { ob_start(); echo $text; return ob_get_clean(); } );
+add_filter( 'template_include', function ( $template ) {
+	if ( isset( $_GET['t_flush'] ) ) { add_action( 'get_header', 'flush' ); ob_start(); ob_end_flush(); }
+	if ( isset( $_GET['t_die'] ) ) { wp_die( 'no', 'Denied', array( 'response' => 403 ) ); }
+	if ( isset( $_GET['t_collect'] ) ) { add_action( 'shutdown', function () { $all = ''; while ( ob_get_level() ) { $all .= ob_get_clean(); } echo $all; }, 0 ); }
+	if ( isset( $_GET['t_big'] ) ) { for ( $i = 0; $i < 200; $i++ ) { echo str_repeat( 'x', 1048576 ); flush(); } exit; }
+	return $template;
+} );
 PHP
 # An old theme: no title-tag support, its own title and description in header.php.
 mkdir -p "$SITE/wp-content/themes/old-theme"
@@ -133,6 +145,14 @@ same "category: served" "$(tags "?cat=1")" "$T"$'\n'"$D"
 same "category: page 2 untouched" "$(tags "?cat=1&paged=2" | grep -c 'New &amp;')" 0
 same "category feed: still XML, untouched" "$(page "?cat=1&feed=rss2" | grep -c 'New &amp;\|</html>')" 0
 same "search: untouched" "$(tags "?s=Hello" | grep -c 'New &amp;')" 0
+
+echo "-- pages that are not the page --"
+same "another plugin's page on the homepage query: its own title" "$(tags "?store_city=london")" "<title>Store page</title>"
+same "another plugin's page on a post: its own title" "$(tags "?p=$POST&store_city=london" | head -1)" "<title>Store page</title>"
+same "category with a search: untouched" "$(tags "?cat=1&s=Hello" | grep -c 'New &amp;')" 0
+same "error page: untouched" "$(page "?p=$POST&t_die=1" | grep -c 'New &amp;')" 0
+same "a snippet that collects all buffers: still served" "$(tags "?p=$POST&t_collect=1")" "$T"$'\n'"$D"
+same "a 200 MB response is not held in memory" "$(page "?p=$POST&t_big=1" | wc -c)" 209715200
 
 echo "-- old theme that prints its own --"
 BLOCK="$("${WP[@]}" option get stylesheet)"

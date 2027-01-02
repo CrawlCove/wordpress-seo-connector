@@ -697,7 +697,7 @@ class CrawlCove_Service {
 				);
 				if ( ! $dry_run && $from !== $to ) {
 					// Logged before it is written: no undo record, no change.
-					$entry = CrawlCove_Change_Log::record( $post_id, $field, $from, $to, $source, $lang );
+					$entry = CrawlCove_Change_Log::record( $post_id, $field, $from, $to, $source, $lang, null, $adapter->id );
 					if ( is_wp_error( $entry ) ) {
 						$applied[ $field ] = array(
 							'from'    => $from,

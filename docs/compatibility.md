@@ -17,13 +17,15 @@ MariaDB 11.4 (`tests/integration/mysql-dropin.sh`, run by the compat workflow).
 | Rank Math | 1.0.285 | `run.sh --adapter=rankmath` | 313 | pass |
 | SEOPress | 10.5.2 | `run.sh --adapter=seopress` | 306 | pass |
 | All in One SEO (AIOSEO) | 5.0.7 | `run.sh --adapter=aioseo` | 278 | pass |
-| No SEO plugin | | `no-seo-plugin`, `replace-urls`, `shared-places`, `image-alt`, `site-settings`, `indexnow` | 279 | pass |
+| No SEO plugin | | `no-seo-plugin`, `replace-urls`, `shared-places`, `image-alt`, `site-settings`, `indexnow` | 324 | pass |
 
 With no SEO plugin the connector serves titles and descriptions itself; canonical,
 robots and social pushes are refused with a reason. Next to an SEO plugin it does not
 support, it refuses titles and descriptions too. Checked by hand on 2 Jan 2027 with the real
 The SEO Framework 5.2.3, SiteSEO 1.4.3, SureRank 1.11.4, Slim SEO 4.11.8, SEO SIMPLE PACK
 3.7.0, BoldGrid Easy SEO 1.6.19, Squirrly 14.2.20 and SmartCrawl 3.17.4.
+The code that edits the head was also run over the saved home pages of 48 real WordPress sites:
+one title and one description on each, every other tag unchanged.
 
 ## Other plugins and setups
 

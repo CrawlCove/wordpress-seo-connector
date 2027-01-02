@@ -12,7 +12,7 @@ class HeadTest extends TestCase {
 	}
 
 	private function both( $html ) {
-		return CrawlCove_Head::rewrite( $html, 'New & "T"', 'New "D" $1 \\1' );
+		return CrawlCove_Head::rewrite( $html, CrawlCove_Head::tags( 'New & "T"', 'New "D" $1 \\1' ) );
 	}
 
 	public function test_replaces_the_title_and_adds_the_description() {
@@ -35,13 +35,17 @@ class HeadTest extends TestCase {
 			array( "<META content='a > b' NAME='Description'/>" ),
 			array( '<meta name=description content=Old>' ),
 			array( "<meta\n\tname=\"description\"\n\tcontent=\"\">" ),
+			array( '<meta name="description" content="The "best" shop">' ),
+			array( '<meta name="description"content="Old">' ),
+			array( "<meta name=description content=Bob's>" ),
+			array( '<meta name="description" content="12" pizza oven">' ),
 			array( '<meta name="description" content="a"><meta name="description" content="b">' ),
 		);
 	}
 
 	public function test_lookalikes_are_left_alone() {
 		$head = '<!-- <title>c</title></head> --><script>var a="<title>s</title></head><meta name=\"description\">";</script><style>/*</head>*/</style>'
-			. '<meta property="og:description" content="o"><meta name="twitter:description" content="name=description"><svg><title>icon</title></svg>';
+			. '<meta property="og:description" content="o"><meta name="twitter:description" content="name=description"><svg><title>icon</title></svg><svg/><meta name="x" content="a "name=description-x" b">';
 		$this->assertSame( $this->page( $head . self::T . "\n" . self::D . "\n" ), $this->both( $this->page( $head ) ) );
 	}
 
@@ -52,12 +56,16 @@ class HeadTest extends TestCase {
 
 	public function test_an_unset_value_leaves_the_themes_tag() {
 		$html = $this->page( '<title>Old</title><meta name="description" content="Old">' );
-		$this->assertSame( str_replace( '<title>Old</title>', '<title>N</title>', $html ), CrawlCove_Head::rewrite( $html, 'N', '' ) );
-		$this->assertSame( str_replace( 'content="Old">', 'content="N" />', $html ), CrawlCove_Head::rewrite( $html, '', 'N' ) );
+		$this->assertSame( str_replace( '<title>Old</title>', '<title>N</title>', $html ), CrawlCove_Head::rewrite( $html, CrawlCove_Head::tags( 'N', '' ) ) );
+		$this->assertSame( str_replace( 'content="Old">', 'content="N" />', $html ), CrawlCove_Head::rewrite( $html, CrawlCove_Head::tags( '', 'N' ) ) );
 	}
 
 	public function test_a_theme_that_never_closes_its_head() {
 		$this->assertSame( '<head>' . self::T . self::D . "\n<body class=\"a\"><header></header>", $this->both( '<head><title>Old</title><body class="a"><header></header>' ) );
+	}
+
+	public function test_an_odd_quote_does_not_swallow_the_next_tags() {
+		$this->assertSame( $this->page( "<meta name=x content=Bob's>" . self::T . self::D . "<link title='a'>" ), $this->both( $this->page( "<meta name=x content=Bob's><title>Old's</title><meta name=\"description\" content=\"Old\"><link title='a'>" ) ) );
 	}
 
 	public function test_no_complete_head_means_no_change() {
