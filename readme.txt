@@ -8,7 +8,7 @@ Stable tag: 1.1.0
 License: GPLv2 or later
 License URI: https://www.gnu.org/licenses/gpl-2.0.html
 
-Bulk edit SEO titles and meta descriptions in Yoast, Rank Math, SEOPress or AIOSEO, plus link and alt text fixes, each with one-click revert.
+Bulk edit SEO titles and meta descriptions in Yoast, Rank Math, SEOPress, AIOSEO or no SEO plugin. Fix links and alt text too, with one-click revert.
 
 == Description ==
 
@@ -77,9 +77,11 @@ Usually a page cache. The plugin tells the common ones which page changed: WP Ro
 
 Yes, the plugin is free and GPL. The fixes come from the Crawl Cove desktop app, which has a Free plan for crawling and listing fixes. Pushing those fixes to your site through this plugin needs a paid Crawl Cove plan or the free trial.
 
-= Does it work without Yoast, Rank Math, SEOPress or AIOSEO? =
+= Can I add a meta description without an SEO plugin? =
 
-Yes, for most fixes. On a site with no SEO plugin, this plugin stores the titles and meta descriptions you push and adds them to your pages itself, in place of the ones your theme prints. They show while the plugin is active: deactivate it, or switch to an SEO plugin, and your site goes back to its own. Link fixes, image alt text and the site hardening switches work on any site. Canonical URLs, index/noindex and social fields need one of the four. With another SEO plugin, such as The SEO Framework, SureRank or Slim SEO, titles and descriptions are refused, because that plugin prints its own.
+Yes. On a site with no SEO plugin, this plugin stores the titles and meta descriptions you push and adds them to your pages, in place of the ones your theme prints. They show while the plugin is active. Deactivate it, or switch to an SEO plugin, and your site goes back to its own.
+
+Links, image alt text and the site hardening switches also work on any site. Canonical URLs, index/noindex and social fields need Yoast, Rank Math, SEOPress or AIOSEO. With another SEO plugin, such as The SEO Framework, SureRank or Slim SEO, titles and descriptions are refused, because that plugin prints its own.
 
 = Can it change my content? =
 
