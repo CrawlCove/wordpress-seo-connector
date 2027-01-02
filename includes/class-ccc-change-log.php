@@ -554,10 +554,17 @@ class CrawlCove_Change_Log {
 			if ( 'image_alt' === $kind ) {
 				$key .= ! empty( $entry['attachment'] ) ? 'a' . (int) $entry['attachment'] : 's' . ( isset( $entry['src'] ) ? $entry['src'] : '' );
 			}
-			if ( isset( $newer[ $key ] ) ) {
-				$out[ (int) $entry['id'] ] = $newer[ $key ];
+			// Each SEO plugin has its own value. Entries from before 1.1.0 do not
+			// name theirs; only the built-in one is ruled out.
+			$seo  = isset( $entry['seo'] ) ? $entry['seo'] : '';
+			$same = $key . '|' . ( '' === $seo ? '*' : $seo );
+			if ( isset( $newer[ $same ] ) ) {
+				$out[ (int) $entry['id'] ] = $newer[ $same ];
 			}
-			$newer[ $key ] = (int) $entry['id'];
+			$newer[ $key . '|' . $seo ] = (int) $entry['id'];
+			if ( 'builtin' !== $seo ) {
+				$newer[ $key . '|*' ] = (int) $entry['id'];
+			}
 		}
 		return $out;
 	}

@@ -75,6 +75,11 @@ class CrawlCove_Head {
 		if ( (int) http_response_code() >= 400 ) {
 			return $html; // An error page, not the page the title is for.
 		}
+		foreach ( headers_list() as $header ) {
+			if ( preg_match( '~^content-type:(?!\s*(?:text/html|application/xhtml\+xml))~i', $header ) ) {
+				return $html; // A page template that answers with JSON or a feed.
+			}
+		}
 		$new = self::rewrite( $html, $tags );
 		return null === $new ? $html : $new;
 	}

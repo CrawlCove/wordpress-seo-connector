@@ -17,7 +17,7 @@ MariaDB 11.4 (`tests/integration/mysql-dropin.sh`, run by the compat workflow).
 | Rank Math | 1.0.285 | `run.sh --adapter=rankmath` | 313 | pass |
 | SEOPress | 10.5.2 | `run.sh --adapter=seopress` | 306 | pass |
 | All in One SEO (AIOSEO) | 5.0.7 | `run.sh --adapter=aioseo` | 278 | pass |
-| No SEO plugin | | `no-seo-plugin`, `replace-urls`, `shared-places`, `image-alt`, `site-settings`, `indexnow` | 324 | pass |
+| No SEO plugin | | `no-seo-plugin`, `replace-urls`, `shared-places`, `image-alt`, `site-settings`, `indexnow` | 325 | pass |
 
 With no SEO plugin the connector serves titles and descriptions itself; canonical,
 robots and social pushes are refused with a reason. Next to an SEO plugin it does not

@@ -341,7 +341,7 @@ is buffered, the first `<title>` and meta description in the head are replaced, 
 are removed, and a missing one is added before `</head>` (or `<body>`, for a theme that leaves `</head>` out). Feeds, embeds, searches, error pages and page 2
 onwards stay as they are. So do pages another plugin builds from its own query var (a store
 finder's `/stores/london/`, WooCommerce's `/my-account/lost-password/`): WordPress reports those as the
-homepage or the parent page. With Polylang or WPML, the homepage value is for the default language only.
+homepage or the parent page. A WooCommerce shop or category page with a filter switched on keeps its own title too. With Polylang or WPML, the homepage value is for the default language only.
 
 The values are served while the connector is active and no SEO plugin is. They are not copied
 into an SEO plugin installed later, and deleting the connector deletes them.

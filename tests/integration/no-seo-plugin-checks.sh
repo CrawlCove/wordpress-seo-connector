@@ -64,6 +64,7 @@ add_filter( 'template_include', function ( $template ) {
 	if ( isset( $_GET['t_flush'] ) ) { add_action( 'get_header', 'flush' ); ob_start(); ob_end_flush(); }
 	if ( isset( $_GET['t_die'] ) ) { wp_die( 'no', 'Denied', array( 'response' => 403 ) ); }
 	if ( isset( $_GET['t_collect'] ) ) { add_action( 'shutdown', function () { $all = ''; while ( ob_get_level() ) { $all .= ob_get_clean(); } echo $all; }, 0 ); }
+	if ( isset( $_GET['t_json'] ) ) { file_put_contents( WP_CONTENT_DIR . '/t-json.php', '<?php header( "Content-Type: application/json" ); echo json_encode( "<head></head><body>" );' ); return WP_CONTENT_DIR . '/t-json.php'; }
 	if ( isset( $_GET['t_big'] ) ) { for ( $i = 0; $i < 200; $i++ ) { echo str_repeat( 'x', 1048576 ); flush(); } exit; }
 	return $template;
 } );
@@ -151,6 +152,7 @@ same "another plugin's page on the homepage query: its own title" "$(tags "?stor
 same "another plugin's page on a post: its own title" "$(tags "?p=$POST&store_city=london" | head -1)" "<title>Store page</title>"
 same "category with a search: untouched" "$(tags "?cat=1&s=Hello" | grep -c 'New &amp;')" 0
 same "error page: untouched" "$(page "?p=$POST&t_die=1" | grep -c 'New &amp;')" 0
+same "a page template that answers JSON: untouched" "$(page "?p=$POST&t_json=1")" '"<head><\/head><body>"'
 same "a snippet that collects all buffers: still served" "$(tags "?p=$POST&t_collect=1")" "$T"$'\n'"$D"
 same "a 200 MB response is not held in memory" "$(page "?p=$POST&t_big=1" | wc -c)" 209715200
 

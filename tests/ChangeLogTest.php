@@ -12,6 +12,14 @@ class ChangeLogTest extends TestCase {
 		cc_add_post( 7, 'https://example.com/hello' );
 	}
 
+	public function test_a_push_through_another_seo_plugin_does_not_supersede() {
+		cc_reset_wp();
+		foreach ( array( '', 'yoast', 'builtin', 'yoast', 'builtin' ) as $seo ) { // Ids 1 to 5.
+			CrawlCove_Change_Log::record( 7, 'title', 'a', 'b', 'x', '', null, $seo );
+		}
+		$this->assertEquals( array( 1 => 2, 2 => 4, 3 => 5 ), CrawlCove_Change_Log::superseded( CrawlCove_Change_Log::all() ) );
+	}
+
 	public function test_record_assigns_incrementing_ids_newest_first() {
 		$a = CrawlCove_Change_Log::record( 7, 'title', 'Old', 'New', 'bloo' );
 		$b = CrawlCove_Change_Log::record( 7, 'description', '', 'Desc', 'bloo' );
