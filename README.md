@@ -23,6 +23,7 @@ The plugin is free. The Crawl Cove desktop app it works with has a Free plan tha
 - **Bulk-apply title and meta description fixes** approved in the Crawl Cove app, in batches, with per-item results.
 - **More than titles** (0.11): canonical URLs, index/noindex and Open Graph/Twitter fields; links to a redirect repointed to the final URL (or unlinked) across post content, Elementor data and menus; image alt text on the media library image and the page; four admin-only hardening switches (XML-RPC, generator tag, security headers, uploads listing).
 - **Works with the four major WordPress SEO plugins**: Yoast SEO, Rank Math, SEOPress and AIOSEO. The connector detects which one is active and writes its native fields.
+- **Works without an SEO plugin too** (1.1.0): titles and meta descriptions are then stored by the connector and put into the page's head.
 - **Full change log with one-click revert**: every write records the previous value. Undo any change from **Tools → Crawl Cove** or from the app. The log keeps the most recent 1,000 entries, up to 3 MB (a title and a description on one post are two); once it is full, each new push drops the oldest entries, already-reverted ones first.
 - **Dry-run mode** shows exactly what would change before anything is written.
 - **Authentication via WordPress core Application Passwords**: no extra accounts, no API keys stored by the plugin, revoke access any time from your user profile.
@@ -155,7 +156,7 @@ keep it in their own settings instead. `/resolve` reports the site root as
 post id, exactly like any other page, so nothing changes there); pass `post_id: 0`
 back to `/apply` or `/revert` to target it.
 
-- **Supported adapters**: Yoast SEO, Rank Math and SEOPress. AIOSEO changes to
+- **Supported adapters**: Yoast SEO, Rank Math, SEOPress and no SEO plugin. AIOSEO changes to
   `post_id: 0` fail with `ccc_home_unsupported`: the change is reported, not
   silently dropped. AIOSEO isn't just unresearched: its "homepage" title and
   description read the *same* site-wide template used to fill in every other
@@ -194,7 +195,7 @@ default title *template* (Settings the SEO plugin itself exposes, e.g.
 affect every term in that taxonomy at once, which is wrong for a fix aimed at
 one crawled URL, so this plugin never touches it.
 
-- **Supported adapters**: Yoast SEO, Rank Math and SEOPress. AIOSEO changes
+- **Supported adapters**: Yoast SEO, Rank Math, SEOPress and no SEO plugin. AIOSEO changes
   to a term fail with `ccc_term_unsupported`: the change is reported, not
   silently dropped. AIOSEO isn't just unresearched: its own source confirms
   per-term SEO fields are a Pro-only feature (`app/Common/Main/
@@ -319,12 +320,33 @@ nothing until its setup is finished or skipped. `/apply` answers the same code
 with a 409, dry run included; reverts still work.
 
 `/status` carries `capabilities`, the fix kinds this install can apply:
-`title`, `description`, `canonical`, `robots` and `social` (only while a
-supported SEO plugin is active), `replace_urls`, `site_settings`,
+`title` and `description` (with a supported SEO plugin or, since 1.1.0, with
+none), `canonical`, `robots` and `social` (only while a supported SEO plugin is active), `replace_urls`, `site_settings`,
 `image_alt` and `indexnow` (always; `indexnow` since 0.11.3). `/status` also carries
 `site_settings`, the current value of each switch. A connector older than 0.11 sends no list at all,
 which means title and description only. Gate each fix kind on its name and
 ignore names you do not know.
+
+### Sites with no SEO plugin
+
+Since 1.1.0 `/resolve`, `/apply` and `/revert` handle `title` and `description` on
+a site with no SEO plugin. `/status` then answers `seo_plugin: "none"` with
+`can_apply: true`, so read `can_apply` and `capabilities`, not the name. Any other
+SEO field in the change answers `ccc_no_seo_plugin` inside `applied`, next to the fields that worked.
+
+The values live in `_crawlcove_title` and `_crawlcove_description` (post and term
+meta) and, for a latest-posts homepage, the options `crawlcove_home_title` and
+`crawlcove_home_description`. Only a page with a stored value is touched: its HTML
+is buffered, the first `<title>` and meta description in the head are replaced, further ones
+are removed, and a missing one is added before `</head>`. Feeds, embeds, searches and page 2
+onwards stay as they are. With Polylang, the homepage value is for the default language only.
+
+The values are served while the connector is active and no SEO plugin is. They are not copied
+into an SEO plugin installed later, and deleting the connector deletes them.
+
+With an SEO plugin the connector knows but does not support (The SEO Framework, SiteSEO,
+SureRank, Slim SEO, SEO SIMPLE PACK, BoldGrid Easy SEO, Squirrly, SmartCrawl, SEO
+Ultimate) `can_apply` is `false` and the 409 `ccc_no_seo_plugin` message names it.
 
 ### Canonical, robots and social fields (`/apply`)
 
@@ -746,13 +768,13 @@ no longer fire.
 The plugin is the receiving end; fixes are reviewed and sent from the desktop crawler. The change log and revert work standalone in wp-admin.
 
 **Will it conflict with my SEO plugin?**
-No. It writes the same post meta fields your SEO plugin owns (for example Yoast's `_yoast_wpseo_title`), then gets out of the way. There is nothing to keep in sync.
+No. It writes the same post meta fields your SEO plugin owns (for example Yoast's `_yoast_wpseo_title`), then gets out of the way. There is nothing to keep in sync. Without an SEO plugin it adds the titles and descriptions itself, and it stops as soon as you activate one.
 
 **Can it change content or anything besides SEO fields?**
 Only the fixes you approve that live there, and only the matching part: a link fix changes the exact URL in that link, an alt text fix only that image's `alt`, and the rest of the post is untouched (it is written directly, never through the editor's save, so embeds survive). Site settings change only for an administrator. Everything else it writes is your SEO plugin's own fields, and only on posts the authenticated user can edit.
 
 **What happens to the change log if I delete the plugin?**
-Deleting the plugin (Plugins → Delete) removes everything it stored, including the change log, so the revert history goes with it. The fixes it applied stay on your site as they are; the site hardening switches stop applying and the line it added to `uploads/.htaccess` is removed. Deactivating the plugin keeps the log.
+Deleting the plugin (Plugins → Delete) removes everything it stored, including the change log, so the revert history goes with it. The fixes it applied stay on your site as they are, except titles and descriptions on a site with no SEO plugin, which the connector itself was serving; the site hardening switches stop applying and the line it added to `uploads/.htaccess` is removed. Deactivating the plugin keeps the log.
 
 ## Development
 

@@ -8,8 +8,8 @@ msgstr ""
 "Last-Translator: FULL NAME <EMAIL@ADDRESS>\n"
 "MIME-Version: 1.0\n"
 "PO-Revision-Date: YEAR-MO-DA HO:MI+ZONE\n"
-"POT-Creation-Date: 2027-01-01T14:47:21+00:00\n"
-"Project-Id-Version: Crawl Cove Connector: Bulk Meta Description and SEO Title Fixes 1.0.10\n"
+"POT-Creation-Date: 2027-01-02T14:10:16+00:00\n"
+"Project-Id-Version: Crawl Cove Connector: Bulk Meta Description and SEO Title Fixes 1.1.0\n"
 "Report-Msgid-Bugs-To: https://wordpress.org/support/plugin/crawl-cove-connector\n"
 "X-Domain: crawl-cove-connector\n"
 "X-Generator: WP-CLI 3.0.1\n"
@@ -26,7 +26,7 @@ msgstr ""
 
 #. Description of the plugin
 #: crawl-cove-connector.php:5
-msgid "Receive approved SEO fixes from the Crawl Cove desktop crawler and apply them to your site: titles, descriptions, canonical, robots and social fields in Yoast SEO, Rank Math, SEOPress or AIOSEO, plus link and image alt text fixes, with a full change log and one-click revert."
+msgid "Receive approved SEO fixes from the Crawl Cove desktop crawler and apply them to your site: titles, descriptions, canonical, robots and social fields in Yoast SEO, Rank Math, SEOPress or AIOSEO (titles and descriptions also without an SEO plugin), plus link and image alt text fixes, with a full change log and one-click revert."
 msgstr ""
 
 #. Author of the plugin
@@ -241,193 +241,197 @@ msgstr ""
 msgid "SEO plugin detected"
 msgstr ""
 
-#: admin/class-ccc-admin.php:425
+#: admin/class-ccc-admin.php:417
 msgid "None"
 msgstr ""
 
-#: admin/class-ccc-admin.php:426
-msgid "(titles, descriptions, canonical, index and social fields need Yoast SEO, Rank Math, SEOPress or AIOSEO; link, image alt text and site hardening fixes work without one)"
+#: admin/class-ccc-admin.php:418
+msgid "(this plugin adds the titles and descriptions you push to your pages itself, so keep it active; canonical, index and social fields need Yoast SEO, Rank Math, SEOPress or AIOSEO)"
 msgstr ""
 
-#: admin/class-ccc-admin.php:431
-msgid "Application Passwords"
+#: admin/class-ccc-admin.php:429
+msgid "(not supported: titles, descriptions, canonical, index and social fields need Yoast SEO, Rank Math, SEOPress or AIOSEO; link, image alt text and site hardening fixes work without one)"
 msgstr ""
 
 #: admin/class-ccc-admin.php:434
+msgid "Application Passwords"
+msgstr ""
+
+#: admin/class-ccc-admin.php:437
 msgid "On"
 msgstr ""
 
-#: admin/class-ccc-admin.php:436
+#: admin/class-ccc-admin.php:439
 msgid "Off"
 msgstr ""
 
-#: admin/class-ccc-admin.php:438
+#: admin/class-ccc-admin.php:441
 msgid "The desktop app cannot log in until they are on. WordPress itself allows them on this site, so a plugin or theme has switched them off."
 msgstr ""
 
-#: admin/class-ccc-admin.php:440
+#: admin/class-ccc-admin.php:443
 msgid "Wordfence does this by default: untick Firewall, All Firewall Options, Disable WordPress application passwords, then save. On another security plugin, look for a setting with a similar name."
 msgstr ""
 
-#: admin/class-ccc-admin.php:442
+#: admin/class-ccc-admin.php:445
 msgid "The desktop app cannot log in until they are on. WordPress only enables Application Passwords when the site is served over HTTPS (is_ssl()) or WP_ENVIRONMENT_TYPE is local."
 msgstr ""
 
-#: admin/class-ccc-admin.php:444
+#: admin/class-ccc-admin.php:447
 msgid "If a proxy or load balancer terminates HTTPS in front of WordPress, tell it so in wp-config.php:"
 msgstr ""
 
-#: admin/class-ccc-admin.php:447
+#: admin/class-ccc-admin.php:450
 msgid "Last resort for a trusted local or staging site:"
 msgstr ""
 
-#: admin/class-ccc-admin.php:454
+#: admin/class-ccc-admin.php:457
 msgid "REST endpoint"
 msgstr ""
 
-#: admin/class-ccc-admin.php:458
+#: admin/class-ccc-admin.php:461
 msgid "Desktop app"
 msgstr ""
 
 #. translators: 1: date and time, 2: WordPress username
-#: admin/class-ccc-admin.php:464
+#: admin/class-ccc-admin.php:467
 #, php-format
 msgid "Last connected %1$s by %2$s"
 msgstr ""
 
-#: admin/class-ccc-admin.php:470
+#: admin/class-ccc-admin.php:473
 msgid "Not connected yet."
 msgstr ""
 
-#: admin/class-ccc-admin.php:471
+#: admin/class-ccc-admin.php:474
 msgid "Nothing has called the REST API. Follow the steps below."
 msgstr ""
 
-#: admin/class-ccc-admin.php:477
+#: admin/class-ccc-admin.php:480
 msgid "IndexNow key"
 msgstr ""
 
 #. translators: %s: URL of the IndexNow key file
-#: admin/class-ccc-admin.php:482
+#: admin/class-ccc-admin.php:485
 #, php-format
 msgid "Served at %s, so the desktop app can ask Bing and other IndexNow search engines to recrawl a page once its fix is verified. This plugin contacts no one itself."
 msgstr ""
 
-#: admin/class-ccc-admin.php:489
+#: admin/class-ccc-admin.php:492
 msgid "Remove the key"
 msgstr ""
 
-#: admin/class-ccc-admin.php:497
+#: admin/class-ccc-admin.php:500
 msgid "Connect the Crawl Cove desktop app"
 msgstr ""
 
 #. translators: %s: link to the Crawl Cove download page
-#: admin/class-ccc-admin.php:503
+#: admin/class-ccc-admin.php:506
 #, php-format
 msgid "Install the <a href=\"%s\">Crawl Cove desktop app</a> on your computer, if you have not already. It is the crawler that finds the problems (titles and descriptions, links, image alt text, canonical, indexing and social tags); this plugin only applies the fixes you approve there. The app has a Free plan for crawling. Pushing fixes to WordPress needs a paid Crawl Cove plan or the free trial."
 msgstr ""
 
-#: admin/class-ccc-admin.php:510
+#: admin/class-ccc-admin.php:513
 msgid "Create an application password for the app. WordPress asks you to approve it, then shows the password once: copy it."
 msgstr ""
 
-#: admin/class-ccc-admin.php:513
+#: admin/class-ccc-admin.php:516
 msgid "Create the password (opens in a new tab)"
 msgstr ""
 
-#: admin/class-ccc-admin.php:515
+#: admin/class-ccc-admin.php:518
 msgid "Switch Application Passwords on first: see the table above. Then come back here to create one for the app."
 msgstr ""
 
-#: admin/class-ccc-admin.php:519
+#: admin/class-ccc-admin.php:522
 msgid "In Crawl Cove, open the project for this site (a client on Studio and Agency), then Connections, and fill in the WordPress card with that password and:"
 msgstr ""
 
-#: admin/class-ccc-admin.php:521
+#: admin/class-ccc-admin.php:524
 msgid "Site URL:"
 msgstr ""
 
-#: admin/class-ccc-admin.php:523
+#: admin/class-ccc-admin.php:526
 msgid "Username:"
 msgstr ""
 
-#: admin/class-ccc-admin.php:525
+#: admin/class-ccc-admin.php:528
 msgid "Crawl, review the suggested fixes, and push the approved ones. Every push lands in the log below and can be reverted."
 msgstr ""
 
-#: admin/class-ccc-admin.php:528
+#: admin/class-ccc-admin.php:531
 msgid "Change log"
 msgstr ""
 
 #. translators: %s: number of entries the change log keeps
-#: admin/class-ccc-admin.php:534
+#: admin/class-ccc-admin.php:537
 #, php-format
 msgid "The log keeps the most recent %s changes. It is full, so each new push drops the oldest entries (already-reverted ones first); dropped entries can no longer be reverted from here."
 msgstr ""
 
-#: admin/class-ccc-admin.php:541
+#: admin/class-ccc-admin.php:544
 msgid "No changes pushed yet."
 msgstr ""
 
 #. translators: 1: first row number shown, 2: last row number shown, 3: total number of logged changes
-#: admin/class-ccc-admin.php:548
+#: admin/class-ccc-admin.php:551
 #, php-format
 msgid "Showing changes %1$s to %2$s of %3$s."
 msgstr ""
 
-#: admin/class-ccc-admin.php:574
+#: admin/class-ccc-admin.php:577
 msgid "When"
 msgstr ""
 
-#: admin/class-ccc-admin.php:575
+#: admin/class-ccc-admin.php:578
 msgid "Post"
 msgstr ""
 
-#: admin/class-ccc-admin.php:576
+#: admin/class-ccc-admin.php:579
 msgid "Field"
 msgstr ""
 
-#: admin/class-ccc-admin.php:577
+#: admin/class-ccc-admin.php:580
 msgid "Before"
 msgstr ""
 
-#: admin/class-ccc-admin.php:578
+#: admin/class-ccc-admin.php:581
 msgid "After"
 msgstr ""
 
-#: admin/class-ccc-admin.php:579
+#: admin/class-ccc-admin.php:582
 msgid "By"
 msgstr ""
 
-#: admin/class-ccc-admin.php:590
+#: admin/class-ccc-admin.php:593
 msgid "Site setting"
 msgstr ""
 
 #. translators: %d: number of posts, Elementor layouts and menu items the change edited
-#: admin/class-ccc-admin.php:602
+#: admin/class-ccc-admin.php:605
 #, php-format
 msgid "Links in %d place"
 msgid_plural "Links in %d places"
 msgstr[0] ""
 msgstr[1] ""
 
-#: admin/class-ccc-admin.php:605
+#: admin/class-ccc-admin.php:608
 msgid "Homepage"
 msgstr ""
 
-#: admin/class-ccc-admin.php:628
+#: admin/class-ccc-admin.php:631
 msgid "replaced by a later change"
 msgstr ""
 
-#: admin/class-ccc-admin.php:635
+#: admin/class-ccc-admin.php:638
 msgid "Revert"
 msgstr ""
 
-#: admin/class-ccc-admin.php:638
+#: admin/class-ccc-admin.php:641
 msgid "reverted"
 msgstr ""
 
-#: includes/class-ccc-adapter.php:117
+#: includes/class-ccc-adapter.php:163
 msgid "Rank Math is active but not set up, so it adds nothing to your pages yet. Finish or skip its setup in WordPress, then push again."
 msgstr ""
 
@@ -460,16 +464,20 @@ msgstr ""
 msgid "No change with that id."
 msgstr ""
 
-#: includes/class-ccc-change-log.php:415
-#: includes/class-ccc-rest.php:442
-msgid "No supported SEO plugin is active (Yoast SEO, Rank Math, SEOPress or AIOSEO), so there is nothing to write to."
-msgstr ""
-
 #: includes/class-ccc-change-log.php:449
 #: includes/class-ccc-image-alt.php:607
 #: includes/class-ccc-image-alt.php:621
 #: includes/class-ccc-site-settings.php:296
 msgid "The value has changed since this change was made, so reverting it would overwrite the newer value. Nothing was written."
+msgstr ""
+
+#: includes/class-ccc-change-log.php:483
+msgid "This field needs Yoast SEO, Rank Math, SEOPress or AIOSEO, and none of them is active."
+msgstr ""
+
+#: includes/class-ccc-change-log.php:485
+#, php-format
+msgid "%s is active and this plugin cannot write to it. Supported: Yoast SEO, Rank Math, SEOPress and AIOSEO."
 msgstr ""
 
 #: includes/class-ccc-image-alt.php:38
@@ -515,7 +523,7 @@ msgid "This user may not edit that media library image."
 msgstr ""
 
 #: includes/class-ccc-image-alt.php:416
-#: includes/class-ccc-rest.php:420
+#: includes/class-ccc-rest.php:424
 #: includes/class-ccc-service.php:659
 #: includes/class-ccc-url-replacer.php:200
 msgid "This user may not edit that target."
@@ -555,11 +563,11 @@ msgstr ""
 msgid "Only an administrator can change the IndexNow key."
 msgstr ""
 
-#: includes/class-ccc-rest.php:270
+#: includes/class-ccc-rest.php:274
 msgid "urls must be a non-empty array."
 msgstr ""
 
-#: includes/class-ccc-rest.php:273
+#: includes/class-ccc-rest.php:277
 msgid "At most 100 urls per request."
 msgstr ""
 

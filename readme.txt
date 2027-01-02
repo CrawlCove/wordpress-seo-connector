@@ -4,7 +4,7 @@ Tags: seo, meta description, bulk edit, yoast, rank math
 Requires at least: 6.2
 Tested up to: 7.2
 Requires PHP: 7.4
-Stable tag: 1.0.10
+Stable tag: 1.1.0
 License: GPLv2 or later
 License URI: https://www.gnu.org/licenses/gpl-2.0.html
 
@@ -18,7 +18,7 @@ The plugin is free. The Crawl Cove desktop app it works with has a Free plan tha
 
 = What it fixes =
 
-* **Titles and meta descriptions** for posts, pages, WooCommerce products, the homepage and category and tag archives (homepage and archive support varies by SEO plugin). They are written to your SEO plugin's own fields, so nothing is duplicated or overridden when the page renders.
+* **Titles and meta descriptions** for posts, pages, WooCommerce products, the homepage and category and tag archives (homepage and archive support varies by SEO plugin). They are written to your SEO plugin's own fields, so nothing is duplicated or overridden when the page renders. No SEO plugin? This plugin adds them to the page itself.
 * **Canonical URLs, index or noindex, and Open Graph and Twitter tags**, through the same SEO plugin.
 * **Links that point at a redirect**, repointed to the final URL or unlinked, across posts, Elementor layouts, menus, footers, widgets and category descriptions.
 * **Image alt text**, on the image and in the page that shows it.
@@ -79,7 +79,7 @@ Yes, the plugin is free and GPL. The fixes come from the Crawl Cove desktop app,
 
 = Does it work without Yoast, Rank Math, SEOPress or AIOSEO? =
 
-Partly. Titles, descriptions, canonical URLs, index/noindex and social fields are written into the fields those plugins own, so they need one of them. Link fixes, image alt text and the site hardening switches work on any site. The /status endpoint reports what was detected.
+Yes, for most fixes. On a site with no SEO plugin, this plugin stores the titles and meta descriptions you push and adds them to your pages itself, in place of the ones your theme prints. They show while the plugin is active: deactivate it, or switch to an SEO plugin, and your site goes back to its own. Link fixes, image alt text and the site hardening switches work on any site. Canonical URLs, index/noindex and social fields need one of the four. With another SEO plugin, such as The SEO Framework, SureRank or Slim SEO, titles and descriptions are refused, because that plugin prints its own.
 
 = Can it change my content? =
 
@@ -99,7 +99,7 @@ A security plugin has switched them off. Wordfence does this by default: untick 
 
 = What happens to the change log if I delete the plugin? =
 
-Deleting the plugin (Plugins → Delete) removes everything it stored, including the change log, so the revert history goes with it. The fixes it applied stay on your site as they are. The site hardening switches stop applying, and the upload-folder line it added to .htaccess is removed. Deactivating the plugin keeps the log.
+Deleting the plugin (Plugins → Delete) removes everything it stored, including the change log, so the revert history goes with it. The fixes it applied stay on your site as they are, with one exception: titles and descriptions pushed to a site with no SEO plugin are stored by this plugin, so they go too. The site hardening switches stop applying, and the upload-folder line it added to .htaccess is removed. Deactivating the plugin keeps the log.
 
 == Screenshots ==
 
@@ -107,6 +107,10 @@ Deleting the plugin (Plugins → Delete) removes everything it stored, including
 2. Push a fixed meta description from a Crawl Cove finding straight to your WordPress site, with a preview first and one-click undo.
 
 == Changelog ==
+
+= 1.1.0 =
+* Feature: titles and meta descriptions also work on a site with no SEO plugin, with undo.
+* Fix: an unsupported SEO plugin is named.
 
 = 1.0.10 =
 * Fix: links in text that a block keeps in its settings are changed.
@@ -122,16 +126,13 @@ Deleting the plugin (Plugins → Delete) removes everything it stored, including
 
 = 1.0.7 =
 * Feature: Tools → Crawl Cove creates the application password with one button.
-* Fix: nine more page caches show a pushed change at once, SiteGround, WP Engine, Kinsta and Cloudflare among them.
+* Fix: nine more page caches show a pushed change at once, SiteGround and Cloudflare among them.
 * Fix: image alt text inside Elementor text and HTML widgets is changed, with undo.
 * Fix: the app is told when Rank Math's setup is unfinished.
 
-= 1.0.6 =
-* Feature: a link fix for the whole site also reaches footers, widgets, synced patterns and category descriptions.
-
-= 1.0.0 to 1.0.5 =
+= 1.0.0 to 1.0.6 =
+* Feature: a link fix for the whole site also reaches footers, widgets and category descriptions.
 * Fix: a change is only made when it can be undone.
-* Fix: link and image fixes find addresses in any script.
 * Fix: the Revert and Remove key buttons on Tools → Crawl Cove work again.
 
 = 0.1.0 to 0.11.4 =

@@ -1,5 +1,19 @@
 # Changelog
 
+## 1.1.0 (2027-01-02)
+
+- **Titles and meta descriptions work on a site with no SEO plugin.** Until now
+  every push of one was refused there. The plugin now stores the value itself and puts it
+  into the page: posts, pages, the homepage, the WooCommerce shop page, categories, tags
+  and custom taxonomies. A page gets one title and one description, also when the theme prints its
+  own. Pages nobody pushed to are served as before. Undo, dry run and the change log work the same.
+  Canonical, index/noindex and social fields still need an SEO plugin.
+- **The values show only while the plugin is active.** Deactivate it, or activate an
+  SEO plugin, and the site goes back to its own titles. Deleting the plugin deletes them.
+- **An SEO plugin the connector does not support is named** in the refusal and on
+  Tools → Crawl Cove: The SEO Framework, SiteSEO, SureRank, Slim SEO, SEO SIMPLE PACK,
+  BoldGrid Easy SEO, Squirrly, SmartCrawl and SEO Ultimate. Before, the page said "None".
+
 ## 1.0.10 (2027-01-01)
 
 - **Links in the text a block keeps in its settings are changed.** Some blocks save no

@@ -5,7 +5,7 @@ real WordPress site built by `tests/integration/` (SQLite, `php -S`), with the
 real plugin installed, pushed to over the REST API and read back. Nothing here
 is assumed from a plugin's documentation.
 
-Last full run: 1 Jan 2027, connector 1.0.10 on WordPress 7.2, with the SQLite
+Last full run: 2 Jan 2027, connector 1.1.0 on WordPress 7.2, with the SQLite
 database driver 3.2.1. The same suites also pass on MySQL 5.7, MySQL 8.4 and
 MariaDB 11.4 (`tests/integration/mysql-dropin.sh`, run by the compat workflow).
 
@@ -17,11 +17,13 @@ MariaDB 11.4 (`tests/integration/mysql-dropin.sh`, run by the compat workflow).
 | Rank Math | 1.0.285 | `run.sh --adapter=rankmath` | 313 | pass |
 | SEOPress | 10.5.2 | `run.sh --adapter=seopress` | 306 | pass |
 | All in One SEO (AIOSEO) | 5.0.7 | `run.sh --adapter=aioseo` | 278 | pass |
-| No SEO plugin | | `replace-urls`, `shared-places`, `image-alt`, `site-settings`, `indexnow` | 279 | pass |
+| No SEO plugin | | `no-seo-plugin`, `replace-urls`, `shared-places`, `image-alt`, `site-settings`, `indexnow` | 279 | pass |
 
-With no SEO plugin, `/status` lists only the fix kinds that still work (links,
-image alt text, site settings, IndexNow), and title or description pushes are
-refused with a reason. The Tools page says the same.
+With no SEO plugin the connector serves titles and descriptions itself; canonical,
+robots and social pushes are refused with a reason. Next to an SEO plugin it does not
+support, it refuses titles and descriptions too. Checked by hand on 2 Jan 2027 with the real
+The SEO Framework 5.2.3, SiteSEO 1.4.3, SureRank 1.11.4, Slim SEO 4.11.8, SEO SIMPLE PACK
+3.7.0, BoldGrid Easy SEO 1.6.19, Squirrly 14.2.20 and SmartCrawl 3.17.4.
 
 ## Other plugins and setups
 
@@ -45,7 +47,7 @@ refused with a reason. The Tools page says the same.
 | WordPress | What ran | Result |
 |---|---|---|
 | 7.2 (current) | everything above | pass |
-| 6.2 (`Requires at least`), on PHP 7.4 | `shared-places`, `site-settings`, `indexnow`, `migrate` (current SEO plugins no longer install on 6.2) | pass (148 checks) |
+| 6.2 (`Requires at least`), on PHP 7.4 | `no-seo-plugin`, `shared-places`, `site-settings`, `indexnow`, `migrate` (current SEO plugins no longer install on 6.2) | pass (148 checks) |
 
 ## PHP
 
